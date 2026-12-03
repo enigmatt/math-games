@@ -1,0 +1,1308 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Long division, American and Spanish</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F9FC; --grid:#C9DBEA; --margin:#E07A7A;
+  --graphite:#3A3F47; --soft:#6B7480; --ink:#1F4FB5; --answer:#237A4B;
+  --red:#C3372D; --marker:#FFE27A; --card:#FFFFFF; --line:#9FB6CC; --onink:#FFFFFF;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#1B2129; --grid:#27313C; --margin:#7A3A3A;
+    --graphite:#E4E8EE; --soft:#A3ADB9; --ink:#8FB2FF; --answer:#6FD39B;
+    --red:#FF8A80; --marker:#6B5A12; --card:#232B35; --line:#4A5A6B; --onink:#0F1620;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#1B2129; --grid:#27313C; --margin:#7A3A3A;
+  --graphite:#E4E8EE; --soft:#A3ADB9; --ink:#8FB2FF; --answer:#6FD39B;
+  --red:#FF8A80; --marker:#6B5A12; --card:#232B35; --line:#4A5A6B; --onink:#0F1620;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:Andika,"Trebuchet MS",system-ui,sans-serif;
+  color:var(--graphite); background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:22px 22px; font-size:18px; line-height:1.5;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:720px;margin:0 auto;padding:1.25rem 1rem 4rem}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:.75rem}
+h1{font-size:2rem;line-height:1.1;margin:0 0 .3rem}
+.sub{margin:0;color:var(--soft)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.sound{border:2px solid var(--graphite);background:var(--card);border-radius:999px;padding:.35rem .8rem;white-space:nowrap;font-size:1rem}
+nav{margin-bottom:1rem}
+nav .grp{font-size:.85rem;color:var(--soft);margin:.2rem 0}
+nav ol{list-style:none;margin:0 0 .3rem;padding:0;display:flex;gap:.4rem;flex-wrap:wrap}
+nav button{border:2px solid var(--line);background:var(--card);border-radius:.6rem;padding:.3rem .65rem;font-size:.92rem;white-space:nowrap}
+nav button[aria-current="step"]{border-color:var(--ink);color:var(--ink);font-weight:700}
+nav .num{font-weight:700;margin-right:.2em}
+section{display:none}
+section.active{display:block}
+h2{font-size:1.45rem;margin:.2rem 0 .3rem}
+.lead{margin:0 0 1rem;max-width:36em}
+.sheet{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:1rem;margin-bottom:1rem}
+.vocab{font-size:.95rem;color:var(--soft);margin:.6rem 0 0}
+.center{text-align:center}
+
+/* stop 1: dots and words */
+.dots{position:relative;width:300px;height:160px;margin:0 auto}
+.dot{position:absolute;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:left .8s cubic-bezier(.6,0,.3,1),top .8s cubic-bezier(.6,0,.3,1),background-color .4s}
+.dot.left{background:var(--red)}
+.grpbox{position:absolute;border:2px dashed var(--answer);border-radius:12px;opacity:0;transition:opacity .4s}
+.grouped .grpbox{opacity:1}
+.eq{display:flex;justify-content:center;align-items:flex-start;gap:.6rem;flex-wrap:wrap;margin:.6rem 0 .2rem}
+.term{display:flex;flex-direction:column;align-items:center;min-width:2.4rem}
+.term .v{font-size:2.2rem;font-weight:700;line-height:1.2;padding:0 .3rem;border-radius:8px;transition:background-color .25s}
+.term .w{font-size:.95rem;font-weight:700;visibility:hidden}
+.term.show .w{visibility:visible}
+.term.hl .v{background:var(--marker)}
+.term.hidden{visibility:hidden}
+.t-dividend .v,.t-dividend .w{color:var(--graphite)}
+.t-divisor .v,.t-divisor .w{color:var(--ink)}
+.t-quot .v,.t-quot .w{color:var(--answer)}
+.t-rem .v,.t-rem .w{color:var(--red)}
+.op{font-size:2.2rem;font-weight:700;line-height:1.2}
+.op.hidden{visibility:hidden}
+
+/* stop 3 stage */
+.stage{position:relative;width:300px;height:190px;margin:.25rem auto .5rem;font-size:40px;font-weight:700;font-variant-numeric:tabular-nums}
+.stage .n{position:absolute;line-height:1;transition:left .9s cubic-bezier(.6,0,.3,1),top .9s cubic-bezier(.6,0,.3,1)}
+.stage .ln{position:absolute;background:var(--graphite);transition:opacity .5s}
+.n.dividend{color:var(--graphite)} .n.divisor{color:var(--ink)} .n.quot{color:var(--answer)}
+.stage .us{opacity:1} .stage .es{opacity:0}
+.stage.es-mode .us{opacity:0} .stage.es-mode .es{opacity:1}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1rem;justify-content:center;font-size:.95rem;margin:.25rem 0 .75rem;font-weight:700}
+
+/* board */
+.moves{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .4rem;padding:0;list-style:none}
+.moves li{border:2px solid var(--line);border-radius:999px;padding:.1rem .7rem;font-size:.92rem;color:var(--soft);transition:background-color .2s,color .2s}
+.moves li.now{background:var(--ink);border-color:var(--ink);color:var(--onink);font-weight:700}
+.boardwrap{overflow-x:auto;padding:.5rem 0}
+.board{position:relative;margin:0 auto;font-weight:700;font-variant-numeric:tabular-nums}
+.cell{position:absolute;left:calc(var(--cs)*var(--c));top:calc(var(--rh)*var(--r));width:var(--cs);height:var(--rh);display:flex;align-items:center;justify-content:center;font-size:calc(var(--cs)*.72);border-radius:6px;opacity:0;transition:opacity .25s,background-color .25s}
+.cell.on{opacity:1}
+.cell.dividend,.cell.work,.cell.minus{color:var(--graphite)}
+.cell.divisor{color:var(--ink)}
+.cell.quot{color:var(--answer)}
+.cell.brought{color:var(--red)}
+.cell.hl{background:var(--marker)}
+.cell.new{animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(1.6)}100%{transform:scale(1)}}
+.bl{position:absolute;background:var(--graphite);opacity:0;transition:opacity .25s}
+.bl.on{opacity:1}
+.bl.h{height:2px;left:calc(var(--cs)*var(--c));top:calc(var(--rh)*var(--r) - 1px);width:calc(var(--cs)*var(--len))}
+.bl.v{width:2px;left:calc(var(--cs)*var(--c) - 1px);top:calc(var(--rh)*var(--r));height:calc(var(--rh)*var(--len))}
+.say{min-height:3.2em;font-size:1.1rem;margin:.5rem 0;padding:.6rem .8rem;border-left:4px solid var(--margin);background:var(--paper);border-radius:0 8px 8px 0}
+.scratch{margin:.25rem 0 .5rem;padding:0;list-style:none;font-weight:700;font-variant-numeric:tabular-nums}
+.scratch li{display:inline-block;margin:0 .5rem .3rem 0;padding:.15rem .55rem;border-radius:8px;border:2px dashed var(--line)}
+.scratch li.no{color:var(--red)}
+.scratch li.no .eqn{text-decoration:line-through;text-decoration-thickness:2px}
+.scratch li.yes{color:var(--answer);border-style:solid;border-color:var(--answer)}
+.ctrls{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.btn{border:2px solid var(--graphite);background:var(--card);border-radius:.6rem;padding:.4rem .9rem}
+.btn.go{background:var(--ink);border-color:var(--ink);color:var(--onink);font-weight:700}
+.btn:disabled{opacity:.4;cursor:default}
+.count{margin-left:auto;color:var(--soft);font-size:.9rem}
+.formtoggle{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.6rem}
+.formtoggle button{border:2px solid var(--line);background:var(--card);border-radius:.6rem;padding:.3rem .7rem;font-size:.95rem}
+.formtoggle button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);font-weight:700}
+
+/* practice */
+.practice h3{margin:0 0 .4rem;font-size:1.2rem}
+.mini{display:inline-flex;align-items:flex-start;font-size:1.8rem;font-weight:700;font-variant-numeric:tabular-nums;margin:.2rem 0 .6rem}
+.mini .dv{padding-right:.5rem}
+.mini .d{color:var(--ink);border-left:2px solid var(--graphite);border-bottom:2px solid var(--graphite);padding:0 1.5rem 0 .45rem;display:block}
+.mini .qq{color:var(--answer);display:block;min-height:1.2em;padding-left:.5rem}
+.q3{font-size:1.25rem;font-weight:700;margin:.2rem 0 .6rem}
+.answer{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.answer input,.sandbox input{font:inherit;font-size:1.3rem;width:8ch;padding:.3rem .5rem;border:2px solid var(--graphite);border-radius:.5rem;background:var(--paper);color:var(--graphite)}
+.fb{min-height:1.5em;margin:.5rem 0 0;font-weight:700}
+.fb.ok{color:var(--answer)} .fb.no{color:var(--red)}
+.stoprow{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.nextstop{margin-left:auto}
+.sandbox{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:.6rem}
+.sandbox label{display:flex;flex-direction:column;font-size:.95rem}
+.err{color:var(--red);min-height:1.4em;margin:0 0 .4rem}
+
+.yt{font-size:1.2rem;margin:.2rem 0 .4rem}
+.cell.pick{cursor:pointer;outline:2px dashed var(--ink);outline-offset:-3px}
+.cell.pick:hover,.cell.pick:focus-visible{background:var(--marker)}
+.slot{position:absolute;left:calc(var(--cs)*var(--c) + 2px);top:calc(var(--rh)*var(--r) + 2px);width:calc(var(--cs) - 4px);height:calc(var(--rh) - 4px);font:inherit;font-weight:700;font-size:calc(var(--cs)*.62);text-align:center;padding:0;border:2px dashed var(--ink);border-radius:6px;background:var(--paper);color:var(--graphite)}
+.slot.bad{border:2px solid var(--red);color:var(--red);background:var(--card)}
+.cell.peek{background:var(--marker)}
+.cell.on.lead0{opacity:.34}
+.cell.on.gone{opacity:0;transition:opacity .5s}
+.cell.struck{color:var(--soft)}
+.cell.struck::after{content:'';position:absolute;left:12%;right:12%;top:50%;height:3px;background:var(--red);transform:rotate(-14deg)}
+.cell.lend{cursor:pointer;outline:2px dashed var(--red);outline-offset:-3px;animation:nudge 1.1s ease-in-out infinite}
+@keyframes nudge{0%,100%{background:transparent}50%{background:var(--marker)}}
+.mark{position:absolute;left:calc(var(--cs)*var(--c));top:calc(var(--rh)*var(--r));width:var(--cs);display:flex;align-items:flex-start;justify-content:center;font-size:calc(var(--cs)*.40);font-weight:700;color:var(--red);pointer-events:none;transform:translateY(-52%)}
+.mark.ten{justify-content:flex-start;transform:translate(-36%,8%);font-size:calc(var(--cs)*.34)}
+.pad{margin:.1rem 0 .55rem;padding:.5rem .7rem .6rem;border:2px dashed var(--line);border-radius:.7rem;background:var(--paper);display:inline-block}
+.pad[hidden]{display:none}
+.pad h4{margin:0 0 .35rem;font-size:.95rem;font-weight:700;color:var(--soft)}
+.padg{display:grid;justify-items:center;align-items:center;font-variant-numeric:tabular-nums;font-weight:700}
+.padg span{width:2.2rem;height:2.2rem;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.padg span.cry{height:1.2rem;font-size:.95rem;color:var(--red)}
+.padg span.rule{width:100%;justify-self:stretch;height:0;border-top:2px solid var(--graphite);align-self:center;margin:.15rem 0}
+.padg span.skip{color:var(--soft);font-size:1rem}
+.padg input{width:1.95rem;height:1.95rem;font:inherit;font-size:1.35rem;font-weight:700;text-align:center;border:2px dashed var(--ink);border-radius:6px;background:var(--card);color:var(--graphite);padding:0}
+.padg input.cin{width:1.35rem;height:1.35rem;font-size:.95rem;border-color:var(--red);color:var(--red)}
+.padg input:disabled{border-style:dotted;opacity:.3}
+.padg input.done{opacity:1;border-style:solid;border-color:var(--answer);color:var(--answer)}
+.padg input.cin.done{border-color:var(--red);color:var(--red)}
+.padg input.bad{border-style:solid;border-color:var(--red);color:var(--red)}
+.bars{margin:.35rem 0 .1rem;max-width:26rem}
+.barrow{display:flex;align-items:center;gap:.5rem;margin:.22rem 0;font-size:.95rem;font-weight:700;font-variant-numeric:tabular-nums}
+.barrow .bl{min-width:4.5ch;text-align:right;color:var(--soft)}
+.bartrack{position:relative;flex:1;height:1rem}
+.bartrack .bar{position:absolute;left:0;top:0;height:100%;border-radius:5px;background:var(--ink);width:var(--w)}
+.bartrack .bar.alt{background:var(--answer)}
+.bartrack .bar.over{background:var(--red)}
+.bartrack .capm{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--graphite);left:var(--cap)}
+.ladder{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;margin:.4rem 0 0;font-weight:700;font-variant-numeric:tabular-nums}
+.ladder .st{border:2px solid var(--line);border-radius:8px;padding:.1rem .5rem}
+.ladder .hop{color:var(--answer);font-size:.9rem}
+.ladder .tot{margin-left:.3rem;color:var(--answer)}
+.chk{margin:.3rem 0 0}
+.chk[hidden]{display:none}
+.guess{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.3rem 0}
+.guess[hidden]{display:none}
+.guess label{font-weight:700;font-size:1.1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.guess input{font:inherit;font-size:1.3rem;width:3.2ch;text-align:center;padding:.2rem;border:2px solid var(--graphite);border-radius:.5rem;background:var(--paper);color:var(--graphite)}
+.cell.dpt{pointer-events:none;align-items:flex-end;padding-bottom:calc(var(--cs)*.06);width:calc(var(--cs)*.4);margin-left:calc(var(--cs)*.3);z-index:1}
+.cell.dpt.hl{background:transparent}
+.act{margin:.3rem 0}
+.act[hidden]{display:none}
+.decbox{flex-direction:row!important;align-items:center;gap:.4rem;font-weight:700;align-self:center}
+.decbox input{width:auto!important;transform:scale(1.4);margin:0 .3rem}
+.say.ok{border-left-color:var(--answer)}
+.say.no{border-left-color:var(--red)}
+@media (max-width:480px){h1{font-size:1.6rem}.term .v,.op{font-size:1.8rem}.eq{gap:.35rem}.sheet{padding:.75rem}.say{font-size:1.02rem}}
+@media (prefers-reduced-motion: reduce){.stage .n,.stage .ln,.cell,.bl,.dot,.grpbox{transition:none}.cell.new{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Long division, American and Spanish</h1>
+    <p class="sub">First we learn the words, then watch it done, then you try.</p>
+  </div>
+  <button class="sound" id="soundBtn" aria-pressed="true">🔊 Voice on</button>
+</header>
+
+<nav aria-label="Stops">
+  <div class="grp">Watch and learn</div><ol id="navLearn"></ol>
+  <div class="grp">Your turn</div><ol id="navTry"></ol>
+</nav>
+
+<section data-title="The four words">
+  <h2>1. The four words</h2>
+  <p class="lead">Every division has the same four parts. Tap Next to meet them.</p>
+  <div class="sheet">
+    <div class="dots" id="dots"></div>
+    <div class="eq" id="eq">
+      <div class="term t-dividend" data-t="dividend"><span class="v">13</span><span class="w">dividend</span></div>
+      <span class="op">÷</span>
+      <div class="term t-divisor" data-t="divisor"><span class="v">4</span><span class="w">divisor</span></div>
+      <span class="op" data-t="eqsign">=</span>
+      <div class="term t-quot" data-t="quot"><span class="v">3</span><span class="w">quotient</span></div>
+      <div class="term t-rem" data-t="rem"><span class="v">R 1</span><span class="w">remainder</span></div>
+    </div>
+    <p class="say" id="wSay" aria-live="polite"></p>
+    <div class="ctrls">
+      <button class="btn" id="wBack">Back</button>
+      <button class="btn go" id="wNext">Next</button>
+      <button class="btn" id="wAgain">🔊 Read it to me</button>
+      <span class="count" id="wCount"></span>
+    </div>
+    <p class="vocab">In Spanish: dividendo, divisor, cociente, resto.</p>
+  </div>
+  <button class="btn go nextstop" data-goto="2">Next stop</button>
+</section>
+
+<section data-title="The American way">
+  <h2>2. Watch it the American way</h2>
+  <p class="lead">Long division is four moves, over and over: divide, multiply, subtract, bring down. Watch them on 936 ÷ 4.</p>
+  <div class="sheet" id="bUS"></div>
+  <button class="btn go nextstop" data-goto="3">Next stop</button>
+</section>
+
+<section data-title="The numbers move">
+  <h2>3. Same numbers, new spots</h2>
+  <p class="lead">Here is the problem you just watched. Tap the button to see where each number goes in Spain.</p>
+  <div class="sheet">
+    <div class="stage" id="stage">
+      <div class="ln us" style="left:78px;top:92px;width:110px;height:3px"></div>
+      <div class="ln us" style="left:78px;top:92px;width:3px;height:58px"></div>
+      <div class="ln es" style="left:128px;top:30px;width:3px;height:62px"></div>
+      <div class="ln es" style="left:128px;top:90px;width:100px;height:3px"></div>
+      <div class="n dividend" id="nDividend">936</div>
+      <div class="n divisor" id="nDivisor">4</div>
+      <div class="n quot" id="nQuot">234</div>
+    </div>
+    <div class="legend">
+      <span style="color:var(--graphite)">dividend</span>
+      <span style="color:var(--ink)">divisor</span>
+      <span style="color:var(--answer)">quotient</span>
+    </div>
+    <div class="ctrls" style="justify-content:center">
+      <button class="btn go" id="swapBtn">Move them the Spanish way</button>
+      <button class="btn" id="swapSay">🔊 Read it to me</button>
+    </div>
+  </div>
+  <button class="btn go nextstop" data-goto="4">Next stop</button>
+</section>
+
+<section data-title="The Spanish way">
+  <h2>4. Watch it the Spanish way</h2>
+  <p class="lead">Same problem, same four moves. The quotient now grows left to right under the line, instead of sitting above each digit.</p>
+  <div class="sheet" id="bES"></div>
+  <button class="btn go nextstop" data-goto="5">Start practising</button>
+</section>
+
+<section data-title="Small divisors">
+  <h2>5. One-digit divisors</h2>
+  <p class="lead">Warm up the Spanish way with divisors from 3 to 9. Watch one, then solve one yourself.</p>
+  <div class="sheet" id="b5"></div>
+  <h3 class="yt">Your turn: solve it yourself</h3>
+  <div class="sheet" id="p5"></div>
+  <button class="btn go nextstop" data-goto="6">Next stop</button>
+</section>
+
+<section data-title="Guess and check">
+  <h2>6. Two-digit divisors: guess, then check</h2>
+  <p class="lead">Nobody knows the 67 times table. So round 67 to 70, make a guess, then multiply to check it. If the guess is too big or too small, just fix it.</p>
+  <div class="sheet" id="b6"></div>
+  <h3 class="yt">Your turn: solve it yourself</h3>
+  <div class="sheet" id="p6"></div>
+  <button class="btn go nextstop" data-goto="7">Next stop</button>
+</section>
+
+<section data-title="Like your homework">
+  <h2>7. Like your homework</h2>
+  <p class="lead">Four-digit dividends, two-digit divisors. Many Spanish classes skip writing the subtraction and only write what's left. Try both ways.</p>
+  <div class="sheet" id="b7"></div>
+  <h3 class="yt">Your turn: solve it yourself</h3>
+  <div class="sheet" id="p7"></div>
+  <button class="btn go nextstop" data-goto="8">Next stop</button>
+</section>
+
+<section data-title="Try your own">
+  <h2>8. Try your own</h2>
+  <p class="lead">Type any dividend and divisor. Watch it done, or solve it yourself.</p>
+  <div class="sheet">
+    <div class="sandbox">
+      <label>Dividend<input id="sbN" inputmode="numeric" value="9876"></label>
+      <label>Divisor<input id="sbD" inputmode="numeric" value="45"></label>
+      <button class="btn go" id="sbSolve">Let me solve it</button>
+      <button class="btn" id="sbGo">Show me how</button>
+      <label class="decbox"><input type="checkbox" id="sbDec">Keep going 2 decimal places</label>
+    </div>
+    <p class="err" id="sbErr"></p>
+  </div>
+  <h3 class="yt" id="s8solveHead">Solve it yourself</h3>
+  <div class="sheet" id="p8"></div>
+  <h3 class="yt">Watch it done</h3>
+  <div class="sheet" id="b8"></div>
+  <button class="btn go nextstop" data-goto="9">Next stop</button>
+</section>
+
+<section data-title="Past the point">
+  <h2>9. Keep going past the point</h2>
+  <p class="lead">When the digits run out but something is left over, you don't have to stop at a remainder. Put a point in the quotient (in Spain, a comma), add a zero, and keep dividing. We'll go two places: tenths, then hundredths.</p>
+  <div class="sheet" id="b9"></div>
+  <h3 class="yt">Your turn: solve it yourself</h3>
+  <div class="sheet" id="p9"></div>
+</section>
+</div>
+<script>
+function estimate(P, D) {
+  if (P < D) return { q: 0, hint: `${D} is bigger than ${P}.`, say: `${D} is bigger than ${P}, so it fits 0 times.`, scratch: [{ txt: `${D} is bigger than ${P}`, ok: true, label: '0 times' }] };
+  const q0 = Math.floor(P / D);
+  if (D < 10) {
+    const left = P - D * q0;
+    return { q: q0, hint: `Think of your ${D} times table.`, say: `${q0}, because ${D} × ${q0} = ${D * q0}` + (left ? `, with ${left} left over.` : '.'), scratch: [{ txt: `${D} × ${q0} = ${D * q0}`, ok: true, label: 'fits' }] };
+  }
+  let mag = Math.pow(10, String(D).length - 1), lead = Math.round(D / mag);
+  if (lead === 10) { lead = 1; mag *= 10; }
+  const Rn = lead * mag, top = Math.floor(P / mag);
+  let t = Math.max(1, Math.min(9, Math.floor(top / lead)));
+  const zeros = String(mag).length - 1;
+  const hint = (D === Rn ? `${D} is a round number. ` : `${D} is close to ${Rn}. `) +
+    `Cover the ${zeros > 1 ? 'zeros' : 'zero'}: how many ${lead}s fit in ${top}?`;
+  let say = hint + ` About ${t}. `;
+  const scratch = []; let guard = 0;
+  while (guard++ < 12) {
+    const pr = D * t;
+    if (pr > P) { scratch.push({ txt: `${D} × ${t} = ${pr}`, ok: false, label: 'too big' }); say += `Check: ${D} × ${t} = ${pr}. Too big! Try ${t - 1}. `; t--; }
+    else if (P - pr >= D) { scratch.push({ txt: `${D} × ${t} = ${pr}`, ok: false, label: 'too small' }); say += `Check: ${D} × ${t} = ${pr}. That leaves ${P - pr}, and another ${D} still fits. Try ${t + 1}. `; t++; }
+    else { scratch.push({ txt: `${D} × ${t} = ${pr}`, ok: true, label: 'fits' }); say += `Check: ${D} × ${t} = ${pr}. That fits!`; break; }
+  }
+  return { q: t, hint, say, scratch };
+}
+
+/* layout: 'es' or 'us'; form: 'long' or 'short' (short only for es) */
+function divPlan(N, D, layout, form, dec) {
+  if (layout === 'us') form = 'long';
+  dec = dec || 0;
+  const s = String(N), digits = [...s].map(Number), n = digits.length, ds = String(D), m = ds.length;
+  const cells = [], lines = [], frames = [];
+  let id = 0;
+  const addCell = (r, c, ch, cls, ghost) => { const cell = { id: id++, r, c, ch: String(ch), cls: cls || '', appear: frames.length, ghost: !!ghost }; cells.push(cell); return cell.id; };
+  const addLine = (t, r, c, len, w) => lines.push({ t, r, c, len, w: w === undefined ? null : w, appear: frames.length });
+  const tasks = [];
+  const frame = (text, hl, move, scratch, extra) => frames.push(Object.assign({ text, hl: hl || [], move: move || null, scratch: scratch || null }, extra || {}));
+
+  const dig = j => j < n ? digits[j] : 0;
+  let i = 0, P = digits[0]; const prefixes = [digits[0]];
+  while (P < D && i < n - 1) { i++; P = P * 10 + digits[i]; prefixes.push(P); }
+  const steps = [];
+  for (;;) {
+    const q = Math.floor(P / D), prod = q * D, rem = P - prod;
+    steps.push({ end: i, P, q, prod, rem });
+    if (i >= n - 1 + dec || (i >= n - 1 && rem === 0)) break;
+    i++; P = rem * 10 + dig(i);
+  }
+  const Q = Math.floor(N / D), R = N % D, k = steps.length;
+  const intK = steps.filter(st => st.end < n).length, decK = k - intK;
+  const sep = layout === 'us' ? '.' : ',', sepWord = layout === 'us' ? 'decimal point' : 'comma';
+  const Qtxt = decK ? `${Q}${sep}${steps.slice(intK).map(st => st.q).join('')}` : String(Q);
+  const finalRem = steps[k - 1].rem;
+
+  let dcol0, drow, cols, dsrIds, qpos;
+  if (layout === 'us') {
+    dcol0 = m + 1; drow = 1; cols = dcol0 + n + decK;
+    dsrIds = [...ds].map((ch, j) => addCell(1, j, ch, 'divisor'));
+    var divIds = [...s].map((ch, j) => addCell(1, dcol0 + j, ch, 'dividend'));
+    addLine('h', 1, m, n + 1); addLine('v', 1, m, 1);
+    qpos = (si, st) => [0, dcol0 + st.end];
+    frame(`Here's ${N} ÷ ${D}, the American way. The divisor, ${D}, sits outside. The dividend, ${N}, sits inside. The quotient, our answer, will go on top.`, [...dsrIds, ...divIds]);
+  } else {
+    const boxW = Math.max(m, k), c0 = n + 2 + decK;
+    dcol0 = 1; drow = 0; cols = c0 + boxW;
+    var divIds = [...s].map((ch, j) => addCell(0, 1 + j, ch, 'dividend'));
+    dsrIds = [...ds].map((ch, j) => addCell(0, c0 + j, ch, 'divisor'));
+    addLine('v', 0, c0, 1); addLine('h', 1, c0, boxW);
+    var esC0 = c0;
+    qpos = (si, st) => [1, c0 + si];
+    frame(`Here's ${N} ÷ ${D}, the Spanish way. The dividend, ${N}, is on the left. The divisor, ${D}, goes in the box. The quotient, our answer, will go under the line.`, [...divIds, ...dsrIds]);
+  }
+
+  let row = drow + 1, partialRow = drow, partialIds = divIds.slice(0, steps[0].end + 1);
+  tasks.push({ type: 'start', end: steps[0].end, prefixes, P: steps[0].P });
+  const quotIds = [];
+  let quotPt = null;
+  steps.forEach((st, si) => {
+    const last = si === k - 1;
+    let look;
+    if (si === 0) {
+      if (st.P < D) look = `${N} is smaller than ${D}. `;
+      else if (prefixes.length > 1) {
+        const small = prefixes.slice(0, -1);
+        look = `Start at the left. ${small.join(' and ')} ${small.length > 1 ? 'are' : 'is'} smaller than ${D}, so use ${st.P}. `;
+      } else look = `Start at the left with ${st.P}. `;
+      look += `How many ${D}s fit in ${st.P}?`;
+    } else look = `How many ${D}s fit in ${st.P}?`;
+    frame(look, [...partialIds, ...dsrIds], 'divide');
+    const est = estimate(st.P, D);
+    if (est.q !== st.q) throw new Error(`estimate mismatch ${st.P}/${D}`);
+    frame(est.say, [...partialIds, ...dsrIds], 'divide', est.scratch);
+    const [qr, qc] = qpos(si, st);
+    const qId = addCell(qr, qc, st.q, 'quot'); quotIds.push(qId);
+    const gtask = { type: 'guess', si, P: st.P, q: st.q, qId, hint: est.hint, hl: [...partialIds, ...dsrIds], autoIds: [] };
+    tasks.push(gtask);
+    frame(layout === 'us' ? `Write ${st.q} on top, right above the ${dig(st.end)}.` : `Write ${st.q} in the quotient, under the line${si === intK && decK ? `, after the comma` : ``}.`, [qId, divIds[st.end]], 'divide', est.scratch);
+    if (st.q > 0) {
+      const endC = dcol0 + st.end, ps = String(st.prod), rs = String(st.rem);
+      let rIds;
+      if (form === 'long') {
+        const pr = row++;
+        const pIds = [...ps].map((ch, j) => addCell(pr, endC - ps.length + 1 + j, ch, 'work'));
+        const mc = endC - ps.length; const mId = addCell(pr, mc, '−', 'minus'); addLine('h', pr + 1, mc, ps.length + 1, mId);
+        gtask.pIds = pIds; gtask.autoIds = [...pIds, mId];
+        frame(`Multiply: ${D} × ${st.q} = ${st.prod}. Write it under ${st.P}.`, pIds, 'multiply');
+        const rr = row++;
+        const L = partialIds.length, padded = String(st.rem).padStart(L, '0'), nz = L - rs.length;
+        const allIds = [...padded].map((ch, j) => addCell(rr, endC - L + 1 + j, ch, j < nz ? 'work lead0' : 'work', j < nz));
+        rIds = allIds.slice(nz);
+        tasks.push({ type: 'sub', minIds: partialIds.slice(), subIds: pIds, resIds: allIds, zIds: allIds.slice(0, nz), P: st.P, q: st.q, prod: st.prod, rem: st.rem, hl: [...partialIds, ...pIds] });
+        frame(`Subtract: ${st.P} − ${st.prod} = ${st.rem}.`, rIds, 'subtract');
+        partialRow = rr;
+      } else {
+        const rr = row++;
+        rIds = [...rs].map((ch, j) => addCell(rr, endC - rs.length + 1 + j, ch, 'work'));
+        gtask.autoIds = [];
+        tasks.push({ type: 'fill', kind: 'short', ids: rIds, auto: [], P: st.P, q: st.q, prod: st.prod, hl: [...partialIds, qId, ...dsrIds] });
+        frame(`Multiply and subtract in your head: ${D} × ${st.q} = ${st.prod}, and ${st.P} − ${st.prod} = ${st.rem}. Write just the ${st.rem}.`, rIds, 'multiply subtract');
+        partialRow = rr;
+      }
+      partialIds = rIds;
+    }
+    if (!last) {
+      const nx = steps[si + 1], dj = nx.end;
+      if (dj === n) {
+        /* digits ran out with something left: put in the point and keep going */
+        const ptIds = [];
+        let ptText;
+        if (layout === 'us') {
+          ptIds.push(addCell(1, dcol0 + n - 0.5, '.', 'dpt dividend'));
+          let z0 = null;
+          for (let x = 0; x < decK; x++) { const zid = addCell(1, dcol0 + n + x, '0', 'dividend'); if (z0 === null) z0 = zid; divIds.push(zid); ptIds.push(zid); }
+          addLine('h', 1, dcol0 + n, decK, z0);
+          quotPt = addCell(0, dcol0 + n - 0.5, '.', 'dpt quot'); ptIds.push(quotPt);
+          ptText = `No more digits to bring down, but ${st.rem} is left over. So keep going: write a decimal point after ${N} and add ${decK === 1 ? 'a zero' : 'two zeros'}, making ${N}.${'0'.repeat(decK)}. It's the same number. Put a point in the quotient too, right above it.`;
+        } else {
+          quotPt = addCell(1, esC0 + intK - 0.5, ',', 'dpt quot'); ptIds.push(quotPt);
+          ptText = `No more digits to bring down, but ${st.rem} is left over. So keep going: put a comma in the quotient. Everything after the comma is tenths and hundredths.`;
+        }
+        tasks.push({ type: 'point', ids: ptIds, rem: st.rem, layout });
+        frame(ptText, ptIds, null);
+      }
+      let bId;
+      if (layout === 'us' && dj >= n && partialRow === drow) bId = divIds[dj];
+      else bId = addCell(partialRow, dcol0 + dj, dig(dj), 'brought');
+      partialIds = [...partialIds, bId];
+      const addZero = layout !== 'us' && dj >= n;
+      tasks.push({ type: 'bring', dj, bId, newP: nx.P, afterZero: st.q === 0, addZero });
+      let pre;
+      if (addZero) pre = st.q === 0 && dj > n ? `${D} doesn't fit, so add another 0.` : `Add a 0 to what's left.`;
+      else pre = st.q === 0 ? `${D} doesn't fit, so bring down the ${dig(dj)} too.` : `Bring down the ${dig(dj)}.`;
+      frame(`${pre} Now we have ${nx.P}.`, [...(dj < divIds.length && layout === 'us' ? [divIds[dj]] : dj < n ? [divIds[dj]] : []), ...partialIds], 'bring');
+    }
+  });
+  let doneCore = `${N} ÷ ${D} = ${Qtxt}`;
+  if (!decK) {
+    doneCore += (R ? `, remainder ${R}.` : ', with no remainder.') + ` Check: ${Q} × ${D}${R ? ` + ${R}` : ''} = ${N}.`;
+    if (dec && !R) doneCore += ` Nothing is left over, so there are no decimals to find.`;
+  } else if (finalRem === 0) doneCore += `. Nothing is left over, so the answer is exact.`;
+  else doneCore += `. There's still a little left over, so the digits would keep going, but ${dec === 1 ? `one decimal place` : dec === 2 ? `two decimal places` : `${dec} decimal places`} is enough.`;
+  const quotHl = [...quotIds, ...(quotPt !== null ? [quotPt] : [])];
+  frame(`Done! ${doneCore}`, [...quotHl, ...(R && !decK ? partialIds : [])], null, null, { done: true, Q, R });
+  return { N, D, Q, R, Qtxt, decK, doneCore, quotHl, cells, lines, frames, tasks, divIds, dsrIds, cols, rows: Math.max(row, 2) };
+}
+/* ---------- voice ---------- */
+const Voice = {
+  on: true, voice: null,
+  init() {
+    try { if (localStorage.getItem('ld-voice') === 'off') this.on = false; } catch (e) {}
+    const pick = () => {
+      if (!('speechSynthesis' in window)) return;
+      const vs = speechSynthesis.getVoices();
+      this.voice = vs.find(v => v.lang === 'en-US' && /natural|google|samantha/i.test(v.name)) || vs.find(v => v.lang === 'en-US') || vs.find(v => /^en/.test(v.lang)) || null;
+    };
+    pick();
+    if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = pick;
+    this.paint();
+  },
+  paint() { const b = document.getElementById('soundBtn'); b.textContent = this.on ? '🔊 Voice on' : '🔇 Voice off'; b.setAttribute('aria-pressed', String(this.on)); },
+  toggle() { this.on = !this.on; try { localStorage.setItem('ld-voice', this.on ? 'on' : 'off'); } catch (e) {} if (!this.on) this.stop(); this.paint(); },
+  stop() { if ('speechSynthesis' in window) speechSynthesis.cancel(); },
+  say(text, force) {
+    if ((!this.on && !force) || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const t = text.replace(/×/g, ` times `).replace(/÷/g, ` divided by `).replace(/−/g, ` minus `).replace(/ \+ /g, ` plus `).replace(/ = /g, ` equals `).replace(/\bR 1\b/g, `remainder 1`).replace(/(\d),(\d)/g, `$1 comma $2`);
+    const u = new SpeechSynthesisUtterance(t);
+    if (this.voice) u.voice = this.voice;
+    u.rate = 0.92;
+    speechSynthesis.speak(u);
+  }
+};
+
+/* ---------- board ---------- */
+const MODESETS = {
+  none: null,
+  es: [['es', 'long', `Write the subtraction`], ['es', 'short', `Short way: only what's left`]],
+  all: [['us', 'long', `American`], ['es', 'long', `Spanish`], ['es', 'short', `Spanish, short way`]]
+};
+const MOVES = [['divide', `Divide`], ['multiply', `Multiply`], ['subtract', `Subtract`], ['bring', `Bring down`]];
+
+class Board {
+  constructor(host, opts) {
+    this.opts = Object.assign({ toggle: 'none', layout: 'es', form: 'long', dec: 0 }, opts || {});
+    this.layout = this.opts.layout; this.form = this.opts.form; this.dec = this.opts.dec;
+    const set = MODESETS[this.opts.toggle];
+    host.innerHTML = `
+      ${set ? `<div class="formtoggle" role="group" aria-label="Which way">${set.map((s, i) => `<button data-mode="${i}">${s[2]}</button>`).join('')}</div>` : ``}
+      <ul class="moves" aria-label="The four moves">${MOVES.map(m => `<li data-m="${m[0]}">${m[1]}</li>`).join('')}</ul>
+      <div class="boardwrap"><div class="board"></div></div>
+      <ul class="scratch" aria-label="Guesses"></ul>
+      <p class="say" aria-live="polite"></p>
+      <div class="ctrls">
+        <button class="btn" data-a="back">Back</button>
+        <button class="btn go" data-a="next">Next</button>
+        <button class="btn" data-a="again">🔊 Read it to me</button>
+        <button class="btn" data-a="restart">Start over</button>
+        <span class="count"></span>
+      </div>`;
+    this.host = host;
+    this.set = set;
+    this.boardEl = host.querySelector('.board');
+    this.wrapEl = host.querySelector('.boardwrap');
+    this.sayEl = host.querySelector('.say');
+    this.scratchEl = host.querySelector('.scratch');
+    this.countEl = host.querySelector('.count');
+    this.moveEls = [...host.querySelectorAll('.moves li')];
+    host.querySelector('[data-a=back]').onclick = () => this.go(this.f - 1);
+    host.querySelector('[data-a=next]').onclick = () => this.go(this.f + 1);
+    host.querySelector('[data-a=again]').onclick = () => Voice.say(this.plan.frames[this.f].text, true);
+    host.querySelector('[data-a=restart]').onclick = () => this.go(0);
+    host.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+      const s = set[+b.dataset.mode]; this.layout = s[0]; this.form = s[1]; this.load(this.N, this.D, true);
+    });
+    window.addEventListener('resize', () => this.size());
+  }
+  load(N, D, speak) {
+    this.N = N; this.D = D;
+    this.plan = divPlan(N, D, this.layout, this.form, this.dec);
+    if (this.set) this.host.querySelectorAll('[data-mode]').forEach(b => { const s = this.set[+b.dataset.mode]; b.setAttribute('aria-pressed', String(s[0] === this.layout && s[1] === this.form)); });
+    const b = this.boardEl; b.innerHTML = '';
+    this.cellEls = this.plan.cells.map(c => {
+      const e = document.createElement('span');
+      e.className = 'cell ' + c.cls; e.textContent = c.ch;
+      e.style.setProperty('--r', c.r); e.style.setProperty('--c', c.c);
+      b.appendChild(e); return e;
+    });
+    this.lineEls = this.plan.lines.map(l => {
+      const e = document.createElement('span');
+      e.className = 'bl ' + l.t;
+      e.style.setProperty('--r', l.r); e.style.setProperty('--c', l.c); e.style.setProperty('--len', l.len);
+      b.appendChild(e); return e;
+    });
+    this.f = 0;
+    this.size();
+    this.go(0, speak);
+  }
+  size() {
+    if (!this.plan) return;
+    const w = (this.wrapEl.clientWidth || 300) - 4;
+    const cs = Math.max(26, Math.min(46, Math.floor(w / this.plan.cols)));
+    const rh = Math.round(cs * 1.08);
+    const b = this.boardEl;
+    b.style.setProperty('--cs', cs + 'px'); b.style.setProperty('--rh', rh + 'px');
+    b.style.width = cs * this.plan.cols + 'px'; b.style.height = rh * this.plan.rows + 4 + 'px';
+  }
+  go(f, speak = true) {
+    const fr = this.plan.frames;
+    f = Math.max(0, Math.min(fr.length - 1, f));
+    const forward = f === this.f + 1;
+    this.f = f;
+    const cur = fr[f], hl = new Set(cur.hl), mv = (cur.move || '').split(' ');
+    this.plan.cells.forEach((c, i) => {
+      const e = this.cellEls[i];
+      e.classList.toggle('on', c.appear <= f && !c.ghost);
+      e.classList.toggle('hl', hl.has(c.id));
+      e.classList.remove('new');
+      if (forward && c.appear === f) { void e.offsetWidth; e.classList.add('new'); }
+    });
+    this.plan.lines.forEach((l, i) => this.lineEls[i].classList.toggle('on', l.appear <= f));
+    this.moveEls.forEach(e => e.classList.toggle('now', mv.includes(e.dataset.m)));
+    this.sayEl.textContent = cur.text;
+    this.scratchEl.innerHTML = (cur.scratch || []).map(s =>
+      `<li class="${s.ok ? 'yes' : 'no'}"><span class="eqn">${s.txt}</span> ${s.ok ? '✓' : '✗'} ${s.label}</li>`).join('');
+    this.countEl.textContent = `Step ${f + 1} of ${fr.length}`;
+    this.host.querySelector('[data-a=back]').disabled = f === 0;
+    this.host.querySelector('[data-a=next]').disabled = f === fr.length - 1;
+    if (speak) Voice.say(cur.text);
+  }
+}
+
+
+/* ---------- solver: he does every move ---------- */
+function countUpSteps(a, b) {
+  const out = []; let cur = a;
+  if (b <= a) return out;
+  const t10 = Math.ceil(cur / 10) * 10;
+  if (t10 > cur && t10 <= b) { out.push([t10 - cur, t10]); cur = t10; }
+  const t100 = Math.ceil(cur / 100) * 100;
+  if (t100 > cur && t100 <= b) { out.push([t100 - cur, t100]); cur = t100; }
+  if (b > cur) out.push([b - cur, b]);
+  return out;
+}
+function barHTML(rows, cap) {
+  const max = Math.max(cap || 0, ...rows.map(r => r.v)) || 1;
+  return `<div class="bars">` + rows.map(r =>
+    `<div class="barrow"><span class="bl">${r.l}</span><span class="bartrack"><span class="bar ${r.cls || ''}" style="--w:${(r.v / max * 100).toFixed(1)}%"></span>${cap ? `<span class="capm" style="--cap:${(cap / max * 100).toFixed(1)}%"></span>` : ``}</span></div>`).join('') + `</div>`;
+}
+
+class Solver {
+  constructor(host, opts) {
+    this.opts = Object.assign({ toggle: 'none', layout: 'es', form: 'long', gen: null, dec: 0 }, opts || {});
+    this.layout = this.opts.layout; this.form = this.opts.form; this.dec = this.opts.dec;
+    const set = MODESETS[this.opts.toggle]; this.set = set;
+    host.innerHTML = `
+      ${set ? `<div class="formtoggle" role="group" aria-label="Which way">${set.map((s, i) => `<button data-mode="${i}">${s[2]}</button>`).join('')}</div>` : ``}
+      <ul class="moves" aria-label="The four moves">${MOVES.map(m => `<li data-m="${m[0]}">${m[1]}</li>`).join('')}</ul>
+      <div class="boardwrap"><div class="board"></div></div>
+      <div class="guess" hidden>
+        <label><span class="gl"></span><input inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Your guess"></label>
+        <button class="btn go" data-a="try">Try it</button>
+        <button class="btn" data-a="hint">Hint</button>
+      </div>
+      <div class="act" hidden><button class="btn go" data-a="act"></button></div>
+      <div class="pad" hidden><h4></h4><div class="padg"></div></div>
+      <ul class="scratch" aria-label="Your guesses"></ul>
+      <div class="viz"></div>
+      <p class="say" aria-live="polite"></p>
+      <div class="chk" hidden></div>
+      <div class="ctrls">
+        <button class="btn" data-a="show">Show me this step</button>
+        <button class="btn" data-a="read">🔊 Read it to me</button>
+        ${this.opts.gen ? `<button class="btn go" data-a="new">New problem</button>` : ``}
+        <button class="btn" data-a="restart">Start over</button>
+      </div>`;
+    this.host = host;
+    this.boardEl = host.querySelector('.board');
+    this.wrapEl = host.querySelector('.boardwrap');
+    this.sayEl = host.querySelector('.say');
+    this.scratchEl = host.querySelector('.scratch');
+    this.vizEl = host.querySelector('.viz');
+    this.chkEl = host.querySelector('.chk');
+    this.guessEl = host.querySelector('.guess');
+    this.gInput = this.guessEl.querySelector('input');
+    this.actEl = host.querySelector('.act');
+    this.actBtn = this.actEl.querySelector('button');
+    this.actBtn.onclick = () => this.doAct();
+    this.padEl = host.querySelector('.pad');
+    this.padTitle = this.padEl.querySelector('h4');
+    this.padG = this.padEl.querySelector('.padg');
+    this.moveEls = [...host.querySelectorAll('.moves li')];
+    host.querySelector('[data-a=try]').onclick = () => this.tryGuess();
+    this.gInput.addEventListener('keydown', e => { if (e.key === 'Enter') this.tryGuess(); });
+    host.querySelector('[data-a=hint]').onclick = () => this.msg(this.task().hint, '');
+    host.querySelector('[data-a=show]').onclick = () => this.showMe();
+    host.querySelector('[data-a=read]').onclick = () => Voice.say(this.sayEl.textContent, true);
+    host.querySelector('[data-a=restart]').onclick = () => this.load(this.N, this.D, true);
+    const nb = host.querySelector('[data-a=new]');
+    if (nb) nb.onclick = () => { const p = this.opts.gen(); this.load(p.N, p.D, true); };
+    host.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+      const s = set[+b.dataset.mode]; this.layout = s[0]; this.form = s[1]; this.load(this.N, this.D, true);
+    });
+    window.addEventListener('resize', () => this.size());
+  }
+
+  /* ---- lifecycle ---- */
+  load(N, D, speak) {
+    this.N = N; this.D = D;
+    this.stopSweep();
+    const p = this.plan = divPlan(N, D, this.layout, this.form, this.dec);
+    if (this.set) this.host.querySelectorAll('[data-mode]').forEach(b => { const s = this.set[+b.dataset.mode]; b.setAttribute('aria-pressed', String(s[0] === this.layout && s[1] === this.form)); });
+    this.byId = {};
+    const b = this.boardEl; b.innerHTML = '';
+    this.cellEls = p.cells.map(c => {
+      const e = document.createElement('span');
+      e.className = 'cell ' + c.cls; e.textContent = c.ch;
+      e.style.setProperty('--r', c.r); e.style.setProperty('--c', c.c);
+      b.appendChild(e); this.byId[c.id] = { c, e }; return e;
+    });
+    this.lineEls = p.lines.map(l => {
+      const e = document.createElement('span');
+      e.className = 'bl ' + l.t;
+      e.style.setProperty('--r', l.r); e.style.setProperty('--c', l.c); e.style.setProperty('--len', l.len);
+      b.appendChild(e); return e;
+    });
+    p.divIds.forEach((id, j) => {
+      const e = this.byId[id].e;
+      e.onclick = () => { if (e.classList.contains('pick')) this.pick(j); };
+      e.onkeydown = ev => { if ((ev.key === 'Enter' || ev.key === ' ') && e.classList.contains('pick')) { ev.preventDefault(); this.pick(j); } };
+      e.onmouseenter = () => this.peek(j);
+      e.onmouseleave = () => this.peek(-1);
+      e.onfocus = () => this.peek(j);
+      e.onblur = () => this.peek(-1);
+    });
+    this.visible = new Set(p.cells.filter(c => c.appear === 0 && !c.ghost).map(c => c.id));
+    this.hl = new Set(); this.ti = 0; this.tries = [];
+    this.scratchEl.innerHTML = ''; this.vizEl.innerHTML = '';
+    this.chkEl.hidden = true; this.chkEl.innerHTML = '';
+    this.clearMarks(); this.closePad();
+    this.size();
+    this.begin(speak, '');
+  }
+  size() {
+    if (!this.plan) return;
+    const w = (this.wrapEl.clientWidth || 300) - 4;
+    const cs = Math.max(30, Math.min(46, Math.floor(w / this.plan.cols)));
+    const rh = Math.round(cs * 1.1);
+    const b = this.boardEl;
+    b.style.setProperty('--cs', cs + 'px'); b.style.setProperty('--rh', rh + 'px');
+    b.style.width = cs * this.plan.cols + 'px'; b.style.height = rh * this.plan.rows + 4 + 'px';
+  }
+  task() { return this.plan.tasks[this.ti]; }
+  paint() {
+    this.plan.cells.forEach((c, i) => {
+      this.cellEls[i].classList.toggle('on', this.visible.has(c.id));
+      this.cellEls[i].classList.toggle('hl', this.hl.has(c.id));
+    });
+    this.plan.lines.forEach((l, i) => this.lineEls[i].classList.toggle('on', l.w === null || this.visible.has(l.w)));
+  }
+  reveal(ids) { ids.forEach(id => { this.visible.add(id); const e = this.byId[id].e; e.classList.remove('new'); void e.offsetWidth; e.classList.add('new'); }); }
+  msg(text, kind, speak = true) {
+    this.sayEl.textContent = text;
+    this.sayEl.className = 'say' + (kind ? ' ' + kind : '');
+    if (speak) Voice.say(text);
+  }
+  moves(m) { const mv = (m || '').split(' '); this.moveEls.forEach(e => e.classList.toggle('now', mv.includes(e.dataset.m))); }
+  advance(lead) { this.ti++; this.begin(true, lead); }
+
+  /* ---- prefix peek + first-time sweep ---- */
+  setPicks(on) {
+    this.plan.divIds.forEach(id => {
+      const e = this.byId[id].e;
+      const can = on && this.visible.has(id);
+      e.classList.toggle('pick', can);
+      if (can) { e.tabIndex = 0; e.setAttribute('role', 'button'); } else { e.removeAttribute('tabindex'); e.removeAttribute('role'); }
+    });
+    if (!on) this.peek(-1);
+  }
+  peek(j) {
+    const t = this.task();
+    const span = t && t.type === 'start' && j >= 0;
+    this.plan.divIds.forEach((id, k) => this.byId[id].e.classList.toggle('peek', j >= 0 && (span ? k <= j : k === j)));
+    if (t && t.type === 'start' && j >= 0) this.peekBars(j); else if (t && t.type === 'start') this.vizEl.innerHTML = '';
+  }
+  peekBars(j) {
+    const t = this.task(), v = t.prefixes[j], D = this.D;
+    this.vizEl.innerHTML = barHTML([
+      { l: String(v), v, cls: v >= D ? 'alt' : '' },
+      { l: String(D), v: D }
+    ]) + `<p class="fb ${v >= D ? 'ok' : 'no'}">${v >= D ? `${v} is big enough — ${D} fits into it.` : `${v} is too small for ${D}.`}</p>`;
+  }
+  stopSweep() { if (this.sweepT) { this.sweepT.forEach(clearTimeout); this.sweepT = null; } }
+  sweep(end) {
+    if (this.swept) return; this.swept = true;
+    this.sweepT = [];
+    const n = this.plan.divIds.length, last = Math.min(end, n - 1);
+    for (let k = 0; k <= last; k++) this.sweepT.push(setTimeout(() => this.peek(k), 420 + k * 380));
+    this.sweepT.push(setTimeout(() => this.peek(-1), 420 + (last + 1) * 380));
+  }
+
+  /* ---- step router ---- */
+  begin(speak, lead) {
+    this.setPicks(false); this.clearSlots(); this.closePad();
+    this.guessEl.hidden = true; this.actEl.hidden = true;
+    this.chkEl.hidden = true; this.chkEl.innerHTML = '';
+    this.vizEl.innerHTML = '';
+    const t = this.task(), D = this.D;
+    let prompt;
+    if (!t) {
+      this.hl = new Set(this.plan.quotHl);
+      this.paint(); this.moves(''); this.scratchEl.innerHTML = '';
+      this.msg(`${lead ? lead + ' ' : ''}You did it! ${this.plan.doneCore}`, 'ok', speak);
+      return;
+    }
+    if (t.type === 'start') {
+      this.hl = new Set(); this.setPicks(true); this.moves('divide');
+      prompt = t.P < D
+        ? `${this.N} is smaller than ${D}, so we use all of it. Tap the last digit.`
+        : `Start at the left. Use just enough digits to make a number at least as big as ${D}. Hover a digit to see how much you'd have. Tap the last one you need.`;
+      this.sweep(t.end);
+    } else if (t.type === 'guess') {
+      this.hl = new Set(t.hl); this.tries = []; this.scratchEl.innerHTML = ''; this.moves('divide');
+      this.guessEl.hidden = false;
+      this.guessEl.querySelector('.gl').textContent = `How many ${D}s fit in ${t.P}?`;
+      this.gInput.value = '';
+      setTimeout(() => this.gInput.focus({ preventScroll: true }), 50);
+      prompt = `How many ${D}s fit in ${t.P}? Type a guess, then work out ${D} times your guess to check it.`;
+    } else if (t.type === 'sub') {
+      this.hl = new Set(t.hl); this.moves('subtract');
+      this.startSub(t);
+      prompt = `Subtract, starting at the right. ${t.P} − ${t.prod}.`;
+    } else if (t.type === 'fill') {
+      this.hl = new Set(t.hl); this.moves('multiply subtract');
+      prompt = `In your head: ${D} × ${t.q} = ${t.prod}. Take that away from ${t.P} and write only what's left. Start at the right.`;
+      this.makeSlots(t.ids);
+    } else if (t.type === 'point') {
+      this.hl = new Set(); this.moves('');
+      this.actBtn.textContent = t.layout === 'us' ? `Put in the decimal point` : `Put in the comma`;
+      this.actEl.hidden = false;
+      prompt = t.layout === 'us'
+        ? `No digits left to bring down, but ${t.rem} is left over. Don't stop! Put a decimal point after the dividend, add zeros, and keep dividing.`
+        : `No digits left to bring down, but ${t.rem} is left over. Don't stop! Put a comma in the quotient, then add a 0 to what's left and keep dividing.`;
+      setTimeout(() => this.actBtn.focus({ preventScroll: true }), 50);
+    } else if (t.type === 'bring' && t.addZero) {
+      this.hl = new Set(); this.moves('bring');
+      this.actBtn.textContent = `Add a 0`;
+      this.actEl.hidden = false;
+      prompt = t.afterZero && t.dj > this.plan.divIds.length ? `${D} didn't fit, so add another 0.` : `Add a 0 to what's left.`;
+      setTimeout(() => this.actBtn.focus({ preventScroll: true }), 50);
+    } else if (t.type === 'bring') {
+      this.hl = new Set(); this.setPicks(true); this.moves('bring');
+      prompt = t.dj >= this.N.toString().length
+        ? (t.afterZero ? `${D} didn't fit, so bring down the next 0 too. Tap it.` : `Bring down a 0. Tap it.`)
+        : t.afterZero ? `${D} didn't fit, so bring down the next digit too. Tap it.` : `Bring down the next digit. Tap it.`;
+    }
+    this.paint();
+    this.msg((lead ? lead + ' ' : '') + prompt, '', speak);
+  }
+
+  pick(j) {
+    const t = this.task(), D = this.D;
+    if (t.type === 'start') {
+      this.stopSweep();
+      if (j === t.end) {
+        const ids = this.plan.divIds.slice(0, j + 1); this.hl = new Set(ids); this.setPicks(false); this.paint();
+        this.advance(t.prefixes.length > 1 && t.P >= D ? `Yes! ${t.prefixes[t.prefixes.length - 2]} is too small, so we start with ${t.P}.` : `Yes! We start with ${t.P}.`);
+      } else if (j < t.end) this.msg(`${t.prefixes[j]} is smaller than ${D}. You need more digits.`, 'no');
+      else this.msg(`${t.P} is already big enough. You need fewer digits.`, 'no');
+    } else if (t.type === 'bring') {
+      if (j === t.dj) { this.reveal([t.bId]); this.hl = new Set([this.plan.divIds[j], t.bId]); this.paint(); this.advance(`Now we have ${t.newP}.`); }
+      else if (j < t.dj) this.msg(`That digit is already used. Find the next one.`, 'no');
+      else this.msg(`Not that one yet. Bring down the digit right after the ones we've used.`, 'no');
+    }
+  }
+
+  /* ---- decimal point and added zeros ---- */
+  doAct() {
+    const t = this.task(); if (!t) return;
+    if (t.type === 'point') {
+      this.reveal(t.ids); this.hl = new Set(t.ids); this.paint();
+      this.advance(t.layout === 'us'
+        ? `${this.N} and ${this.N}.00 are the same number. The zeros just give us more to divide.`
+        : `The comma splits whole numbers from the pieces smaller than one.`);
+    } else if (t.type === 'bring' && t.addZero) {
+      this.reveal([t.bId]); this.hl = new Set([t.bId]); this.paint();
+      this.advance(`Now we have ${t.newP}.`);
+    }
+  }
+
+  /* ---- guess -> multiply on the pad -> verdict ---- */
+  tryGuess() {
+    const t = this.task(); if (!t || t.type !== 'guess') return;
+    const g = parseInt(this.gInput.value, 10);
+    if (isNaN(g) || g < 0 || g > 9) { this.msg(`Type one digit, 0 to 9.`, 'no'); return; }
+    if (this.tries.some(x => x.g === g)) { this.msg(`You already tried ${g}. Pick a different one.`, 'no'); return; }
+    this.gInput.value = '';
+    if (g === 0) { this.judge(0, 0); return; }
+    this.guessEl.hidden = true;
+    this.moves('multiply');
+    this.openPad(this.D, g);
+    this.msg(`Let's check ${g}. Work out ${this.D} × ${g} on the scratch pad, starting at the right.`, '');
+  }
+  closePad() { this.padEl.hidden = true; this.padG.innerHTML = ''; this.padSeq = null; this.padI = 0; }
+  openPad(D, q) {
+    const ds = String(D), m = ds.length, prod = D * q, W = m + 1;
+    this.padQ = q; this.padProd = prod;
+    this.padTitle.textContent = `Scratch pad: ${D} × ${q}`;
+    const g = this.padG; g.innerHTML = '';
+    g.style.gridTemplateColumns = `repeat(${W + 1}, 2.2rem)`;
+    const put = (r, c, el) => { el.style.gridRow = r; el.style.gridColumn = c; g.appendChild(el); return el; };
+    const sp = (cls, txt) => { const e = document.createElement('span'); e.className = cls || ''; e.textContent = txt == null ? '' : txt; return e; };
+    const mk = cls => { const e = document.createElement('input'); e.className = cls; e.inputMode = 'numeric'; e.maxLength = 1; e.autocomplete = 'off'; e.disabled = true; return e; };
+    // grid col 1 is the sign column; digits occupy cols 2..W+1
+    const dcol = k => W + 1 - k;           // k = 0 is rightmost digit
+    const carryB = {};
+    for (let k = 1; k < m; k++) { const i = mk('cin'); i.setAttribute('aria-label', `carry ${k}`); carryB[k] = put(1, dcol(k), i); }
+    for (let k = 1; k < m; k++) if (!carryB[k]) put(1, dcol(k), sp('cry', ''));
+    [...ds].forEach((ch, j) => put(2, dcol(m - 1 - j), sp('', ch)));
+    put(3, 2, sp('', '×')); put(3, dcol(0), sp('', String(q)));
+    put(4, `1 / -1`, sp('rule', ''));
+    const prodB = [];
+    for (let k = 0; k <= m; k++) { const i = mk(''); i.setAttribute('aria-label', `product digit`); prodB[k] = put(5, dcol(k), i); }
+    // build the ordered sequence of boxes he must fill
+    const seq = []; let carry = 0;
+    for (let k = 0; k < m; k++) {
+      const d = +ds[m - 1 - k], tot = d * q + carry;
+      seq.push({ el: prodB[k], val: String(tot % 10), say: carry ? `${d} × ${q} is ${d * q}, plus the ${carry} you carried makes ${tot}. Write ${tot % 10}.` : `${d} × ${q} = ${tot}. Write ${tot % 10}.`, ask: carry ? `${d} × ${q}, plus the ${carry} you carried?` : `${d} × ${q}?` });
+      carry = Math.floor(tot / 10);
+      if (k < m - 1 && carry) seq.push({ el: carryB[k + 1], val: String(carry), say: `Carry the ${carry} to the next column.`, ask: `Carry the tens digit — what goes in the little red box?` });
+    }
+    if (carry) seq.push({ el: prodB[m], val: String(carry), say: `And the ${carry} you carried goes out front.`, ask: `One more carry — what goes out front?` });
+    else { prodB[m].remove(); put(5, dcol(m), sp('skip', '·')); }
+    this.padSeq = seq; this.padI = 0;
+    seq.forEach(s => {
+      s.el.addEventListener('input', () => {
+        s.el.value = s.el.value.replace(/\D/g, '').slice(-1);
+        s.el.classList.remove('bad');
+        if (s.el.value) this.padCheck();
+      });
+      s.el.addEventListener('keydown', e => { if (e.key === 'Enter') this.padCheck(); });
+    });
+    this.padEl.hidden = false;
+    this.padStep();
+  }
+  padStep() {
+    const s = this.padSeq[this.padI];
+    this.padSeq.forEach((x, i) => { x.el.disabled = i !== this.padI; });
+    s.el.focus({ preventScroll: true });
+    this.msg(s.ask, '');
+  }
+  padCheck() {
+    const s = this.padSeq[this.padI];
+    if (!s || s.el.value === '') return;
+    if (s.el.value !== s.val) { s.el.classList.add('bad'); this.msg(`Not quite. ${s.ask}`, 'no'); s.el.select(); return; }
+    s.el.classList.add('done');
+    this.padI++;
+    if (this.padI < this.padSeq.length) { this.msg(s.say, ''); this.padStep(); }
+    else { this.padSeq.forEach(x => x.el.disabled = true); this.judge(this.padQ, this.padProd); }
+  }
+
+  judge(g, pr) {
+    const t = this.task(), P = t.P, D = this.D;
+    let ok = false, text;
+    if (pr > P) { this.tries.push({ g, txt: `${D} × ${g} = ${pr}`, ok: false, label: 'too big' }); text = `${D} × ${g} = ${pr}. That's more than ${P}. Try a smaller number.`; }
+    else if (P - pr >= D) { this.tries.push({ g, txt: `${D} × ${g} = ${pr}`, ok: false, label: 'too small' }); text = `${D} × ${g} = ${pr}. That leaves ${P - pr}, and another ${D} still fits. Try a bigger number.`; }
+    else { ok = true; this.tries.push({ g, txt: g === 0 ? `${D} is bigger than ${P}` : `${D} × ${g} = ${pr}`, ok: true, label: 'fits' }); text = g === 0 ? `Right, ${D} doesn't fit in ${P} at all. 0 goes in the quotient.` : `${D} × ${g} = ${pr}. It fits! ${g} goes in the quotient.`; }
+    this.scratchEl.innerHTML = this.tries.map(s => `<li class="${s.ok ? 'yes' : 'no'}"><span class="eqn">${s.txt}</span> ${s.ok ? '✓' : '✗'} ${s.label}</li>`).join('');
+    if (ok) {
+      this.closePad(); this.vizEl.innerHTML = '';
+      this.reveal([t.qId, ...(t.autoIds || [])]); this.paint(); this.advance(text);
+    } else {
+      this.closePad();
+      this.vizEl.innerHTML = barHTML([
+        { l: String(P), v: P, cls: 'alt' },
+        { l: `${g}×${D}`, v: pr, cls: pr > P ? 'over' : '' }
+      ], P);
+      this.guessEl.hidden = false;
+      this.msg(text, 'no');
+      setTimeout(() => this.gInput.focus({ preventScroll: true }), 50);
+    }
+  }
+
+  /* ---- subtraction, right to left, with borrowing ---- */
+  clearMarks() { this.boardEl.querySelectorAll('.mark').forEach(m => m.remove()); this.boardEl.querySelectorAll('.cell').forEach(c => c.classList.remove('struck', 'lend', 'gone')); }
+  markOver(id, txt, cls) {
+    const c = this.byId[id].c, e = document.createElement('span');
+    e.className = 'mark ' + (cls || ''); e.textContent = txt;
+    e.style.setProperty('--r', c.r); e.style.setProperty('--c', c.c);
+    this.boardEl.appendChild(e);
+  }
+  startSub(t) {
+    const L = t.minIds.length;
+    this.subT = t;
+    this.minVals = t.minIds.map(id => +this.byId[id].c.ch);
+    this.subVals = new Array(L).fill(0);
+    t.subIds.forEach((id, j) => { this.subVals[L - t.subIds.length + j] = +this.byId[id].c.ch; });
+    this.col = L - 1;
+    this.makeSlots(t.resIds);
+    this.armLend();
+  }
+  armLend() {
+    const t = this.subT; if (!t) return;
+    this.plan.cells.forEach(c => this.byId[c.id].e.classList.remove('lend'));
+    const k = this.col;
+    if (k < 0) return;
+    if (this.minVals[k] >= this.subVals[k]) return;
+    const id = t.minIds[k - 1];
+    if (id === undefined) return;
+    const e = this.byId[id].e;
+    e.classList.add('lend');
+    e.onclick = () => this.doBorrow();
+  }
+  doBorrow() {
+    const t = this.subT, k = this.col;
+    if (!t || k < 0 || this.minVals[k] >= this.subVals[k]) return;
+    let j = k - 1;
+    while (j >= 0 && this.minVals[j] === 0) j--;
+    if (j < 0) return;
+    const chained = j < k - 1;
+    this.minVals[j] -= 1;
+    this.byId[t.minIds[j]].e.classList.add('struck'); this.markOver(t.minIds[j], String(this.minVals[j]));
+    for (let x = j + 1; x < k; x++) {
+      this.minVals[x] = 9;
+      this.byId[t.minIds[x]].e.classList.add('struck'); this.markOver(t.minIds[x], '9');
+    }
+    this.minVals[k] += 10;
+    this.markOver(t.minIds[k], '1', 'ten');
+    this.byId[t.minIds[j]].e.classList.remove('lend');
+    this.armLend();
+    const said = chained
+      ? `Next door was a 0 with nothing to give, so it borrowed first. Now this column is ${this.minVals[k]}.`
+      : `Borrowed ten from next door. Now this column is ${this.minVals[k]}.`;
+    this.msg(`${said} ${this.minVals[k]} − ${this.subVals[k]}?`, '');
+    if (this.slots && this.slots[k]) this.slots[k].focus({ preventScroll: true });
+  }
+
+  /* ---- digit slots: always filled right to left ---- */
+  clearSlots() { this.boardEl.querySelectorAll('.slot').forEach(s => s.remove()); this.slots = null; this.subT = null; }
+  makeSlots(ids) {
+    const L = ids.length;
+    this.slots = ids.map((id, k) => {
+      const c = this.byId[id].c, inp = document.createElement('input');
+      inp.className = 'slot'; inp.inputMode = 'numeric'; inp.maxLength = 1; inp.autocomplete = 'off';
+      inp.setAttribute('aria-label', `column ${L - k} from the right`);
+      inp.style.setProperty('--r', c.r); inp.style.setProperty('--c', c.c);
+      inp.disabled = k !== L - 1;
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/\D/g, '').slice(-1); inp.classList.remove('bad');
+        if (inp.value) this.checkCol(k);
+      });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') this.checkCol(k); });
+      this.boardEl.appendChild(inp); return inp;
+    });
+    this.col = L - 1;
+    const arr = this.slots;
+    setTimeout(() => { if (this.slots === arr && arr[L - 1]) arr[L - 1].focus({ preventScroll: true }); }, 50);
+  }
+  checkCol(k) {
+    const t = this.task(); if (!t || !this.slots || k !== this.col) return;
+    const inp = this.slots[k]; if (inp.value === '') return;
+    let want;
+    if (t.type === 'sub') {
+      if (this.minVals[k] < this.subVals[k]) {
+        inp.value = ''; inp.classList.add('bad');
+        this.msg(`${this.minVals[k]} is smaller than ${this.subVals[k]}. You can't take it away yet — tap the flashing digit next door to borrow ten.`, 'no');
+        this.armLend(); return;
+      }
+      want = String(this.minVals[k] - this.subVals[k]);
+    } else {
+      want = this.byId[t.ids[k]].c.ch;
+    }
+    if (inp.value !== want) {
+      inp.classList.add('bad');
+      this.msg(t.type === 'sub' ? `Not quite. ${this.minVals[k]} − ${this.subVals[k]}?` : `Not quite — check that column.`, 'no');
+      inp.select(); return;
+    }
+    inp.disabled = true;
+    this.col--;
+    if (this.col >= 0) {
+      this.slots[this.col].disabled = false;
+      this.slots[this.col].focus({ preventScroll: true });
+      if (t.type === 'sub') { this.armLend(); this.msg(`${this.minVals[this.col]} − ${this.subVals[this.col]}?`, ''); }
+      return;
+    }
+    this.finishSub(t);
+  }
+  finishSub(t) {
+    const ids = t.type === 'sub' ? t.resIds : t.ids;
+    this.clearSlots();
+    this.reveal(ids);
+    if (t.type === 'sub' && t.zIds.length) {
+      t.zIds.forEach(id => this.byId[id].e.classList.add('gone'));
+      setTimeout(() => { t.zIds.forEach(id => this.visible.delete(id)); this.paint(); }, 520);
+    }
+    this.paint();
+    this.showLadder(t.prod, t.P, t.rem !== undefined ? t.rem : t.P - t.prod);
+    const lead = t.type === 'sub' && t.zIds.length
+      ? `Right. The zero out front isn't written, so what's left is ${t.rem}.`
+      : `Right!`;
+    this.advanceKeepLadder(lead);
+  }
+  advanceKeepLadder(lead) {
+    const html = this.chkEl.innerHTML;
+    this.ti++; this.begin(true, lead);
+    if (html) { this.chkEl.innerHTML = html; this.chkEl.hidden = false; }
+  }
+  showLadder(a, b, rem) {
+    const steps = countUpSteps(a, b);
+    if (!steps.length) { this.chkEl.hidden = true; return; }
+    const hops = steps.map(s => s[0]);
+    this.chkEl.innerHTML = `<p class="fb">Check it the other way — count up from ${a} to ${b}:</p><div class="ladder">` +
+      `<span class="st">${a}</span>` +
+      steps.map(s => `<span class="hop">+${s[0]} →</span><span class="st">${s[1]}</span>`).join('') +
+      `<span class="tot">${hops.join(' + ')} = ${rem}</span></div>`;
+    this.chkEl.hidden = false;
+  }
+
+  /* ---- give me the answer ---- */
+  showMe() {
+    const t = this.task(); if (!t) return;
+    if (this.padSeq && !this.padEl.hidden) {
+      const s = this.padSeq[this.padI];
+      s.el.value = s.val; this.padCheck(); return;
+    }
+    if (t.type === 'start') { this.stopSweep(); this.pick(t.end); }
+    else if (t.type === 'point' || (t.type === 'bring' && t.addZero)) this.doAct();
+    else if (t.type === 'bring') this.pick(t.dj);
+    else if (t.type === 'guess') { this.gInput.value = String(t.q); this.tryGuess(); }
+    else if (t.type === 'sub') {
+      if (this.col < 0 || !this.slots) return;
+      if (this.minVals[this.col] < this.subVals[this.col]) { this.doBorrow(); }
+      this.slots[this.col].value = String(this.minVals[this.col] - this.subVals[this.col]);
+      this.checkCol(this.col);
+    }
+    else if (t.type === 'fill') {
+      if (this.col < 0 || !this.slots) return;
+      this.slots[this.col].value = this.byId[t.ids[this.col]].c.ch;
+      this.checkCol(this.col);
+    }
+  }
+}
+
+/* ---------- practice ---------- */
+const HOMEWORK = new Set(['3320/83', '874/38', '3082/67', '9765/63', '7448/76', '3427/1', '1920/48', '2674/14', '5250/75', '9424/19', '8125/65', '3828/58', '7912/43', '8241/67', '7564/61']);
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+const gen5 = () => { const D = rnd(3, 9); const q = rnd(Math.ceil(100 / D), Math.floor(999 / D)); return { N: D * q, D }; };
+const gen6 = () => { for (;;) { const D = rnd(12, 98), q = rnd(2, 9), r = rnd(0, D - 1), N = D * q + r; if (N >= 100 && N < 10 * D) return { N, D }; } };
+const gen7 = () => { for (;;) { const D = rnd(12, 89); const q = rnd(Math.ceil(1000 / D), Math.floor(9999 / D)); const N = D * q; if (!HOMEWORK.has(N + '/' + D)) return { N, D }; } };
+
+const gen9 = () => { for (;;) { const two = Math.random() < 0.3; const D = two ? rnd(12, 48) : rnd(3, 9); const N = two ? rnd(100, 999) : rnd(10, 99); if (N % D) return { N, D }; } };
+
+/* ---------- stop 1: the four words ---------- */
+const Words = {
+  frames: [
+    { text: `Here are 13 dots. Let's split them into groups of 4. That's a division: 13 divided by 4.`, show: ['dividend', 'divisor'], hl: [], labels: [], grouped: false },
+    { text: `13 is the dividend. It's the number you are splitting up.`, show: ['dividend', 'divisor'], hl: ['dividend'], labels: ['dividend'], grouped: false },
+    { text: `4 is the divisor. It's the number you divide by. Here, it's the size of each group.`, show: ['dividend', 'divisor'], hl: ['divisor'], labels: ['dividend', 'divisor'], grouped: false },
+    { text: `Make groups of 4. We get 3 groups. 3 is the quotient. The quotient is the answer.`, show: ['dividend', 'divisor', 'eqsign', 'quot'], hl: ['quot'], labels: ['dividend', 'divisor', 'quot'], grouped: true },
+    { text: `1 dot is left over. It can't make a whole group of 4. That's the remainder.`, show: ['dividend', 'divisor', 'eqsign', 'quot', 'rem'], hl: ['rem'], labels: ['dividend', 'divisor', 'quot', 'rem'], grouped: true, left: true },
+    { text: `So: 13 divided by 4 is 3, remainder 1. Dividend, divisor, quotient, remainder. You'll see these four words in every long division.`, show: ['dividend', 'divisor', 'eqsign', 'quot', 'rem'], hl: [], labels: ['dividend', 'divisor', 'quot', 'rem'], grouped: true, left: true }
+  ],
+  f: 0,
+  init() {
+    const box = document.getElementById('dots');
+    for (let g = 0; g < 3; g++) { const b = document.createElement('div'); b.className = 'grpbox'; b.style.left = '36px'; b.style.top = (10 + g * 48) + 'px'; b.style.width = '156px'; b.style.height = '40px'; box.appendChild(b); }
+    this.dots = [];
+    for (let i = 0; i < 13; i++) { const d = document.createElement('div'); d.className = 'dot'; box.appendChild(d); this.dots.push(d); }
+    document.getElementById('wNext').onclick = () => this.go(this.f + 1);
+    document.getElementById('wBack').onclick = () => this.go(this.f - 1);
+    document.getElementById('wAgain').onclick = () => Voice.say(this.frames[this.f].text, true);
+    this.go(0, false);
+  },
+  go(f, speak = true) {
+    f = Math.max(0, Math.min(this.frames.length - 1, f)); this.f = f;
+    const fr = this.frames[f];
+    const box = document.getElementById('dots');
+    box.classList.toggle('grouped', fr.grouped);
+    this.dots.forEach((d, i) => {
+      let x, y;
+      if (!fr.grouped) { const r = i < 7 ? 0 : 1, c = i < 7 ? i : i - 7; x = 40 + c * 34 + (r ? 17 : 0); y = 40 + r * 44; }
+      else if (i < 12) { const g = Math.floor(i / 4), c = i % 4; x = 44 + c * 36; y = 18 + g * 48; }
+      else { x = 240; y = 66; }
+      d.style.left = x + 'px'; d.style.top = y + 'px';
+      d.classList.toggle('left', i === 12 && !!fr.left);
+    });
+    document.querySelectorAll('#eq [data-t]').forEach(e => {
+      const t = e.dataset.t;
+      e.classList.toggle('hidden', !fr.show.includes(t));
+      e.classList.toggle('hl', fr.hl.includes(t));
+      e.classList.toggle('show', fr.labels.includes(t));
+    });
+    document.getElementById('wSay').textContent = fr.text;
+    document.getElementById('wCount').textContent = `Step ${f + 1} of ${this.frames.length}`;
+    document.getElementById('wBack').disabled = f === 0;
+    document.getElementById('wNext').disabled = f === this.frames.length - 1;
+    if (speak) Voice.say(fr.text);
+  }
+};
+
+/* ---------- stop 3: the swap ---------- */
+const POS = {
+  us: { nDividend: [100, 100], nDivisor: [40, 100], nQuot: [100, 36] },
+  es: { nDividend: [30, 40], nDivisor: [145, 40], nQuot: [145, 104] }
+};
+const SAY_SWAP = {
+  us: `This is the American way you just watched. The divisor sits outside, the dividend sits inside, and the quotient goes on top.`,
+  es: `In Spain, the dividend goes first, on the left. The divisor goes in the box on the right. The quotient goes under the line, below the divisor. Same numbers, same answer.`
+};
+let swapMode = 'us';
+function placeSwap(m) {
+  for (const [id, [x, y]] of Object.entries(POS[m])) { const e = document.getElementById(id); e.style.left = x + 'px'; e.style.top = y + 'px'; }
+  document.getElementById('stage').classList.toggle('es-mode', m === 'es');
+  document.getElementById('swapBtn').textContent = m === 'es' ? `Move them back` : `Move them the Spanish way`;
+}
+
+/* ---------- wiring ---------- */
+Voice.init();
+document.getElementById('soundBtn').onclick = () => Voice.toggle();
+Words.init();
+placeSwap('us');
+document.getElementById('swapBtn').onclick = () => { swapMode = swapMode === 'us' ? 'es' : 'us'; placeSwap(swapMode); Voice.say(SAY_SWAP[swapMode]); };
+document.getElementById('swapSay').onclick = () => Voice.say(SAY_SWAP[swapMode], true);
+
+const bUS = new Board(document.getElementById('bUS'), { layout: 'us' });
+const bES = new Board(document.getElementById('bES'), { layout: 'es' });
+const b5 = new Board(document.getElementById('b5'));
+const b6 = new Board(document.getElementById('b6'));
+const b7 = new Board(document.getElementById('b7'), { toggle: 'es' });
+const b8 = new Board(document.getElementById('b8'), { toggle: 'all' });
+const b9 = new Board(document.getElementById('b9'), { toggle: 'all', dec: 2 });
+const boards = { 2: bUS, 4: bES, 5: b5, 6: b6, 7: b7, 8: b8, 9: b9 };
+bUS.load(936, 4, false); bES.load(936, 4, false);
+b5.load(584, 8, false); b6.load(402, 67, false); b7.load(6552, 72, false); b8.load(9876, 45, false); b9.load(47, 6, false);
+const p5 = new Solver(document.getElementById('p5'), { gen: gen5 });
+const p6 = new Solver(document.getElementById('p6'), { gen: gen6 });
+const p7 = new Solver(document.getElementById('p7'), { gen: gen7, toggle: 'es' }); window.p7 = p7;
+const p8 = new Solver(document.getElementById('p8'), { toggle: 'all' });
+[[p5, gen5], [p6, gen6], [p7, gen7]].forEach(([s, g]) => { const q = g(); s.load(q.N, q.D, false); });
+p8.load(9876, 45, false);
+const p9 = new Solver(document.getElementById('p9'), { gen: gen9, toggle: 'all', dec: 2 });
+{ const q = gen9(); p9.load(q.N, q.D, false); }
+const solvers = { 5: p5, 6: p6, 7: p7, 8: p8, 9: p9 };
+document.getElementById('sbDec').onchange = e => {
+  const d = e.target.checked ? 2 : 0;
+  b8.dec = d; p8.dec = d;
+  b8.load(b8.N, b8.D, false); p8.load(p8.N, p8.D, false);
+};
+
+document.getElementById('sbGo').onclick = () => {
+  const N = parseInt(document.getElementById('sbN').value, 10), D = parseInt(document.getElementById('sbD').value, 10), err = document.getElementById('sbErr');
+  if (!(N >= 1 && N <= 9999999)) { err.textContent = `Use a dividend from 1 to 9,999,999.`; return; }
+  if (!(D >= 1 && D <= 999)) { err.textContent = `Use a divisor from 1 to 999.`; return; }
+  err.textContent = ''; b8.load(N, D, true);
+  document.getElementById('b8').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+document.getElementById('sbSolve').onclick = () => {
+  const N = parseInt(document.getElementById('sbN').value, 10), D = parseInt(document.getElementById('sbD').value, 10), err = document.getElementById('sbErr');
+  if (!(N >= 1 && N <= 9999999)) { err.textContent = `Use a dividend from 1 to 9,999,999.`; return; }
+  if (!(D >= 1 && D <= 999)) { err.textContent = `Use a divisor from 1 to 999.`; return; }
+  err.textContent = ''; p8.load(N, D, true);
+  document.getElementById('s8solveHead').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+const secs = [...document.querySelectorAll('section')];
+secs.forEach((s, i) => {
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.innerHTML = `<span class="num">${i + 1}</span>${s.dataset.title}`;
+  b.onclick = () => show(i + 1, true);
+  li.appendChild(b);
+  document.getElementById(i < 4 ? 'navLearn' : 'navTry').appendChild(li);
+});
+secs.forEach((s, i) => {
+  const rowEl = document.createElement('div'); rowEl.className = 'stoprow';
+  if (i > 0) {
+    const b = document.createElement('button'); b.className = 'btn';
+    b.textContent = `Back to ${i}: ${secs[i - 1].dataset.title}`;
+    b.onclick = () => show(i, true);
+    rowEl.appendChild(b);
+  }
+  const nx = s.querySelector('.nextstop');
+  if (nx) rowEl.appendChild(nx);
+  s.appendChild(rowEl);
+});
+const navBtns = [...document.querySelectorAll('nav button')];
+let active = 1;
+function stopText(n) {
+  if (n === 1) return Words.frames[Words.f].text;
+  if (n === 3) return SAY_SWAP[swapMode];
+  const b = boards[n]; return b ? b.plan.frames[b.f].text : '';
+}
+function show(n, speak) {
+  active = n; Voice.stop();
+  secs.forEach((s, i) => s.classList.toggle('active', i + 1 === n));
+  navBtns.forEach((b, i) => b.setAttribute('aria-current', i + 1 === n ? 'step' : 'false'));
+  if (boards[n]) boards[n].size();
+  if (solvers[n]) solvers[n].size();
+  try { localStorage.setItem('ld-stop', String(n)); } catch (e) {}
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (speak) Voice.say(stopText(n));
+}
+document.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => show(+b.dataset.goto, true));
+let start = 1; try { start = +localStorage.getItem('ld-stop') || 1; } catch (e) {}
+show(Math.min(secs.length, Math.max(1, start)));
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const target = active === 1 ? Words : boards[active]; if (!target) return;
+  if (e.key === 'ArrowRight') { target.go(target.f + 1); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { target.go(target.f - 1); e.preventDefault(); }
+});
+</script>
+</body>
+</html>
+
+</body></html>

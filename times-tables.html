@@ -1,0 +1,1462 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rez's times tables</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#EAF1FB; --panel:#FFFFFF; --ink:#1B2447; --ink2:#56607F; --line:#D3DCEE;
+  --board:#22306B; --hole:#33438C; --sun:#FFC53D; --sea:#3DD6C0; --coral:#FF6B5B; --leaf:#22A565;
+  --l0:#D6DCEB; --l1:#FF9F8F; --l2:#FFD66B; --l3:#B5E08A; --l4:#22A565; --l4ink:#FFFFFF;
+  --btn:#2B3FA0; --btnink:#FFFFFF;
+  --font:"Fredoka","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --page:#141A33; --panel:#1E2649; --ink:#EEF1FA; --ink2:#A9B2CF; --line:#303B68;
+    --l0:#3A4470; --btn:#5B73F0;
+  }
+}
+:root[data-theme="dark"]{
+  --page:#141A33; --panel:#1E2649; --ink:#EEF1FA; --ink2:#A9B2CF; --line:#303B68;
+  --l0:#3A4470; --btn:#5B73F0;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:14px 16px 60px}
+h1{font-size:clamp(1.6rem,5vw,2.2rem);font-weight:700;margin:0;line-height:1.1}
+h2{font-size:1.3rem;font-weight:600;margin:28px 0 6px}
+p{margin:.4em 0}
+.muted{color:var(--ink2)}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0 10px}
+.top-actions{display:flex;gap:8px;align-items:center}
+.pill{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:600;white-space:nowrap}
+.bank{background:var(--board);color:#fff;border-color:var(--board)}
+.bank b{color:var(--sun);font-weight:700}
+
+/* tabs */
+.tabs{display:flex;gap:4px;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:4px;margin-bottom:16px}
+.tabs button{flex:1;white-space:nowrap;font-size:.95rem;border:0;background:transparent;border-radius:12px;padding:9px 4px;font-weight:600;color:var(--ink2)}
+.tabs button[aria-selected="true"]{background:var(--board);color:#fff}
+
+/* buttons */
+.btn{border:0;border-radius:14px;padding:12px 18px;font-weight:600;background:var(--panel);border:2px solid var(--line)}
+.btn.primary{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.btn.big{font-size:1.25rem;padding:16px 20px;border-radius:18px;width:100%;text-align:left;display:flex;flex-direction:column;gap:2px}
+.btn.big small{font-size:.85rem;font-weight:400;opacity:.85}
+.btn:disabled{opacity:.45;cursor:default}
+#reviewBtn.ready{background:var(--sun);border-color:var(--sun);color:#3A2B00}
+.r-end .pass{font-size:1.3rem;font-weight:700;margin:6px 0}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0 4px}
+
+
+/* today card */
+.today{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:14px 16px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
+.goal-dots{display:flex;gap:6px;margin-bottom:4px}
+.goal-dots span{width:22px;height:22px;border-radius:50%;background:var(--l0)}
+.goal-dots span.on{background:var(--sun);box-shadow:0 0 0 3px color-mix(in srgb,var(--sun) 35%,transparent)}
+.week{display:flex;gap:6px}
+.week div{display:flex;flex-direction:column;align-items:center;font-size:.75rem;color:var(--ink2);gap:2px}
+.week i{width:16px;height:16px;border-radius:50%;background:var(--l0);display:block}
+.week i.on{background:var(--leaf)}
+.week .now{color:var(--ink);font-weight:700}
+
+/* mastery map / chart */
+.map{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;max-width:520px;margin-top:8px}
+.map .h{display:grid;place-items:center;font-weight:700;color:var(--ink2);font-size:.9rem;aspect-ratio:1}
+.map button{aspect-ratio:1;border:0;border-radius:7px;padding:0;font-size:clamp(.7rem,2.6vw,.95rem);font-weight:600;background:var(--l0);color:var(--ink);display:grid;place-items:center;transition:opacity .25s, transform .25s}
+.map button.l1{background:var(--l1);color:#3A1510}
+.map button.l2{background:var(--l2);color:#3A2B00}
+.map button.l3{background:var(--l3);color:#18330A}
+.map button.l4{background:var(--l4);color:var(--l4ink)}
+.map.chart button{background:var(--panel);border:1px solid var(--line)}
+.map.chart button.hi{background:var(--sun);color:#3A2B00;border-color:var(--sun)}
+.map.chart button.dim{opacity:.22}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:.9rem;color:var(--ink2)}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;background:var(--c)}
+
+/* pegboard */
+.board{position:relative;width:min(100%,340px);aspect-ratio:1;background:var(--board);border-radius:18px;padding:10px;margin:8px auto;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
+.board .field{position:relative;width:100%;height:100%}
+.board .hole,.board .peg{position:absolute;left:0;top:0;width:10%;height:10%;transform:translate(calc(var(--c)*100%),calc(var(--r)*100%))}
+.board .hole::after{content:"";position:absolute;inset:34%;border-radius:50%;background:var(--hole)}
+.board .peg{transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
+.board .peg::after{content:"";position:absolute;inset:12%;border-radius:50%;background:var(--sun);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2);transition:background .3s, transform .35s, opacity .3s;transform:scale(0)}
+.board .peg.on::after{transform:scale(1)}
+.board .peg.p2::after{background:var(--sea)}
+.board .peg.cut::after{background:var(--coral);opacity:.45}
+.board .peg.cut::before{content:"";position:absolute;left:30%;right:30%;top:47%;height:6%;background:#fff;border-radius:2px;transform:rotate(45deg);z-index:1;opacity:.9}
+.board .peg:not(.on)::before{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
+.chip{border-radius:12px;padding:6px 12px;font-weight:600;font-size:1.05rem;background:var(--panel);border:2px solid var(--line)}
+.chip.p1{background:var(--sun);border-color:var(--sun);color:#3A2B00}
+.chip.p2{background:var(--sea);border-color:var(--sea);color:#063B34}
+.chip.cut{background:var(--coral);border-color:var(--coral);color:#fff}
+.chip.sum{background:var(--board);border-color:var(--board);color:#fff}
+
+/* explorer */
+.card{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:14px 16px}
+.stepper-row{display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.8rem;font-weight:700;flex-wrap:wrap}
+.stepper{display:flex;align-items:center;gap:4px;background:var(--page);border-radius:14px;padding:4px}
+.stepper button{width:40px;height:40px;border-radius:10px;border:0;background:var(--panel);font-size:1.4rem;font-weight:700}
+.stepper output{min-width:1.6em;text-align:center}
+.ex-buttons{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.slider{display:flex;align-items:center;gap:10px;justify-content:center;margin:10px 0 0;color:var(--ink2);font-size:.95rem}
+.slider input{width:180px;accent-color:var(--btn)}
+.pattern-btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.pattern-btns button[aria-pressed="true"]{background:var(--board);color:#fff;border-color:var(--board)}
+
+/* tricks */
+.trick{margin-top:12px}
+.trick h3{margin:0 0 2px;font-size:1.2rem;font-weight:600}
+.trick .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.stage{padding:0 0 4px}
+.stage .card{padding:10px}
+.stage .board{width:min(100%,240px)}
+
+/* grown-ups */
+.gate{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.gate input,.set input[type=number]{font:inherit;width:6em;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--page);color:var(--ink)}
+.set{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;margin-top:8px}
+.bigbank{font-size:3rem;font-weight:700;line-height:1}
+.bank-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.watch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+
+/* round overlay */
+.round{position:fixed;inset:0;background:var(--page);z-index:20;overflow-y:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.round[hidden]{display:none}
+.r-in{max-width:560px;margin:0 auto;padding:10px 16px 30px}
+.r-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.r-prog{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;flex:1}
+.r-prog i{width:12px;height:12px;border-radius:50%;background:var(--l0)}
+.r-prog i.fast{background:var(--sun)} .r-prog i.slow,.r-prog i.calm{background:var(--leaf)} .r-prog i.help{background:var(--sea)} .r-prog i.wrong{background:var(--coral)}
+.r-prog i.cur{outline:3px solid var(--btn);outline-offset:1px}
+.ghost{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 12px;font-weight:600}
+.ghost.calm{background:var(--sea);border-color:var(--sea);color:#063B34}
+.nudge{text-align:center;margin-top:8px}
+.r-tools{display:flex;gap:6px;align-items:center}
+.ghost.peek{background:var(--sun);border-color:var(--sun);color:#3A2B00}
+.ghost:disabled{opacity:.6;cursor:default}
+.r-ans.copy{color:var(--ink2)}
+.resume{position:sticky;top:0;z-index:15;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--board);color:#fff;border-radius:16px;padding:10px 12px;margin-bottom:12px;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.resume[hidden]{display:none}
+.resume span{flex:1;min-width:150px;font-size:.95rem}
+.resume .btn{padding:9px 14px}
+#resumePractice{background:var(--sun);border-color:var(--sun);color:#3A2B00}
+.trick.spot{border-color:var(--sun);box-shadow:0 0 0 3px var(--sun)}
+#rMain{display:flex;flex-direction:column}
+#rMain[hidden]{display:none}
+.r-left{display:contents}
+.r-left > *{order:1}
+.r-left > #rPad,.r-left > .r-row{order:2}
+#rHelp{order:3}
+@media (max-width:520px){
+  .r-top{flex-wrap:wrap}
+  .r-prog{order:5;flex-basis:100%;margin-top:6px}
+}
+@media (min-width:760px){
+  .r-in{max-width:940px}
+  #rMain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;align-items:start}
+  .r-left{display:block;grid-column:1}
+  #rHelp{grid-column:2;padding-top:14px}
+  #rHelp[hidden]{display:block;visibility:hidden}
+  #rHelp .board{width:min(100%,360px)}
+}
+.nudge[hidden]{display:none}
+.r-label{text-align:center;color:var(--ink2);min-height:1.5em;margin-top:10px;font-weight:500}
+.r-q{text-align:center;font-size:clamp(2.6rem,12vw,4rem);font-weight:700;letter-spacing:.02em;margin:0}
+.r-ans{display:inline-block;min-width:2.2em;border-bottom:5px solid var(--ink2);text-align:center;color:var(--btn)}
+.r-ans.good{color:var(--leaf);border-color:var(--leaf)}
+.r-ans.bad{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.r-timer{height:10px;background:var(--l0);border-radius:6px;overflow:hidden;max-width:320px;margin:10px auto 4px;position:relative}
+.r-timer div{height:100%;background:var(--sun);width:100%;transform-origin:left}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.zap{text-align:center;font-size:.9rem;color:var(--ink2);min-height:1.3em}
+.r-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:320px;margin:10px auto 0}
+.r-pad button{height:58px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-size:1.6rem;font-weight:600}
+.r-pad button.ok{background:var(--btn);color:#fff;border-color:var(--btn)}
+.r-row{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.nl{max-width:360px;margin:10px auto 0}
+.nl .track{position:relative;height:12px;background:var(--l0);border-radius:6px;margin:30px 8px 8px}
+.nl .gap{position:absolute;top:0;height:100%;background:var(--coral);opacity:.35;border-radius:6px}
+.nl .mk{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid var(--panel)}
+.nl .mk span{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-weight:700;font-size:.95rem;white-space:nowrap}
+.nl .mk.a span{bottom:auto;top:20px}
+.nl .track{margin-bottom:30px}
+.nl .mk.g{background:var(--coral)} .nl .mk.a{background:var(--leaf)}
+.nl .ends{display:flex;justify-content:space-between;font-size:.8rem;color:var(--ink2);padding:0 4px}
+.nl p{text-align:center}
+.r-end{text-align:center;padding-top:20px}
+.r-end .earn{font-size:3rem;font-weight:700;color:var(--btn);margin:6px 0}
+.stats{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:10px 0;font-size:1.1rem}
+.sync{font-size:.85rem;color:var(--ink2);margin-top:30px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--board);color:#fff;padding:10px 18px;border-radius:14px;z-index:40;font-weight:600}
+@media (prefers-reduced-motion:reduce){
+  .board .peg,.board .peg::after,.map button{transition:none}
+  .r-ans.bad{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Rez's times tables</h1>
+    <div class="top-actions">
+      <button class="pill" id="soundBtn" aria-pressed="true">🔊 Sound on</button>
+      <div class="pill bank" title="Minutes earned">🎮 <b id="bankNum">0</b> min</div>
+    </div>
+  </header>
+
+  <div class="resume" id="resume" hidden>
+    <button class="btn primary" id="resumeBtn">← Back to my round</button>
+    <span id="resumeText"></span>
+    <button class="btn" id="resumePractice" hidden>Practice 8</button>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="play" aria-selected="true">Play</button>
+    <button role="tab" data-tab="shapes" aria-selected="false">Shapes</button>
+    <button role="tab" data-tab="tricks" aria-selected="false">Tricks</button>
+    <button role="tab" data-tab="grown" aria-selected="false">Grown-ups</button>
+  </nav>
+
+  <main>
+    <section id="tab-play">
+      <div class="today">
+        <div>
+          <div class="goal-dots" id="goalDots"></div>
+          <p id="goalText"></p>
+        </div>
+        <div>
+          <div class="week" id="week"></div>
+          <p class="muted" id="streakText" style="font-size:.9rem;text-align:center"></p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn big primary" id="playBtn">Play a round<small id="playSub"></small></button>
+        <button class="btn big" id="checkBtn">Find out what I know<small id="checkSub"></small></button>
+        <button class="btn big" id="hardBtn">Hard round<small>Only the tricky ones. 2 bonus minutes.</small></button>
+        <button class="btn big" id="reviewBtn">🏁 Final review<small id="reviewSub"></small></button>
+      </div>
+
+      <h2>My facts</h2>
+      <p class="muted" id="mapCount"></p>
+      <div class="map" id="map"></div>
+      <div class="legend">
+        <span style="--c:var(--l0)">Not tried yet</span>
+        <span style="--c:var(--l1)">Learning</span>
+        <span style="--c:var(--l2)">Getting there</span>
+        <span style="--c:var(--l3)">Almost</span>
+        <span style="--c:var(--l4)">Got it</span>
+      </div>
+      <p class="muted" style="font-size:.9rem">Tap any square to see its shape.</p>
+    </section>
+
+    <section id="tab-shapes" hidden>
+      <div class="card">
+        <div class="stepper-row">
+          <div class="stepper"><button id="aDn" aria-label="Fewer rows">−</button><output id="aOut">7</output><button id="aUp" aria-label="More rows">+</button></div>
+          <span>×</span>
+          <div class="stepper"><button id="bDn" aria-label="Fewer columns">−</button><output id="bOut">8</output><button id="bUp" aria-label="More columns">+</button></div>
+          <span>=</span><span id="exProd">56</span>
+        </div>
+        <div class="board" id="exBoard"></div>
+        <div class="chips" id="exChips"></div>
+        <div class="ex-buttons">
+          <button class="btn primary" id="exTrick">Show the trick</button>
+          <button class="btn" id="exTurn">Turn it</button>
+          <button class="btn" id="exSay">🔊 Read it to me</button>
+        </div>
+        <label class="slider">Split it <input type="range" id="exSplit" min="0" max="8" value="0"></label>
+      </div>
+
+      <h2>The whole table</h2>
+      <p class="muted">Tap a button to see a pattern. Tap a square to build it above.</p>
+      <div class="pattern-btns" id="patBtns"></div>
+      <p id="patText"></p>
+      <div class="map chart" id="chart"></div>
+    </section>
+
+    <section id="tab-tricks" hidden>
+      <div class="stage">
+        <div class="card">
+          <div class="board" id="trBoard"></div>
+          <div class="chips" id="trChips"><span class="chip">Tap “Show me” on any trick.</span></div>
+        </div>
+      </div>
+      <div id="trickList"></div>
+    </section>
+
+    <section id="tab-grown" hidden>
+      <div class="card" id="gate">
+        <p>Grown-ups only. Solve this to open the settings.</p>
+        <div class="gate">
+          <strong id="gateQ" style="font-size:1.4rem"></strong>
+          <input id="gateIn" inputmode="numeric" autocomplete="off" aria-label="Answer">
+          <button class="btn primary" id="gateBtn">Open</button>
+        </div>
+        <p class="muted" id="gateMsg"></p>
+      </div>
+      <div id="grownPanel" hidden>
+        <div class="card">
+          <p class="muted">Minutes in the bank</p>
+          <div class="bigbank" id="gBank">0</div>
+          <p class="muted" id="gToday"></p>
+          <div class="bank-btns">
+            <button class="btn" data-spend="5">Use 5</button>
+            <button class="btn" data-spend="15">Use 15</button>
+            <button class="btn" data-spend="30">Use 30</button>
+            <button class="btn" data-spend="all">Use all</button>
+            <button class="btn" data-spend="-5">Give 5 bonus</button>
+          </div>
+        </div>
+
+        <h2>Earning rules</h2>
+        <div class="card set" id="settings"></div>
+        <p class="muted" style="font-size:.9rem">A round earns minutes only when at least 6 out of 10 answers are real answers. Wrong guesses don't count; tapping “I'd have to count” does. This is aimed at random guessing.</p>
+
+        <h2>Progress</h2>
+        <div class="card">
+          <p id="gLevels"></p>
+          <p class="muted">Facts to watch (missed most):</p>
+          <div class="watch" id="gWatch"></div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" id="resetBtn">Reset all progress</button>
+        </div>
+        <p class="sync" id="syncText">Saving on this device.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="round" id="round" hidden>
+  <div class="r-in">
+    <div class="r-top">
+      <button class="ghost" id="rStop">Stop</button>
+      <div class="r-prog" id="rProg"></div>
+      <div class="r-tools">
+        <button class="ghost" id="rCalm" aria-pressed="false">⏱ Timer on</button>
+        <button class="ghost" id="rPeek" aria-pressed="false">🟨 Shape</button>
+        <button class="ghost" id="rSay" aria-label="Read it again">🔊</button>
+      </div>
+    </div>
+    <div id="rMain">
+      <div class="r-left">
+      <p class="r-label" id="rLabel"></p>
+      <p class="r-q"><span id="rX"></span> × <span id="rY"></span> = <span class="r-ans" id="rAns">&nbsp;</span></p>
+      <div class="r-timer" id="rTimer"><div id="rBar"></div></div>
+      <div class="zap" id="rZap"></div>
+      <div class="nudge" id="rNudge" hidden><button class="btn" id="rNudgeBtn">Feeling rushed? Turn the timer off</button></div>
+      <div class="r-pad" id="rPad"></div>
+      <div class="r-row">
+        <button class="btn" id="rCount">I'd have to count</button>
+        <button class="btn" id="rTrick" hidden>Learn the trick</button>
+        <button class="btn primary" id="rNext" hidden>Got it</button>
+      </div>
+      </div>
+      <div id="rHelp" hidden>
+        <div class="board" id="rBoard"></div>
+        <div class="chips" id="rChips"></div>
+        <div class="nl" id="rNL"></div>
+      </div>
+    </div>
+    <div class="r-end" id="rEnd" hidden></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(s){ return document.querySelector(s); };
+var TRICKY = [3,4,6,7,8];
+
+/* ---------- facts ---------- */
+var FACTS = [];
+for (var a = 1; a <= 10; a++) for (var b = a; b <= 10; b++) FACTS.push(a + "x" + b);
+function key(x, y){ return x <= y ? x + "x" + y : y + "x" + x; }
+function parts(k){ var p = k.split("x"); return [+p[0], +p[1]]; }
+function pad2(n){ return String(n).padStart(2, "0"); }
+function fmt(d){ return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+function today(){ return fmt(new Date()); }
+function shuffle(arr){ for (var i = arr.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; } return arr; }
+
+/* ---------- state + saving ---------- */
+var LS = "rez-times-tables-v1";
+var DEFAULT_SETTINGS = { perRound: 5, cap: 30, goal: 3, len: 10, fast: 5, readQ: true, sound: true, skipOnes: true, passPct: 90, reviewBonus: 15 };
+function fresh(){ return { v: 1, updatedAt: 0, facts: {}, settings: Object.assign({}, DEFAULT_SETTINGS), bank: 0, earned: {}, rounds: {}, review: null, reviewBest: null }; }
+function merge(o){
+  var s = fresh();
+  if (o && typeof o === "object"){
+    s.updatedAt = o.updatedAt || 0;
+    s.facts = o.facts || {};
+    s.settings = Object.assign({}, DEFAULT_SETTINGS, o.settings || {});
+    s.bank = o.bank || 0; s.earned = o.earned || {}; s.rounds = o.rounds || {};
+    s.review = o.review || null; s.reviewBest = o.reviewBest || null;
+  }
+  return s;
+}
+var S = (function(){ try { var t = localStorage.getItem(LS); if (t) return merge(JSON.parse(t)); } catch(e){} return fresh(); })();
+function fact(k){
+  if (!S.facts[k]) S.facts[k] = { lv: 0, seen: 0, miss: 0, last: 0, day: "" };
+  return S.facts[k];
+}
+function active(k){ return !(S.settings.skipOnes && parts(k)[0] === 1); }
+function known(k){ return fact(k).lv >= 4 || !active(k); }
+var remote = null, writing = false, pendingWrite = false, saveTimer = null;
+function save(){
+  S.updatedAt = Date.now();
+  try { localStorage.setItem(LS, JSON.stringify(S)); } catch(e){}
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(pushRemote, 1200);
+}
+function pushRemote(){
+  if (!remote) return;
+  if (writing){ pendingWrite = true; return; }
+  writing = true;
+  remote.set(JSON.parse(JSON.stringify(S))).catch(function(e){
+    if (e && (e.code === "invalid_argument" || e.code === "revoked" || e.code === "not_granted")){ remote = null; setSync(false); }
+  }).then(function(){
+    writing = false;
+    if (pendingWrite){ pendingWrite = false; pushRemote(); }
+  });
+}
+function setSync(acct){
+  $("#syncText").textContent = acct ? "Progress is saved to your Claude account, so it follows you between devices." : "Progress is saved in this browser on this device.";
+}
+(function initRemote(){
+  if (!window.claude || typeof window.claude.use !== "function"){ setSync(false); return; }
+  Promise.all([window.claude.use("db"), window.claude.use("user")]).then(function(r){
+    var db = r[0], user = r[1];
+    if (!db || !user){ setSync(false); return null; }
+    return user.id().then(function(uid){
+      if (!uid){ setSync(false); return null; }
+      var ref = db.doc("data/users/" + uid + "/progress");
+      return ref.get().then(function(snap){
+        var remoteTime = 0;
+        if (snap.exists){
+          var d = JSON.parse(JSON.stringify(snap.data()));
+          remoteTime = d.updatedAt || 0;
+          if (remoteTime > (S.updatedAt || 0)){
+            S = merge(d);
+            try { localStorage.setItem(LS, JSON.stringify(S)); } catch(e){}
+            renderAll();
+          }
+        }
+        remote = ref; setSync(true);
+        if (!snap.exists || (S.updatedAt || 0) > remoteTime) pushRemote();
+      });
+    });
+  }).catch(function(){ setSync(false); });
+})();
+
+/* ---------- sound + voice ---------- */
+var voice = null;
+function pickVoice(){
+  if (!("speechSynthesis" in window)) return;
+  var vs = speechSynthesis.getVoices().filter(function(v){ return /^en/i.test(v.lang); });
+  var pref = ["Samantha", "Google US English", "Microsoft Aria", "Microsoft Jenny", "Karen", "Daniel"];
+  voice = null;
+  for (var i = 0; i < pref.length && !voice; i++) voice = vs.find(function(v){ return v.name.indexOf(pref[i]) >= 0; }) || null;
+  if (!voice) voice = vs.find(function(v){ return v.lang === "en-US"; }) || vs[0] || null;
+}
+if ("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function spoken(t){
+  return t.replace(/×/g, " times ").replace(/−/g, " minus ").replace(/\+/g, " plus ").replace(/=/g, " is ").replace(/\s+/g, " ");
+}
+function say(t){
+  if (!S.settings.sound || !("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(spoken(t));
+    u.rate = 0.95; u.pitch = 1.05;
+    if (voice){ u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
+    speechSynthesis.speak(u);
+  } catch(e){}
+}
+function hush(){ try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch(e){} }
+var ac = null;
+function beep(freqs){
+  if (!S.settings.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    var t = ac.currentTime;
+    freqs.forEach(function(f, i){
+      var o = ac.createOscillator(), g = ac.createGain(), s = t + i * 0.09;
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.exponentialRampToValueAtTime(0.16, s + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.24);
+      o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + 0.26);
+    });
+  } catch(e){}
+}
+function toast(msg){
+  var d = document.createElement("div"); d.className = "toast"; d.textContent = msg;
+  document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 2600);
+}
+
+/* ---------- pegboard ---------- */
+function Board(el){
+  var field = document.createElement("div"); field.className = "field";
+  this.pegs = [];
+  for (var i = 0; i < 100; i++){
+    var h = document.createElement("div"); h.className = "hole";
+    h.style.setProperty("--r", Math.floor(i / 10)); h.style.setProperty("--c", i % 10);
+    field.appendChild(h);
+  }
+  for (var j = 0; j < 100; j++){
+    var p = document.createElement("div"); p.className = "peg";
+    p.style.setProperty("--r", 0); p.style.setProperty("--c", 0);
+    field.appendChild(p); this.pegs.push(p);
+  }
+  el.appendChild(field);
+  el.setAttribute("role", "img");
+  this.el = el;
+}
+Board.prototype.render = function(o){
+  var rows = o.rows, cols = o.cols, n = rows * cols;
+  for (var i = 0; i < 100; i++){
+    var p = this.pegs[i];
+    if (i < n){
+      var r = Math.floor(i / cols), c = i % cols, cls = "peg on";
+      if (o.cut != null && c >= o.cut) cls += " cut";
+      else if (o.split){
+        var first = o.split.axis === "col" ? c < o.split.k : r < o.split.k;
+        if (!first) cls += " p2";
+      }
+      p.className = cls;
+      p.style.setProperty("--r", o.turned ? c : r);
+      p.style.setProperty("--c", o.turned ? r : c);
+    } else {
+      p.className = "peg";
+    }
+  }
+  var R = o.turned ? cols : rows, C = o.turned ? rows : cols;
+  this.el.setAttribute("aria-label", R + " rows of " + C + " dots");
+};
+
+/* ---------- the trick for any fact ---------- */
+function strat(x, y){
+  var a = Math.min(x, y), b = Math.max(x, y), P = x * y, s;
+  function other(n){ return x === n ? y : x; }
+  if (a === 1){
+    s = { rows: x, cols: y, lines: [[x === 1 ? "one row of " + y : x + " rows of one dot", "p1"], ["= " + P, "sum"]] };
+  } else if (b === 10){
+    var m = other(10);
+    s = { rows: m, cols: 10, lines: [[m + " × 10: put a zero after " + m, "p1"], ["= " + P, "sum"]] };
+  } else if (x === 9 || y === 9){
+    var m9 = other(9);
+    s = { rows: m9, cols: 10, cut: 9, lines: [[m9 + " × 10 = " + (m9 * 10), "p1"], ["take away one " + m9, "cut"], [(m9 * 10) + " − " + m9 + " = " + P, "sum"]] };
+  } else if (x === 5 || y === 5){
+    var m5 = other(5);
+    s = { rows: m5, cols: 10, cut: 5, lines: [[m5 + " × 10 = " + (m5 * 10), "p1"], ["half of " + (m5 * 10) + " = " + P, "sum"]] };
+  } else if (a === 2){
+    var m2 = other(2);
+    s = { rows: 2, cols: m2, split: { axis: "row", k: 1 }, lines: [[m2 + "", "p1"], ["+ " + m2, "p2"], ["double " + m2 + " = " + P, "sum"]] };
+  } else if (a === 3){
+    var m3 = other(3);
+    s = { rows: 3, cols: m3, split: { axis: "row", k: 2 }, lines: [["2 × " + m3 + " = " + (2 * m3), "p1"], ["one more " + m3, "p2"], [(2 * m3) + " + " + m3 + " = " + P, "sum"]] };
+  } else if (a === 4){
+    var m4 = other(4);
+    s = { rows: 4, cols: m4, split: { axis: "row", k: 2 }, lines: [["2 × " + m4 + " = " + (2 * m4), "p1"], ["double it", "p2"], [(2 * m4) + " + " + (2 * m4) + " = " + P, "sum"]] };
+  } else {
+    var sm = a, L = b, rest = sm - 5;
+    s = { rows: L, cols: sm, split: { axis: "col", k: 5 },
+      lines: [[L + " × 5 = " + (L * 5), "p1"], [L + " × " + rest + " = " + (L * rest), "p2"], [(L * 5) + " + " + (L * rest) + " = " + P, "sum"]] };
+  }
+  if (a === b && a > 1) s.lines.push([a + " × " + a + " makes a square", ""]);
+  if (s.rows !== x && a !== b) s.lines.unshift([x + " × " + y + " is the same as " + y + " × " + x, ""]);
+  s.say = s.lines.map(function(l){ return l[0]; }).join(". ");
+  return s;
+}
+function chipsInto(el, lines){
+  el.innerHTML = "";
+  lines.forEach(function(l){
+    var c = document.createElement("span"); c.className = "chip " + (l[1] || ""); c.textContent = l[0];
+    el.appendChild(c);
+  });
+}
+function relate(x, y, g){
+  var P = x * y;
+  if (g === x + y) return "That's " + x + " + " + y + ". Times means groups: " + x + " groups of " + y + ".";
+  var near = [[x, y + 1], [x, y - 1], [x + 1, y], [x - 1, y]];
+  for (var i = 0; i < near.length; i++){
+    var p = near[i][0], q = near[i][1];
+    if (p >= 1 && q >= 1 && p * q === g){
+      var more = g > P, grp = (p === x) ? x : y;
+      return g + " is " + p + " × " + q + ". That's one group of " + grp + (more ? " too many." : " too few.");
+    }
+  }
+  var pairs = [];
+  for (var m = 2; m <= 10; m++) if (g % m === 0 && g / m >= m && g / m <= 10) pairs.push([m, g / m]);
+  if (pairs.length){
+    var pick = pairs.find(function(pq){ return pq.indexOf(x) >= 0 || pq.indexOf(y) >= 0; }) || pairs[pairs.length - 1];
+    return g + " is " + pick[0] + " × " + pick[1] + ", a different fact. Look at the size of the shape.";
+  }
+  return null;
+}
+function numberLine(el, x, y, g){
+  var P = x * y, max = Math.max(100, g, P), gl = Math.min(g, P), gr = Math.max(g, P);
+  var diff = Math.abs(g - P);
+  var tip = relate(x, y, g);
+  el.innerHTML =
+    '<div class="track"><div class="gap" style="left:' + (gl / max * 100) + '%;width:' + ((gr - gl) / max * 100) + '%"></div>' +
+    '<div class="mk g" style="left:' + (g / max * 100) + '%"><span>' + g + '</span></div>' +
+    '<div class="mk a" style="left:' + (P / max * 100) + '%"><span>' + P + '</span></div></div>' +
+    '<div class="ends"><span>0</span><span>' + max + '</span></div>' +
+    '<p>Your ' + g + ' was ' + diff + (g > P ? " too big." : " too small.") + '</p>' +
+    (tip ? '<p class="muted">' + tip + '</p>' : "");
+  return (g > P ? "Your guess was " + diff + " too big. " : "Your guess was " + diff + " too small. ") + (tip || "");
+}
+
+/* ---------- levels ---------- */
+function applyLevel(k, outcome, kind){
+  var f = fact(k), before = f.lv, t = today();
+  f.seen++; f.last = Date.now();
+  if (kind === "check"){
+    f.lv = outcome === "fast" ? 3 : (outcome === "slow" || outcome === "calm") ? 2 : 0;
+  } else if (outcome === "fast"){
+    if (f.lv < 2) f.lv++;
+    else if (f.day !== t && f.lv < 4){ f.lv++; f.day = t; }
+  } else if (outcome === "slow"){
+    f.lv = Math.max(f.lv, 1);
+  } else if (outcome === "calm"){
+    // Timer off: right answers still climb, but only up to "Getting there".
+    // "Almost" and "Got it" still need a fast answer with the timer on.
+    if (f.lv < 2) f.lv++;
+  } else if (outcome === "help"){
+    f.lv = 1;
+  } else {
+    f.lv = Math.max(0, f.lv - 2); f.miss++;
+  }
+  if (outcome === "wrong" && kind === "check") f.miss++;
+  return before < 4 && f.lv >= 4;
+}
+function difficulty(k){
+  var p = parts(k), a = p[0], b = p[1];
+  if (a === 1 || b === 10) return 0;
+  if (a === 2) return 1;
+  if (a === 5 || b === 5) return 2;
+  if (b === 9) return 3;
+  if (a === b) return 4;
+  if (a === 3) return 5;
+  if (a === 4) return 6;
+  return 7 + a * b / 100;
+}
+function inTrick(k, n){
+  var p = parts(k), a = p[0], b = p[1];
+  if (n === "tricky") return TRICKY.indexOf(a) >= 0 && TRICKY.indexOf(b) >= 0;
+  if (n === "sq") return a === b;
+  if (n === "hard") return a >= 3 && a !== 5 && b !== 5 && b !== 10;
+  if (n === "ballpark") return a >= 3 && b >= 6 && b <= 9 && a !== 5;
+  if (n === 1 || n === 10) return a === n || b === n;
+  return (a === n || b === n) && a !== 1 && b !== 10;
+}
+function asked(k, retry){
+  var p = parts(k), o = Math.random() < 0.5;
+  return { t: "ask", k: k, x: o ? p[0] : p[1], y: o ? p[1] : p[0], retry: !!retry };
+}
+
+/* ---------- building a round ---------- */
+function buildItems(kind, arg){
+  var len = S.settings.len;
+  if (kind === "review") return reviewPart(S.review, arg).map(function(k){ return asked(k); });
+  if (kind === "check"){
+    return shuffle(FACTS.filter(function(k){ return active(k) && !fact(k).seen; })).slice(0, 12).map(function(k){ return asked(k); });
+  }
+  if (kind === "trick" || kind === "hard"){
+    var pool = FACTS.filter(function(k){ return active(k) && (kind === "hard" ? inTrick(k, "hard") : inTrick(k, arg)); });
+    pool = pool.map(function(k){ return { k: k, s: fact(k).lv + Math.random() * 1.5 }; }).sort(function(p, q){ return p.s - q.s; });
+    return pool.slice(0, kind === "hard" ? len : 8).map(function(p){ return asked(p.k); });
+  }
+  var all = FACTS.filter(active).map(function(k){ return { k: k, f: fact(k) }; });
+  var now = Date.now();
+  var greens = all.filter(function(e){ return e.f.lv >= 4; }).sort(function(p, q){ return p.f.last - q.f.last; });
+  var due = greens.filter(function(e){ return now - e.f.last > 2 * 864e5; }).slice(0, 2);
+  var learning = all.filter(function(e){ return e.f.lv >= 1 && e.f.lv < 4; }).sort(function(p, q){ return (p.f.lv - q.f.lv) || (p.f.last - q.f.last); });
+  var zero = all.filter(function(e){ return e.f.lv === 0; }).sort(function(p, q){ return difficulty(p.k) - difficulty(q.k); });
+  var newMax = learning.length < 4 ? 3 : 2;
+  var news = zero.slice(0, newMax);
+  var picks = due.slice();
+  learning.forEach(function(e){ if (picks.length + news.length < len) picks.push(e); });
+  var extra = zero.slice(newMax);
+  while (picks.length + news.length < len && news.length < 4 && extra.length) news.push(extra.shift());
+  greens.forEach(function(e){ if (picks.length + news.length < len && picks.indexOf(e) < 0) picks.push(e); });
+  var list = shuffle(picks.map(function(e){ return asked(e.k); }));
+  news.forEach(function(e, j){
+    var p = Math.min(j * 3, list.length), ask = asked(e.k, true);
+    list.splice(p, 0, { t: "intro", k: e.k, x: ask.x, y: ask.y }, ask);
+    list.splice(Math.min(p + 5, list.length), 0, asked(e.k));
+  });
+  return list;
+}
+
+/* ---------- final review ----------
+   Every fact once, timer always on, no shape, no timer-off.
+   Split into parts so it's not one long sitting. Pass = passPct% answered right AND fast. */
+var REVIEW_PARTS = 5;
+function reviewKeys(){ return FACTS.filter(active); }
+function reviewReady(){ return reviewKeys().filter(function(k){ return fact(k).lv < 3; }).length; }
+function reviewPart(rv, i){ var size = Math.ceil(rv.order.length / REVIEW_PARTS); return rv.order.slice(i * size, (i + 1) * size); }
+function reviewNext(rv){ for (var i = 0; i < REVIEW_PARTS; i++) if (!rv.done[i]) return i; return -1; }
+function reviewScore(rv){
+  var asked = 0, got = 0;
+  rv.order.forEach(function(k){ if (k in rv.results){ asked++; if (rv.results[k]) got++; } });
+  return { asked: asked, got: got, total: rv.order.length };
+}
+function startReview(){
+  var rv = S.review;
+  if (!rv || reviewNext(rv) < 0){
+    rv = S.review = { order: shuffle(reviewKeys()), done: [false, false, false, false, false], results: {}, started: today() };
+    save();
+  }
+  startRound("review", reviewNext(rv));
+}
+function reviewMark(k, outcome){
+  var f = fact(k), was = f.lv, pass = outcome === "fast";
+  S.review.results[k] = pass;
+  f.seen++; f.last = Date.now();
+  if (pass){ if (f.lv < 4) f.lv = 4; }
+  else { f.lv = Math.min(f.lv, 2); if (outcome === "wrong") f.miss++; }
+  return was < 4 && f.lv >= 4;
+}
+function endReview(){
+  R.phase = "end"; setTimer(false);
+  var rv = S.review, part = R.arg, st = S.settings;
+  rv.done[part] = true;
+  var mine = R.res, got = mine.filter(function(r){ return r.outcome === "fast"; }).length;
+  var d = today(), before = S.earned[d] || 0;
+  var earn = Math.min(Math.max(1, Math.round(st.perRound * mine.length / st.len)), Math.max(0, st.cap - before));
+  S.rounds[d] = (S.rounds[d] || 0) + 1;
+  S.bank += earn; S.earned[d] = before + earn;
+  var sc = reviewScore(rv), next = reviewNext(rv), bonus = 0, head, msg, sayMsg;
+  var missed = mine.filter(function(r){ return r.outcome !== "fast"; }).map(function(r){ var p = parts(r.k); return '<span class="chip">' + p[0] + " × " + p[1] + " = " + (p[0] * p[1]) + "</span>"; }).join("");
+  if (next >= 0){
+    head = "Part " + (part + 1) + " of " + REVIEW_PARTS + " done";
+    msg = got + " of " + mine.length + " right and fast. So far: " + sc.got + " of " + sc.asked + ".";
+    sayMsg = head + ". " + msg;
+  } else {
+    var pct = Math.round(100 * sc.got / sc.total);
+    var passed = pct >= st.passPct;
+    rv.finishedAt = d; rv.score = sc.got; rv.pct = pct; rv.passed = passed;
+    if (passed){
+      bonus = st.reviewBonus; S.bank += bonus;
+      if (!S.reviewBest || pct >= S.reviewBest.pct) S.reviewBest = { pct: pct, got: sc.got, total: sc.total, date: d };
+      head = "🏆 You passed the final review!";
+      msg = sc.got + " of " + sc.total + " right and fast. That's " + pct + "%." + (bonus ? " Bonus: " + bonus + " minutes." : "");
+    } else {
+      head = "Review finished: " + pct + "%";
+      msg = sc.got + " of " + sc.total + " right and fast. You need " + st.passPct + "%. The ones you missed are back in your practice rounds. Try again when they're green.";
+    }
+    sayMsg = head.replace("🏆 ", "") + " " + msg;
+  }
+  save();
+  var el = $("#rEnd");
+  el.innerHTML =
+    (earn + bonus > 0 ? '<div class="earn">+' + (earn + bonus) + ' min</div>' : "") +
+    '<p class="pass">' + head + "</p><p>" + msg + "</p>" +
+    (missed ? "<p>Not this time:</p><div class=\"chips\">" + missed + "</div>" : "") +
+    '<div class="r-row" style="margin-top:22px">' +
+      (next >= 0 ? '<button class="btn primary" id="again">Next part</button><button class="btn" id="done">Later</button>'
+                 : '<button class="btn primary" id="done">Done</button>') +
+    "</div>";
+  $("#rMain").hidden = true; el.hidden = false;
+  drawProg();
+  if ($("#again")) $("#again").addEventListener("click", startReview);
+  $("#done").addEventListener("click", closeRound);
+  ($("#again") || $("#done")).focus();
+  say(sayMsg);
+  renderTop();
+}
+
+/* ---------- round runner ---------- */
+/* calm = timer off. Session only: never saved, resets on reload. */
+var calm = false, missRun = 0;
+/* peek = show the plain shape during timed questions. Session only too. */
+var peek = false;
+/* SUSP = a Play round put on hold while he visits a trick. */
+var SUSP = null;
+var R = null, board3 = new Board($("#rBoard"));
+var pad = $("#rPad");
+["1","2","3","4","5","6","7","8","9","⌫","0","OK"].forEach(function(d){
+  var bt = document.createElement("button"); bt.textContent = d;
+  if (d === "OK") bt.className = "ok";
+  bt.setAttribute("aria-label", d === "⌫" ? "Delete" : d === "OK" ? "Check answer" : d);
+  bt.addEventListener("click", function(){ press(d); });
+  pad.appendChild(bt);
+});
+function press(d){
+  if (!R || (R.phase !== "ask" && R.phase !== "fix" && R.phase !== "intro") || R.lock) return;
+  if (d === "OK") return submit();
+  if (d === "⌫") R.entry = R.entry.slice(0, -1);
+  else if (R.entry.length < 3) R.entry += d;
+  $("#rAns").textContent = R.entry || "\u00a0";
+  // When he's copying an answer he can already see, the right digits move him on.
+  var it = R.queue[R.i];
+  if ((R.phase === "intro" || R.phase === "fix") && R.entry && +R.entry === it.x * it.y) submit();
+}
+function startRound(kind, arg){
+  hush();
+  if (kind !== "trick" && SUSP){ SUSP = null; renderResume(); }
+  var items = buildItems(kind, arg);
+  if (!items.length){ toast(kind === "check" ? "Every fact has been checked. Play a round instead." : "Nothing to practice here yet."); return; }
+  R = { kind: kind, arg: arg, queue: items, i: 0, res: [], green: [], reqs: 0, phase: null, entry: "", t0: 0, lock: false, misses: {} };
+  $("#round").hidden = false; $("#rMain").hidden = false; $("#rEnd").hidden = true;
+  missRun = 0; renderCalm(); renderPeek();
+  document.body.style.overflow = "hidden";
+  step();
+}
+function closeRound(){
+  hush(); R = null;
+  $("#round").hidden = true; document.body.style.overflow = "";
+  renderAll();
+}
+function counted(){ return R.queue.filter(function(it){ return it.t === "ask" && !it.retry; }); }
+function drawProg(){
+  var el = $("#rProg"); el.innerHTML = "";
+  var list = counted(), cur = R.queue[R.i];
+  list.forEach(function(it, n){
+    var i = document.createElement("i");
+    var r = R.res[n];
+    if (r) i.className = r.outcome;
+    if (it === cur) i.className += " cur";
+    el.appendChild(i);
+  });
+}
+function setTimer(on){
+  var bar = $("#rBar");
+  if (calm && !(R && R.kind === "review")) on = false;
+  $("#rTimer").style.visibility = on ? "visible" : "hidden";
+  bar.style.animation = "none"; void bar.offsetWidth;
+  if (on) bar.style.animation = "drain " + S.settings.fast + "s linear forwards";
+}
+function timed(it){ return !it.retry && R.kind !== "trick"; }
+function untimedRound(){ return R && R.kind === "trick"; }
+function isReview(){ return R && R.kind === "review"; }
+function renderCalm(){
+  var b = $("#rCalm");
+  if (untimedRound()){
+    b.textContent = "🐢 No timer here"; b.disabled = true; b.classList.add("calm");
+    b.setAttribute("aria-pressed", "true"); $("#rNudge").hidden = true; return;
+  }
+  if (isReview()){
+    b.textContent = "⏱ Timer always on"; b.disabled = true; b.classList.remove("calm");
+    b.setAttribute("aria-pressed", "false"); $("#rNudge").hidden = true; return;
+  }
+  b.disabled = false;
+  b.textContent = calm ? "🐢 Timer off" : "⏱ Timer on";
+  b.setAttribute("aria-pressed", calm ? "true" : "false");
+  b.classList.toggle("calm", calm);
+  if (calm) $("#rNudge").hidden = true;
+}
+function setCalm(v){
+  calm = v; missRun = 0; renderCalm();
+  if (R && R.phase === "ask" && !R.lock){
+    var it = R.queue[R.i];
+    setTimer(timed(it));
+    R.t0 = performance.now();
+  }
+  toast(calm ? "Timer off. Take all the time you need." : "Timer back on.");
+  if (calm) say("Timer off. Take all the time you need.");
+}
+$("#rCalm").addEventListener("click", function(){ if (!untimedRound()) setCalm(!calm); });
+function renderPeek(){
+  var b = $("#rPeek");
+  if (isReview()){ b.textContent = "🟨 No shape here"; b.disabled = true; b.classList.remove("peek"); return; }
+  b.disabled = false;
+  b.textContent = peek ? "🟨 Shape on" : "🟨 Shape";
+  b.setAttribute("aria-pressed", peek ? "true" : "false");
+  b.classList.toggle("peek", peek);
+}
+function showPeek(it){
+  board3.render({ rows: it.x, cols: it.y });
+  chipsInto($("#rChips"), [[it.x + " rows of " + it.y, ""]]);
+  $("#rNL").innerHTML = "";
+  $("#rHelp").hidden = false;
+  it.peeked = true;
+}
+$("#rPeek").addEventListener("click", function(){
+  if (isReview()) return;
+  peek = !peek; renderPeek();
+  toast(peek ? "Shape on." : "Shape off.");
+  if (R && R.phase === "ask" && !R.lock){
+    var it = R.queue[R.i];
+    if (peek) showPeek(it); else $("#rHelp").hidden = true;
+  }
+});
+$("#rNudgeBtn").addEventListener("click", function(){ setCalm(true); });
+function step(){
+  if (R.i >= R.queue.length) return endRound();
+  var it = R.queue[R.i];
+  R.entry = ""; R.lock = false;
+  $("#rX").textContent = it.x; $("#rY").textContent = it.y;
+  $("#rAns").className = "r-ans"; $("#rAns").textContent = "\u00a0";
+  $("#rZap").textContent = "";
+  $("#rNL").innerHTML = "";
+  if (missRun < 2 || calm || untimedRound() || isReview()) $("#rNudge").hidden = true;
+  $("#rTrick").hidden = true;
+  drawProg();
+  if (it.t === "intro") return showIntro(it);
+  R.phase = "ask";
+  $("#rLabel").textContent = it.retry ? "Once more" : R.kind === "check" ? "Do you know this one? If not, that's fine." : isReview() ? "Final review · part " + (R.arg + 1) + " of " + REVIEW_PARTS : "";
+  $("#rHelp").hidden = true; $("#rPad").hidden = false;
+  $("#rCount").hidden = false; $("#rNext").hidden = true; $("#rTrick").hidden = true;
+  if (peek && !isReview()) showPeek(it);
+  setTimer(timed(it));
+  R.t0 = performance.now();
+  if (S.settings.readQ) say(it.x + " × " + it.y);
+}
+function showHelp(it){
+  var s = strat(it.x, it.y);
+  board3.render(s);
+  chipsInto($("#rChips"), s.lines);
+  $("#rHelp").hidden = false;
+  return s;
+}
+function showIntro(it){
+  R.phase = "intro";
+  var s = showHelp(it);
+  $("#rLabel").textContent = "New fact: " + it.x + " × " + it.y + " = " + (it.x * it.y) + ". Type it to go on.";
+  R.entry = ""; $("#rAns").textContent = "\u00a0";
+  $("#rPad").hidden = false; $("#rCount").hidden = true;
+  $("#rNext").hidden = false; $("#rNext").textContent = "Got it";
+  setTimer(false);
+  say("Here's a new one. " + it.x + " × " + it.y + ". " + s.say);
+}
+function record(it, outcome){
+  if (outcome === "wrong"){ missRun++; if (!calm && !untimedRound() && !isReview() && missRun >= 2) $("#rNudge").hidden = false; }
+  else missRun = 0;
+  if (it.retry) return;
+  R.res.push({ k: it.k, outcome: outcome });
+  drawProg();
+  if (isReview() ? reviewMark(it.k, outcome) : applyLevel(it.k, outcome, R.kind === "check" ? "check" : "play")) R.green.push(it.k);
+  save();
+}
+function requeue(it){
+  if (it.retry || R.kind === "check" || isReview() || R.reqs >= 4) return;
+  R.reqs++;
+  R.queue.splice(Math.min(R.i + 4, R.queue.length), 0, asked(it.k, true));
+}
+function submit(){
+  var it = R.queue[R.i];
+  if (!R.entry) return;
+  var g = +R.entry, P = it.x * it.y;
+  if (R.phase === "intro"){
+    if (g === P){
+      R.lock = true; hush();
+      $("#rAns").classList.add("good"); $("#rZap").textContent = "That's it.";
+      beep([660]);
+      setTimeout(function(){ R.i++; step(); }, 700);
+    } else {
+      var ea = $("#rAns"); ea.classList.remove("bad"); void ea.offsetWidth; ea.classList.add("bad");
+      R.entry = ""; setTimeout(function(){ if (R && R.phase === "intro") ea.textContent = "\u00a0"; }, 350);
+    }
+    return;
+  }
+  if (R.phase === "ask"){
+    var noClock = (calm && !isReview()) || untimedRound();
+    var ms = performance.now() - R.t0, fast = !noClock && ms <= S.settings.fast * 1000;
+    setTimer(false);
+    if (g === P){
+      R.lock = true;
+      // Timer off: answers still climb, but only to "Getting there". Shape on: full credit.
+      record(it, noClock ? "calm" : fast ? "fast" : "slow");
+      $("#rAns").classList.add("good");
+      $("#rZap").textContent = it.retry ? "Yes!" : noClock ? "Right!" : fast ? "⚡ Fast!" : "Right! Next time, faster.";
+      beep(fast ? [660, 990] : [660]);
+      setTimeout(function(){ R.i++; step(); }, fast ? 600 : 900);
+    } else {
+      record(it, "wrong");
+      R.misses[it.k] = (R.misses[it.k] || 0) + 1;
+      beep([220]);
+      if (R.kind === "check" || isReview()) return reveal(it, "Not this time. " + it.x + " × " + it.y + " = " + P + ".");
+      R.phase = "fix";
+      var s = showHelp(it);
+      var nlSay = numberLine($("#rNL"), it.x, it.y, g);
+      $("#rLabel").textContent = "Not quite. Use the picture, then type the answer.";
+      R.entry = ""; $("#rAns").textContent = "\u00a0";
+      $("#rCount").hidden = true;
+      offerTrick(it);
+      say("Not quite. " + nlSay + " Here's a way to find it. " + s.say + ". Now you type it.");
+    }
+  } else if (R.phase === "fix"){
+    if (g === P){
+      R.lock = true;
+      $("#rAns").classList.add("good"); $("#rZap").textContent = "That's it. You'll see it again soon.";
+      beep([660]);
+      requeue(it);
+      setTimeout(function(){ R.i++; step(); }, 1100);
+    } else {
+      var el = $("#rAns"); el.classList.remove("bad"); void el.offsetWidth; el.classList.add("bad");
+      R.entry = ""; setTimeout(function(){ if (R && R.phase === "fix") el.textContent = "\u00a0"; }, 350);
+    }
+  }
+}
+function reveal(it, label){
+  R.phase = "show";
+  var s = showHelp(it);
+  $("#rLabel").textContent = label;
+  $("#rAns").textContent = it.x * it.y;
+  $("#rPad").hidden = true; $("#rCount").hidden = true;
+  $("#rNext").hidden = false; $("#rNext").textContent = "Next";
+  say(label + " " + s.say);
+}
+$("#rCount").addEventListener("click", function(){
+  if (!R || R.phase !== "ask" || R.lock) return;
+  var it = R.queue[R.i];
+  setTimer(false);
+  record(it, "help");
+  if (isReview()) return reveal(it, "That's fine. " + it.x + " × " + it.y + " = " + (it.x * it.y) + ".");
+  if (R.kind === "check") return reveal(it, "Good to know. " + it.x + " × " + it.y + " = " + (it.x * it.y) + ".");
+  R.phase = "fix";
+  var s = showHelp(it);
+  $("#rLabel").textContent = "Here's a way to find it without counting. Then type it.";
+  $("#rCount").hidden = true; R.entry = "";
+  say("Here's a way to find it without counting. " + s.say + ". Now you type it.");
+});
+function trickFor(k){
+  var p = parts(k), a = p[0], b = p[1], n;
+  if (a === 1) return null;
+  if (b === 10) n = 10;
+  else if (a === 9 || b === 9) n = 9;
+  else if (a === 5 || b === 5) n = 5;
+  else if (a === 2) n = 2;
+  else if (a === 3) n = 3;
+  else if (a === 4) n = 4;
+  else if (a === b) n = "sq";
+  else n = a;
+  for (var i = 0; i < TRICKS.length; i++) if (TRICKS[i].n === n) return TRICKS[i];
+  return null;
+}
+function offerTrick(it){
+  if (R.kind === "check" || R.kind === "trick") return;
+  var tr = trickFor(it.k); if (!tr) return;
+  // Repeat mistake: missed twice this round, or missed 3+ times overall.
+  if ((R.misses[it.k] || 0) < 2 && fact(it.k).miss < 3) return;
+  var bt = $("#rTrick");
+  bt.textContent = "💡 Learn the trick: " + tr.t;
+  bt.hidden = false;
+  bt.onclick = function(){ goTrick(tr); };
+}
+function goTrick(tr){
+  if (!R || R.lock) return;
+  var it = R.queue[R.i];
+  requeue(it);            // the missed fact comes back later in the round
+  R.i++;
+  hush(); setTimer(false);
+  SUSP = R; R = null;
+  $("#round").hidden = true; document.body.style.overflow = "";
+  showTab("tricks");
+  SUSP.trick = tr;
+  renderResume();
+  document.querySelectorAll(".trick.spot").forEach(function(c){ c.classList.remove("spot"); });
+  tr.card.classList.add("spot");
+  tr.showBtn.click();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function renderResume(){
+  var b = $("#resume");
+  if (!SUSP){ b.hidden = true; document.querySelectorAll(".trick.spot").forEach(function(c){ c.classList.remove("spot"); }); return; }
+  var total = SUSP.queue.filter(function(it){ return it.t === "ask" && !it.retry; }).length;
+  $("#resumeText").textContent = "Your round is waiting: " + SUSP.res.length + " of " + total + " done.";
+  var pr = $("#resumePractice");
+  if (SUSP.trick && SUSP.trick.n != null){
+    pr.hidden = false; pr.textContent = "Practice 8: " + SUSP.trick.t;
+    pr.onclick = function(){ startRound("trick", SUSP.trick.n); };
+  } else pr.hidden = true;
+  b.hidden = false;
+}
+function resumeRound(){
+  if (!SUSP) return;
+  hush();
+  R = SUSP; SUSP = null; R.lock = false;
+  renderResume();
+  showTab("play");
+  $("#round").hidden = false; $("#rMain").hidden = false; $("#rEnd").hidden = true;
+  document.body.style.overflow = "hidden";
+  missRun = 0; renderCalm(); renderPeek();
+  step();
+}
+$("#resumeBtn").addEventListener("click", resumeRound);
+$("#rNext").addEventListener("click", function(){
+  if (!R || (R.phase !== "intro" && R.phase !== "show")) return;
+  hush(); R.i++; step();
+});
+$("#rSay").addEventListener("click", function(){
+  if (!R) return;
+  var it = R.queue[R.i];
+  if (!$("#rEnd").hidden) return;
+  if (!$("#rHelp").hidden) say(it.x + " × " + it.y + ". " + strat(it.x, it.y).say);
+  else say(it.x + " × " + it.y);
+});
+$("#rStop").addEventListener("click", function(){
+  if (R && $("#rEnd").hidden && R.res.length && !confirm(isReview() ? "Stop this part? You'll start this part again next time." : "Stop this round? Rounds only earn minutes when you finish them.")) return;
+  closeRound();
+});
+function endRound(){
+  if (isReview()) return endReview();
+  R.phase = "end"; setTimer(false);
+  var res = R.res, total = res.length, c = { fast: 0, slow: 0, help: 0, wrong: 0 };
+  res.forEach(function(r){ c[r.outcome === "calm" ? "slow" : r.outcome]++; });
+  var honest = total ? (total - c.wrong) / total : 0;
+  var d = today(), st = S.settings, before = S.earned[d] || 0;
+  var base = Math.max(1, Math.round(st.perRound * total / st.len));
+  var room = Math.max(0, st.cap - before);
+  var earn = 0, msg;
+  if (total >= 3 && honest >= 0.6){
+    earn = Math.min(base + R.green.length + (R.kind === "hard" ? 2 : 0), room);
+    S.rounds[d] = (S.rounds[d] || 0) + 1;
+    if (earn > 0) msg = "Nice work!";
+    else msg = "You've earned all the minutes for today. Practice still grows your map.";
+  } else {
+    msg = "Lots of guesses this round, so no minutes this time. When you're not sure, tap “I'd have to count”. Honest answers still earn.";
+  }
+  S.bank += earn; S.earned[d] = before + earn;
+  save();
+  var greens = R.green.map(function(k){ var p = parts(k); return '<span class="chip p1">' + p[0] + " × " + p[1] + " = " + (p[0] * p[1]) + "</span>"; }).join("");
+  var el = $("#rEnd");
+  el.innerHTML =
+    (earn > 0 ? '<div class="earn">+' + earn + ' min</div>' : '<div class="earn" style="color:var(--ink2)">Round done</div>') +
+    "<p>" + msg + "</p>" +
+    '<div class="stats"><span>⚡ ' + c.fast + " fast</span><span>✓ " + c.slow + " right</span><span>🧩 " + c.help + " with the picture</span><span>✗ " + c.wrong + " missed</span></div>" +
+    (greens ? "<p>New facts you've got:</p><div class=\"chips\">" + greens + "</div>" : "") +
+    (SUSP && R.kind === "trick"
+      ? '<div class="r-row" style="margin-top:22px"><button class="btn primary" id="back">← Back to my round</button><button class="btn" id="again">Practice again</button><button class="btn" id="done">Done</button></div>'
+      : '<div class="r-row" style="margin-top:22px"><button class="btn primary" id="again">Play another</button><button class="btn" id="done">Done</button></div>');
+  $("#rMain").hidden = true; el.hidden = false;
+  drawProg();
+  var kind = R.kind, arg = R.arg;
+  $("#again").addEventListener("click", function(){
+    var k = kind;
+    if (k === "check" && !FACTS.some(function(f){ return active(f) && !fact(f).seen; })) k = "play";
+    startRound(k, arg);
+  });
+  $("#done").addEventListener("click", closeRound);
+  if ($("#back")){ $("#back").addEventListener("click", resumeRound); $("#back").focus(); }
+  else $("#again").focus();
+  say((earn > 0 ? "You earned " + earn + " minutes. " : "") + msg.replace(/[“”]/g, "") + (R.green.length ? " You got " + R.green.length + " new facts." : ""));
+  renderTop();
+}
+document.addEventListener("keydown", function(e){
+  if (!R || $("#round").hidden) return;
+  if (/^[0-9]$/.test(e.key)){ press(e.key); e.preventDefault(); }
+  else if (e.key === "Backspace"){ press("⌫"); e.preventDefault(); }
+  else if (e.key === "Enter"){
+    if (R.phase === "ask" || R.phase === "fix" || (R.phase === "intro" && R.entry)) press("OK");
+    else if (R.phase === "intro" || R.phase === "show") $("#rNext").click();
+    else return;
+    e.preventDefault();
+  }
+});
+
+/* ---------- home ---------- */
+function streak(){
+  var d = new Date(), n = 0;
+  if (!S.rounds[fmt(d)]) d.setDate(d.getDate() - 1);
+  while (S.rounds[fmt(d)]){ n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function renderTop(){
+  $("#bankNum").textContent = S.bank;
+  var s = $("#soundBtn");
+  s.textContent = S.settings.sound ? "🔊 Sound on" : "🔇 Sound off";
+  s.setAttribute("aria-pressed", S.settings.sound ? "true" : "false");
+}
+function renderHome(){
+  var t = today(), done = S.rounds[t] || 0, goal = S.settings.goal;
+  var gd = $("#goalDots"); gd.innerHTML = "";
+  for (var i = 0; i < Math.max(goal, done); i++){ var sp = document.createElement("span"); if (i < done) sp.className = "on"; gd.appendChild(sp); }
+  $("#goalText").textContent = done >= goal ? "Today's goal done. Extra rounds still earn." : (goal - done) + (goal - done === 1 ? " round" : " rounds") + " to go today";
+  var wk = $("#week"); wk.innerHTML = "";
+  var names = ["S","M","T","W","T","F","S"];
+  for (var j = 6; j >= 0; j--){
+    var d = new Date(); d.setDate(d.getDate() - j);
+    var div = document.createElement("div"); if (j === 0) div.className = "now";
+    div.innerHTML = '<i class="' + (S.rounds[fmt(d)] ? "on" : "") + '"></i>' + names[d.getDay()];
+    wk.appendChild(div);
+  }
+  var st = streak();
+  $("#streakText").textContent = st ? st + (st === 1 ? " day" : " days") + " in a row" : "Play today to start a streak";
+  var unseen = FACTS.filter(function(k){ return active(k) && !fact(k).seen; }).length;
+  var green = FACTS.filter(known).length;
+  $("#playSub").textContent = S.settings.len + " questions, about 2 minutes";
+  var cb = $("#checkBtn");
+  cb.disabled = unseen === 0;
+  $("#checkSub").textContent = unseen ? unseen + " facts not tried yet" : "All facts tried";
+  var first = unseen > 30;
+  cb.classList.toggle("primary", first); $("#playBtn").classList.toggle("primary", !first);
+  var rb = $("#reviewBtn"), rv = S.review, toGo = reviewReady(), inProg = rv && reviewNext(rv) >= 0;
+  rb.disabled = !inProg && toGo > 0;
+  rb.classList.toggle("ready", !rb.disabled);
+  if (inProg){
+    var sc = reviewScore(rv);
+    $("#reviewSub").textContent = "Part " + (reviewNext(rv) + 1) + " of " + REVIEW_PARTS + " next. So far " + sc.got + " of " + sc.asked + ". Timer on, no shape.";
+  } else if (toGo > 0){
+    $("#reviewSub").textContent = "Opens when every fact is at least Almost. " + toGo + " to go." + (S.reviewBest ? " Passed before: " + S.reviewBest.pct + "%." : "");
+  } else if (S.reviewBest){
+    $("#reviewSub").textContent = "🏆 Passed " + S.reviewBest.date + " with " + S.reviewBest.pct + "%. Take it again any time.";
+  } else if (rv && rv.finishedAt){
+    $("#reviewSub").textContent = "Last try: " + rv.pct + "%. Need " + S.settings.passPct + "%. Ready for another go.";
+  } else {
+    $("#reviewSub").textContent = "Every fact once, in " + REVIEW_PARTS + " short parts. Timer on, no shape. " + S.settings.passPct + "% to pass.";
+  }
+  $("#mapCount").textContent = green + " of 55 facts: got it. (Each fact counts for both ways round, like 3 × 8 and 8 × 3.)";
+  renderMap($("#map"), "mastery");
+}
+function renderMap(el, mode){
+  el.innerHTML = "";
+  var corner = document.createElement("div"); corner.className = "h"; corner.textContent = "×"; el.appendChild(corner);
+  for (var c = 1; c <= 10; c++){ var h = document.createElement("div"); h.className = "h"; h.textContent = c; el.appendChild(h); }
+  for (var r = 1; r <= 10; r++){
+    var rh = document.createElement("div"); rh.className = "h"; rh.textContent = r; el.appendChild(rh);
+    for (var cc = 1; cc <= 10; cc++){
+      var bt = document.createElement("button");
+      bt.textContent = r * cc;
+      bt.dataset.r = r; bt.dataset.c = cc;
+      if (mode === "mastery"){
+        var kk = key(r, cc), f = fact(kk);
+        if (!active(kk)) bt.className = "l4";
+        else if (f.seen && f.lv === 0) bt.className = "l1";
+        else if (f.seen || f.lv) bt.className = "l" + Math.max(1, f.lv);
+      }
+      bt.setAttribute("aria-label", r + " times " + cc);
+      bt.addEventListener("click", function(){ openShape(+this.dataset.r, +this.dataset.c); });
+      el.appendChild(bt);
+    }
+  }
+}
+
+/* ---------- shapes explorer ---------- */
+var ex = { a: 7, b: 8, mode: "plain", k: 0, turned: false };
+var exBoard = new Board($("#exBoard"));
+function exRender(){
+  var a = ex.a, b = ex.b, P = a * b, o, lines;
+  $("#aOut").textContent = a; $("#bOut").textContent = b; $("#exProd").textContent = P;
+  $("#exSplit").max = b; $("#exSplit").value = ex.mode === "split" ? ex.k : 0;
+  if (ex.mode === "trick"){
+    o = strat(a, b); lines = o.lines;
+  } else if (ex.mode === "split" && ex.k > 0 && ex.k < b){
+    var k = ex.k;
+    o = { rows: a, cols: b, split: { axis: "col", k: k } };
+    lines = [[a + " × " + k + " = " + (a * k), "p1"], [a + " × " + (b - k) + " = " + (a * (b - k)), "p2"], [(a * k) + " + " + (a * (b - k)) + " = " + P, "sum"]];
+  } else {
+    o = { rows: a, cols: b };
+    lines = [[a + (a === 1 ? " row of " : " rows of ") + b + " = " + P, "sum"]];
+  }
+  o = Object.assign({}, o, { turned: ex.turned });
+  if (ex.turned){
+    var R2 = o.turned ? o.cols : o.rows, C2 = o.turned ? o.rows : o.cols;
+    lines = lines.concat([["turned: " + R2 + " rows of " + C2 + ", still " + P, ""]]);
+  }
+  exBoard.render(o);
+  chipsInto($("#exChips"), lines);
+  ex.lines = lines;
+}
+function openShape(a, b){
+  ex.a = a; ex.b = b; ex.mode = "plain"; ex.k = 0; ex.turned = false;
+  showTab("shapes"); exRender();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  say(a + " × " + b + " = " + (a * b) + ". " + a + " rows of " + b + ".");
+}
+function stepAB(which, d){
+  ex[which] = Math.min(10, Math.max(1, ex[which] + d));
+  ex.mode = "plain"; ex.turned = false; exRender();
+}
+$("#aUp").onclick = function(){ stepAB("a", 1); };
+$("#aDn").onclick = function(){ stepAB("a", -1); };
+$("#bUp").onclick = function(){ stepAB("b", 1); };
+$("#bDn").onclick = function(){ stepAB("b", -1); };
+$("#exTrick").onclick = function(){ ex.mode = "trick"; ex.turned = false; exRender(); say(strat(ex.a, ex.b).say); };
+$("#exTurn").onclick = function(){ ex.turned = !ex.turned; exRender(); if (ex.turned) say("Same dots, turned sideways. " + ex.b + " × " + ex.a + " is still " + (ex.a * ex.b) + "."); };
+$("#exSay").onclick = function(){ say(ex.lines.map(function(l){ return l[0]; }).join(". ")); };
+$("#exSplit").addEventListener("input", function(){ ex.mode = "split"; ex.k = +this.value; ex.turned = false; exRender(); });
+
+var PATTERNS = [
+  { id: "mirror", label: "Mirror", test: function(r, c){ return r > c ? "dim" : r === c ? "hi" : ""; },
+    text: "Fold the table on the diagonal and the two halves match: 3 × 8 and 8 × 3 are the same. So 100 facts are really 55." },
+  { id: "tricky", label: "The tricky 15", test: function(r, c){ return TRICKY.indexOf(r) >= 0 && TRICKY.indexOf(c) >= 0 ? (r <= c ? "hi" : "") : "dim"; },
+    text: "The 1s, 2s, 5s, 9s and 10s all have quick tricks. Take them away and only 15 facts are left to learn by heart. They're the yellow ones." },
+  { id: "sq", label: "Squares", test: function(r, c){ return r === c ? "hi" : "dim"; },
+    text: "Same rows and columns makes a square: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100. They run corner to corner." },
+  { id: "nine", label: "Nines", test: function(r, c){ return r === 9 || c === 9 ? "hi" : "dim"; },
+    text: "In the 9s, the tens go up by one while the ones go down by one: 18, 27, 36, 45. And the two digits always add up to 9." },
+  { id: "five", label: "Fives and tens", test: function(r, c){ return r === 5 || c === 5 || r === 10 || c === 10 ? "hi" : "dim"; },
+    text: "The 10s all end in 0. The 5s end in 5 or 0, and each one is half of the 10 next to it." },
+  { id: "even", label: "Evens", test: function(r, c){ return (r * c) % 2 === 0 ? "hi" : ""; },
+    text: "If either number is even, the answer is even. Only odd times odd makes an odd answer. That's a fast way to catch a wrong guess." }
+];
+var curPat = null;
+function renderChart(){
+  var el = $("#chart");
+  renderMap(el, "chart");
+  var p = PATTERNS.find(function(x){ return x.id === curPat; });
+  if (p) el.querySelectorAll("button").forEach(function(bt){ var cl = p.test(+bt.dataset.r, +bt.dataset.c); if (cl) bt.classList.add(cl); });
+  $("#patText").textContent = p ? p.text : "";
+  document.querySelectorAll("#patBtns button").forEach(function(bt){ bt.setAttribute("aria-pressed", bt.dataset.id === curPat ? "true" : "false"); });
+}
+PATTERNS.forEach(function(p){
+  var bt = document.createElement("button"); bt.className = "btn"; bt.textContent = p.label; bt.dataset.id = p.id;
+  bt.addEventListener("click", function(){
+    curPat = curPat === p.id ? null : p.id; renderChart();
+    if (curPat) say(p.text);
+  });
+  $("#patBtns").appendChild(bt);
+});
+
+/* ---------- tricks ---------- */
+var trBoard = new Board($("#trBoard"));
+function S2(x, y){ return strat(x, y); }
+var TRICKS = [
+  { t: "Turn it around", d: "3 × 8 and 8 × 3 are the same dots turned sideways. Learn one, get both.",
+    demo: function(){ return { o: { rows: 3, cols: 8, turned: false }, o2: { rows: 3, cols: 8, turned: true }, lines: [["3 rows of 8 = 24", "p1"], ["8 rows of 3 = 24", "p2"]], say: "3 rows of 8 is 24. Turn it sideways and it's 8 rows of 3. Still 24. Same dots." }; } },
+  { t: "Only 15 tricky ones", d: "Once you know the tricks below, just 15 facts are left to learn by heart.", n: "tricky",
+    demo: function(){ return { o: { rows: 8, cols: 7, split: { axis: "col", k: 5 } }, lines: [["3, 4, 6, 7 and 8", "sum"], ["times each other", ""]], say: "The tricky ones are 3, 4, 6, 7 and 8 times each other. That's only 15 facts. The Shapes page shows them in yellow when you tap The tricky 15." }; } },
+  { t: "× 10: add a zero", d: "7 × 10 is 7 with a zero after it: 70.", n: 10, demo: function(){ return S2(7, 10); } },
+  { t: "× 2: double it", d: "Two rows the same. 2 × 8 is 8 + 8.", n: 2, demo: function(){ return S2(2, 8); } },
+  { t: "× 5: half of × 10", d: "7 × 10 is 70, so 7 × 5 is half: 35. Fives always end in 5 or 0.", n: 5, demo: function(){ return S2(5, 7); } },
+  { t: "× 9: ten, take one away", d: "6 × 10 is 60. Take away one 6: 54. Check: 5 + 4 = 9.", n: 9, demo: function(){ return S2(9, 6); } },
+  { t: "× 4: double, double", d: "2 × 7 is 14. Double it: 28.", n: 4, demo: function(){ return S2(4, 7); } },
+  { t: "× 3: double plus one", d: "2 × 7 is 14. One more 7: 21.", n: 3, demo: function(){ return S2(3, 7); } },
+  { t: "× 6: five and one more", d: "8 × 5 is 40. One more 8: 48. Bonus: 6 × 4 = 24, 6 × 6 = 36, 6 × 8 = 48. The even ones end in the number you started with.", n: 6, demo: function(){ return S2(6, 8); } },
+  { t: "× 7: five and two more", d: "8 × 5 is 40. Two more 8s is 16. 40 + 16 = 56. And 5, 6, 7, 8: 56 = 7 × 8.", n: 7, demo: function(){ return S2(7, 8); } },
+  { t: "× 8: double, double, double", d: "4 × 6 is 24. Double it: 48. That's 8 × 6.", n: 8,
+    demo: function(){ return { o: { rows: 8, cols: 6, split: { axis: "row", k: 4 } }, lines: [["4 × 6 = 24", "p1"], ["double it", "p2"], ["24 + 24 = 48", "sum"]], say: "8 is 4 doubled. 4 times 6 is 24. Double it: 48." }; } },
+  { t: "Squares", d: "Same rows and columns makes a square: 6 × 6 = 36, 7 × 7 = 49, 8 × 8 = 64.", n: "sq", demo: function(){ return S2(7, 7); } },
+  { t: "Ballpark first", d: "Before you answer 7 × 8, think: more than 7 × 5 = 35, less than 7 × 10 = 70. A guess outside that is wrong for sure.", n: "ballpark",
+    demo: function(){ return { o: { rows: 7, cols: 10, split: { axis: "col", k: 5 }, cut: 8 }, lines: [["7 × 5 = 35", "p1"], ["7 × 8 is in here", "p2"], ["7 × 10 = 70", "cut"]], say: "7 times 8 has to be more than 7 times 5, which is 35, and less than 7 times 10, which is 70. So if you guess 24 or 81, you know it's wrong." }; } }
+];
+var trTimer = null;
+TRICKS.forEach(function(tr){
+  var card = document.createElement("div"); card.className = "card trick";
+  var h = document.createElement("h3"); h.textContent = tr.t;
+  var p = document.createElement("p"); p.className = "muted"; p.textContent = tr.d;
+  var row = document.createElement("div"); row.className = "row";
+  var show = document.createElement("button"); show.className = "btn"; show.textContent = "🔊 Show me";
+  tr.card = card; tr.showBtn = show;
+  show.addEventListener("click", function(){
+    var dm = tr.demo(); clearTimeout(trTimer);
+    trBoard.render(dm.o || dm);
+    if (dm.o2) trTimer = setTimeout(function(){ trBoard.render(dm.o2); }, 2200);
+    chipsInto($("#trChips"), dm.lines);
+    say(dm.say || tr.d);
+    $("#tab-tricks").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  row.appendChild(show);
+  if (tr.n != null){
+    var pr = document.createElement("button"); pr.className = "btn primary"; pr.textContent = "Practice 8";
+    pr.addEventListener("click", function(){ startRound("trick", tr.n); });
+    row.appendChild(pr);
+  }
+  card.appendChild(h); card.appendChild(p); card.appendChild(row);
+  $("#trickList").appendChild(card);
+});
+
+/* ---------- grown-ups ---------- */
+var gateAns = 0, unlocked = false;
+function newGate(){
+  var x = 12 + Math.floor(Math.random() * 8), y = 12 + Math.floor(Math.random() * 8);
+  gateAns = x * y; $("#gateQ").textContent = x + " × " + y + " =";
+  $("#gateIn").value = ""; $("#gateMsg").textContent = "";
+}
+function tryGate(){
+  if (+$("#gateIn").value === gateAns){ unlocked = true; $("#gate").hidden = true; $("#grownPanel").hidden = false; renderGrown(); }
+  else { $("#gateMsg").textContent = "That's not it. Try this one."; newGate(); }
+}
+$("#gateBtn").onclick = tryGate;
+$("#gateIn").addEventListener("keydown", function(e){ if (e.key === "Enter") tryGate(); });
+var SETTINGS_UI = [
+  ["perRound", "Minutes earned per finished round", 1, 30],
+  ["cap", "Most minutes he can earn in a day", 5, 240],
+  ["goal", "Rounds goal per day", 1, 10],
+  ["len", "Questions per round", 6, 20],
+  ["fast", "Seconds that count as a fast answer", 2, 12],
+  ["passPct", "Final review: percent needed to pass", 50, 100],
+  ["reviewBonus", "Final review: bonus minutes for passing", 0, 120]
+];
+function renderGrown(){
+  var t = today();
+  $("#gBank").textContent = S.bank + " min";
+  $("#gToday").textContent = "Earned today: " + (S.earned[t] || 0) + " of " + S.settings.cap + " min. Rounds today: " + (S.rounds[t] || 0) + ".";
+  var box = $("#settings"); box.innerHTML = "";
+  SETTINGS_UI.forEach(function(s){
+    var lab = document.createElement("label"); lab.textContent = s[1]; lab.htmlFor = "set-" + s[0];
+    var inp = document.createElement("input"); inp.type = "number"; inp.id = "set-" + s[0]; inp.min = s[2]; inp.max = s[3]; inp.value = S.settings[s[0]];
+    inp.addEventListener("change", function(){
+      var v = Math.round(+inp.value); if (!isFinite(v)) v = DEFAULT_SETTINGS[s[0]];
+      v = Math.min(s[3], Math.max(s[2], v)); inp.value = v; S.settings[s[0]] = v; save(); renderHome(); renderGrown();
+    });
+    box.appendChild(lab); box.appendChild(inp);
+  });
+  [["readQ", "Read questions out loud"], ["skipOnes", "Skip the × 1 facts"]].forEach(function(o){
+    var lab2 = document.createElement("label"); lab2.textContent = o[1]; lab2.htmlFor = "set-" + o[0];
+    var cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "set-" + o[0]; cb.checked = !!S.settings[o[0]];
+    cb.style.width = "24px"; cb.style.height = "24px";
+    cb.addEventListener("change", function(){ S.settings[o[0]] = cb.checked; save(); renderAll(); });
+    box.appendChild(lab2); box.appendChild(cb);
+  });
+  var lv = [0,0,0,0,0], unseen = 0;
+  FACTS.forEach(function(k){ var f = fact(k); if (!active(k)) lv[4]++; else if (!f.seen && !f.lv) unseen++; else lv[f.lv]++; });
+  var rvw = S.review, rvTxt = "";
+  if (rvw && reviewNext(rvw) >= 0){ var rs = reviewScore(rvw); rvTxt = " Final review in progress: " + rs.got + " of " + rs.asked + " so far."; }
+  else if (S.reviewBest) rvTxt = " Final review passed " + S.reviewBest.date + " (" + S.reviewBest.got + "/" + S.reviewBest.total + ").";
+  else if (rvw && rvw.finishedAt) rvTxt = " Last final review: " + rvw.pct + "%.";
+  $("#gLevels").textContent = "Got it: " + lv[4] + ". Almost: " + lv[3] + ". Getting there: " + lv[2] + ". Learning: " + (lv[1] + lv[0]) + ". Not tried: " + unseen + "." + rvTxt;
+  var watch = FACTS.filter(function(k){ return fact(k).miss > 0; }).sort(function(p, q){ return fact(q).miss - fact(p).miss; }).slice(0, 10);
+  var w = $("#gWatch"); w.innerHTML = "";
+  if (!watch.length) w.innerHTML = '<span class="muted">None yet.</span>';
+  watch.forEach(function(k){ var p = parts(k), c = document.createElement("span"); c.className = "chip"; c.textContent = p[0] + " × " + p[1] + " (missed " + fact(k).miss + ")"; w.appendChild(c); });
+}
+document.querySelectorAll("[data-spend]").forEach(function(bt){
+  bt.addEventListener("click", function(){
+    var v = bt.dataset.spend;
+    if (v === "all") S.bank = 0;
+    else { v = +v; if (v > 0 && S.bank < v){ toast("Only " + S.bank + " minutes in the bank."); return; } S.bank -= v; }
+    save(); renderGrown(); renderTop();
+    toast(v === "all" ? "Bank emptied." : v < 0 ? "Added 5 bonus minutes." : "Used " + v + " minutes.");
+  });
+});
+$("#resetBtn").onclick = function(){
+  if (!confirm("Erase all progress, minutes and streaks? This can't be undone.")) return;
+  var keep = Object.assign({}, S.settings);  // review progress resets with everything else
+  S = fresh(); S.settings = keep; save(); renderAll(); renderGrown(); toast("Progress reset.");
+};
+
+/* ---------- tabs + boot ---------- */
+function showTab(name){
+  document.querySelectorAll(".tabs button").forEach(function(b){ b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"); });
+  ["play","shapes","tricks","grown"].forEach(function(n){ $("#tab-" + n).hidden = n !== name; });
+  hush();
+  if (name === "grown"){ if (!unlocked) newGate(); else renderGrown(); }
+  if (name === "shapes") renderChart();
+}
+document.querySelectorAll(".tabs button").forEach(function(b){ b.addEventListener("click", function(){ showTab(b.dataset.tab); }); });
+$("#playBtn").onclick = function(){ startRound("play"); };
+$("#checkBtn").onclick = function(){ startRound("check"); };
+$("#hardBtn").onclick = function(){ startRound("hard"); };
+$("#reviewBtn").onclick = startReview;
+$("#soundBtn").onclick = function(){ S.settings.sound = !S.settings.sound; if (!S.settings.sound) hush(); save(); renderTop(); };
+function renderAll(){ renderTop(); renderHome(); renderChart(); if (unlocked) renderGrown(); }
+exRender();
+trBoard.render(S2(7, 8)); chipsInto($("#trChips"), [["Tap “Show me” on any trick.", ""]]);
+renderAll();
+window.__rez = { strat: strat, buildItems: buildItems, applyLevel: applyLevel, relate: relate, fact: fact, FACTS: FACTS, state: function(){ return S; } };
+})();
+</script>
+</body>
+</html>
+
+</body></html>

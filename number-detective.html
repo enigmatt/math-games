@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rez's number detective</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#EAF1FB; --panel:#FFFFFF; --ink:#1B2447; --ink2:#56607F; --line:#D3DCEE;
+  --board:#22306B; --sun:#FFC53D; --sea:#3DD6C0; --coral:#FF6B5B; --leaf:#22A565;
+  --soft:#D6DCEB; --btn:#2B3FA0; --btnink:#FFFFFF;
+  --font:"Fredoka","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --page:#141A33; --panel:#1E2649; --ink:#EEF1FA; --ink2:#A9B2CF; --line:#303B68; --soft:#3A4470; --btn:#5B73F0; }
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none !important}
+.wrap{max-width:860px;margin:0 auto;padding:14px 16px 70px}
+h1{font-size:clamp(1.5rem,5vw,2.1rem);font-weight:700;margin:0;line-height:1.1}
+h2{font-size:1.25rem;font-weight:600;margin:0 0 4px}
+p{margin:.4em 0}
+.muted{color:var(--ink2)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0 10px}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:600;white-space:nowrap}
+.pill.stars{background:var(--board);color:#fff;border-color:var(--board)}
+.pill.stars b{color:var(--sun)}
+.tabs{display:flex;gap:4px;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:4px;margin-bottom:14px;overflow-x:auto}
+.tabs button{flex:1;white-space:nowrap;font-size:.95rem;border:0;background:transparent;border-radius:12px;padding:9px 8px;font-weight:600;color:var(--ink2)}
+.tabs button[aria-selected="true"]{background:var(--board);color:#fff}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:14px 16px;margin-bottom:14px}
+summary{cursor:pointer}
+.how{display:flex;gap:12px;align-items:flex-start}
+.how p{flex:1;margin:0}
+.btn{border-radius:14px;padding:11px 16px;font-weight:600;background:var(--panel);border:2px solid var(--line)}
+.btn.primary{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.btn.yes{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.btn.no{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn.stop{background:var(--sun);border-color:var(--sun);color:#3A2B00}
+.btn.sm{padding:6px 12px;font-size:.95rem}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.center{justify-content:center}
+.big{font-size:clamp(2.4rem,10vw,3.6rem);font-weight:700;text-align:center;letter-spacing:.03em;line-height:1.1;margin:6px 0}
+.big span{display:inline-block;padding:0 .04em;border-radius:10px;transition:background .25s}
+.big span.hi{background:var(--sun);color:#3A2B00}
+.big span.dim{opacity:.35}
+.prompt{font-size:1.3rem;font-weight:600;text-align:center;margin:8px 0}
+.fb{border-radius:14px;padding:10px 14px;margin:10px 0;font-weight:500;background:var(--page)}
+.fb.good{background:color-mix(in srgb,var(--leaf) 22%,var(--panel))}
+.fb.bad{background:color-mix(in srgb,var(--coral) 22%,var(--panel))}
+.fb.tip{background:color-mix(in srgb,var(--sun) 30%,var(--panel))}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:12px;padding:6px 12px;font-weight:600;background:var(--panel);border:2px solid var(--line)}
+button.chip[aria-pressed="true"]{background:var(--board);border-color:var(--board);color:#fff}
+.chip.done{border-color:var(--leaf)}
+.chip.done::after{content:" ✓";color:var(--leaf)}
+button.chip.done[aria-pressed="true"]::after{color:#fff}
+/* rule cards */
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.rule{text-align:left;border:2px solid var(--line);background:var(--page);border-radius:14px;padding:8px 12px}
+.rule b{font-size:1.3rem;color:var(--btn)}
+.rule small{display:block;color:var(--ink2);font-size:.9rem;line-height:1.3}
+/* tick table */
+.ticks{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;max-width:560px;margin:10px auto}
+.tick{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 0 4px;text-align:center}
+.tick b{display:block;font-size:1.25rem}
+.tick i{display:block;font-style:normal;font-size:1.3rem;height:1.5em;color:var(--ink2)}
+.tick.focus{border-color:var(--btn);box-shadow:0 0 0 3px color-mix(in srgb,var(--btn) 30%,transparent)}
+.tick.y i{color:var(--leaf)} .tick.n i{color:var(--coral)}
+.tick.right{background:color-mix(in srgb,var(--leaf) 22%,var(--panel));border-color:var(--leaf)}
+.tick.wrong{background:color-mix(in srgb,var(--coral) 22%,var(--panel));border-color:var(--coral)}
+/* pairs */
+.pairs{display:grid;grid-template-columns:1fr auto 1fr;gap:4px 10px;max-width:260px;margin:8px auto;font-size:1.4rem;font-weight:600}
+.pairs .a{text-align:right;color:var(--btn)} .pairs .x{color:var(--ink2)} .pairs .b{color:var(--leaf)}
+.pairs .self{grid-column:1/-1;text-align:center;color:var(--ink2);font-size:.95rem;font-weight:500}
+/* keypad */
+.ans{display:inline-block;min-width:2.4em;border-bottom:5px solid var(--ink2);text-align:center;color:var(--btn);font-weight:700}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:10px auto 0}
+.pad button{height:54px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-size:1.5rem;font-weight:600}
+.pad button.ok{background:var(--btn);color:#fff;border-color:var(--btn)}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.shake{animation:shake .35s}
+/* sieve */
+.sieve{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:520px;margin:10px auto}
+.sieve button{aspect-ratio:1;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:0;font-size:clamp(.75rem,2.6vw,1rem);font-weight:600;transition:background .3s,opacity .3s}
+.sieve button.x{opacity:.3;text-decoration:line-through}
+.sieve button.x2{background:#FFD66B66}.sieve button.x3{background:#3DD6C066}.sieve button.x5{background:#FF6B5B55}.sieve button.x7{background:#B58AE066}
+.sieve button.p{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+.sieve button.one{opacity:.3}
+/* ladder */
+.ladder{display:grid;grid-template-columns:auto auto;justify-content:center;font-size:1.5rem;font-weight:600;margin:8px auto}
+.ladder div{padding:2px 14px}
+.ladder .l{text-align:right;border-right:4px solid var(--ink)}
+.ladder .r{color:var(--btn)}
+.ladder .cur{background:var(--sun);color:#3A2B00;border-radius:8px 0 0 8px}
+.chain{text-align:center;font-size:1.15rem;font-weight:600;min-height:1.6em}
+.chain div{margin:2px 0}
+.primes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.primes button{width:58px;height:58px;border-radius:50%;border:2px solid var(--btn);background:var(--panel);font-size:1.4rem;font-weight:700;color:var(--btn)}
+.pows{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;align-items:center;font-size:1.8rem;font-weight:700;margin:10px 0}
+.pow{display:flex;align-items:flex-start;gap:2px}
+.pow .e{display:flex;flex-direction:column;align-items:center;font-size:1.1rem;margin-top:-10px}
+.pow .e button{width:34px;height:28px;border-radius:8px;border:2px solid var(--line);background:var(--panel);font-weight:700;line-height:1}
+.pow .e output{color:var(--coral);font-size:1.3rem}
+/* guess */
+.bar{position:relative;height:46px;background:var(--soft);border-radius:10px;margin:26px 4px 30px;display:flex;overflow:visible}
+.bar .blk{height:100%;background:var(--sun);border-right:2px solid var(--panel);display:grid;place-items:center;font-size:.8rem;font-weight:700;color:#3A2B00;min-width:0;overflow:hidden}
+.bar .blk:first-child{border-radius:10px 0 0 10px}
+.bar.over .blk{background:var(--coral);color:#fff}
+.bar .mark{position:absolute;top:-22px;bottom:-22px;width:0;border-left:3px dashed var(--ink)}
+.bar .mark span{position:absolute;top:-4px;left:6px;font-weight:700;font-size:.9rem;white-space:nowrap}
+.bar .mark.flip span{left:auto;right:6px}
+.digits{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:340px;margin:10px auto}
+.digits button{height:54px;border-radius:14px;border:2px solid var(--line);background:var(--panel);font-size:1.5rem;font-weight:600}
+.digits button.tried{opacity:.35}
+/* chart modal */
+.modal{position:fixed;inset:0;background:rgba(10,15,40,.55);z-index:30;display:grid;place-items:center;padding:12px}
+.modal .card{max-width:560px;width:100%;margin:0;max-height:96vh;overflow:auto}
+.tt{display:grid;grid-template-columns:repeat(11,1fr);gap:3px}
+.tt div,.tt button{aspect-ratio:1;display:grid;place-items:center;border-radius:6px;font-size:clamp(.7rem,2.6vw,.95rem);font-weight:600;padding:0}
+.tt div{color:var(--ink2)}
+.tt button{border:1px solid var(--line);background:var(--panel)}
+.tt button.sq{background:color-mix(in srgb,var(--sun) 45%,var(--panel))}
+.tt button.band{background:color-mix(in srgb,var(--sea) 35%,var(--panel))}
+.tt button.hit{background:var(--btn);color:#fff}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--board);color:#fff;padding:10px 18px;border-radius:14px;z-index:40;font-weight:600;max-width:90vw;text-align:center}
+@media (max-width:520px){ .ticks{gap:3px} .tick b{font-size:1.05rem} }
+@media (prefers-reduced-motion:reduce){ .shake{animation:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>🔎 Rez's number detective</h1>
+    <div class="top-actions">
+      <button class="pill" id="chartBtn">× Times table</button>
+      <button class="pill" id="soundBtn">🔊 Voice on</button>
+      <div class="pill stars">⭐ <b id="starNum">0</b></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="rules">1 · Rules</button>
+    <button role="tab" data-tab="div">2 · Divisors</button>
+    <button role="tab" data-tab="prime">3 · Primes</button>
+    <button role="tab" data-tab="fact">4 · Prime factors</button>
+    <button role="tab" data-tab="guess">5 · Guess the digit</button>
+  </nav>
+
+  <!-- 1 RULES -->
+  <section id="tab-rules">
+    <details class="card" id="ruleBox">
+      <summary><h2 style="display:inline">The divisibility rules</h2> <span class="muted">(tap a rule to hear it)</span></summary>
+      <div class="rules" id="ruleCards" style="margin-top:10px"></div>
+    </details>
+    <div class="card">
+      <div class="how"><p>Which numbers go into this one with nothing left over? Tap a box, then say yes or no.</p><button class="btn sm" data-say="Which numbers go into this one with nothing left over? Tap a box, then say yes or no. The yellow digits show you where the rule looks.">🔊</button></div>
+      <div class="big" id="ruNum"></div>
+      <div class="ticks" id="ruTicks"></div>
+      <div class="fb tip" id="ruLens"></div>
+      <div class="row center" id="ruYN">
+        <button class="btn yes" id="ruYes">✓ Yes, it divides</button>
+        <button class="btn no" id="ruNo">✗ No</button>
+      </div>
+      <div class="row center" style="margin-top:10px">
+        <button class="btn primary" id="ruCheck" disabled>Check my answers</button>
+        <button class="btn" id="ruNext" hidden>Next number →</button>
+      </div>
+      <div id="ruFb"></div>
+    </div>
+  </section>
+
+  <!-- 2 DIVISORS -->
+  <section id="tab-div" hidden>
+    <div class="card">
+      <div class="how"><p>Find every divisor, in pairs. Test 1, 2, 3 and so on. Stop when the number you're testing is already on your list.</p><button class="btn sm" data-say="Find every divisor, in pairs. Test 1, 2, 3 and so on, in order. Each one that fits brings a partner. Stop when the number you are testing is already on your list.">🔊</button></div>
+      <p class="muted" style="margin-top:8px">Pick a number:</p>
+      <div class="chips" id="dvPick"></div>
+    </div>
+    <div class="card">
+      <div class="big" id="dvNum"></div>
+      <div class="pairs" id="dvPairs"></div>
+      <div id="dvAsk">
+        <p class="prompt" id="dvPrompt"></p>
+        <div class="row center" id="dvBtns">
+          <button class="btn yes" id="dvYes">✓ Yes, it fits</button>
+          <button class="btn no" id="dvNo">✗ No</button>
+          <button class="btn stop" id="dvStop">🛑 Stop, I'm done</button>
+        </div>
+        <div class="row center" style="margin-top:10px"><button class="btn sm" id="dvHint">🔍 How can I tell?</button></div>
+        <div class="pad" id="dvPad" hidden></div>
+      </div>
+      <div id="dvFb"></div>
+      <div class="row center"><button class="btn primary" id="dvNext" hidden>Another number →</button></div>
+    </div>
+  </section>
+
+  <!-- 3 PRIMES -->
+  <section id="tab-prime" hidden>
+    <div class="card">
+      <div class="how"><p>A <b>prime</b> has exactly two divisors: 1 and itself. A <b>composite</b> has more.</p><button class="btn sm" data-say="A prime number has exactly two divisors: 1 and itself. Like 7. A composite number has more. Like 6, because 2 times 3 is 6. The number 1 is special. It is not prime and not composite.">🔊</button></div>
+    </div>
+    <div class="card">
+      <h2>Prime or composite?</h2>
+      <div class="big" id="prNum"></div>
+      <div class="row center">
+        <button class="btn yes" id="prP">Prime</button>
+        <button class="btn no" id="prC">Composite</button>
+        <button class="btn sm" id="prHint">🔍 How can I tell?</button>
+      </div>
+      <div id="prFb"></div>
+      <div class="row center"><button class="btn primary" id="prNext" hidden>Next →</button></div>
+    </div>
+    <div class="card">
+      <h2>The prime catcher</h2>
+      <p id="svPrompt" class="prompt" style="font-size:1.1rem"></p>
+      <div class="sieve" id="sieve"></div>
+      <div class="row center"><button class="btn sm" id="svSay">🔊 Read it to me</button><button class="btn sm" id="svReset">Start over</button></div>
+    </div>
+  </section>
+
+  <!-- 4 PRIME FACTORS -->
+  <section id="tab-fact" hidden>
+    <div class="card">
+      <div class="how"><p>Break a number into primes. Keep dividing by the smallest prime that fits until you reach 1.</p><button class="btn sm" data-say="Break a number down into primes. Keep dividing by the smallest prime that fits, until you reach 1. Then write the answer using powers.">🔊</button></div>
+      <p class="muted" style="margin-top:8px">Pick a number:</p>
+      <div class="chips" id="pfPick"></div>
+    </div>
+    <div class="card">
+      <div class="ladder" id="pfLadder"></div>
+      <div class="chain" id="pfChain"></div>
+      <div id="pfAsk">
+        <p class="prompt" id="pfPrompt"></p>
+        <div class="primes" id="pfPrimes"></div>
+        <div class="pad" id="pfPad" hidden></div>
+        <div id="pfPow" hidden>
+          <div class="pows" id="pfPows"></div>
+          <div class="row center"><button class="btn primary" id="pfPowOK">Check</button></div>
+        </div>
+        <div class="row center" style="margin-top:10px"><button class="btn sm" id="pfHint">🔍 Help me</button></div>
+      </div>
+      <div id="pfFb"></div>
+      <div class="row center"><button class="btn primary" id="pfNext" hidden>Another number →</button></div>
+    </div>
+  </section>
+
+  <!-- 5 GUESS -->
+  <section id="tab-guess" hidden>
+    <div class="card">
+      <div class="how"><p>In long division you have to guess each digit. Use the cover-up trick, then check your guess.</p><button class="btn sm" data-say="In long division you have to guess each digit of the answer. Use the cover-up trick: cover the last digit of both numbers and guess with the small numbers. Then check. If what is left over is as big as the divisor, your guess goes up by one. If it is too big, go down by one.">🔊</button></div>
+    </div>
+    <div class="card">
+      <p class="prompt" id="gsPrompt"></p>
+      <div class="bar" id="gsBar"></div>
+      <div class="digits" id="gsDigits"></div>
+      <div class="row center"><button class="btn sm" id="gsHint">🙈 Cover-up trick</button></div>
+      <div id="gsFb"></div>
+      <div class="row center"><button class="btn primary" id="gsNext" hidden>Next one →</button></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="chart" hidden>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2>Times table</h2><button class="btn sm" id="chartClose">Close ✕</button></div>
+    <p class="muted" id="chartTxt">Tap any square.</p>
+    <div class="tt" id="tt"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $ = s => document.querySelector(s);
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = arr => arr[rnd(0, arr.length - 1)];
+const fmt = n => n.toLocaleString("en-US");
+const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+const sup = n => String(n).split("").map(d => SUP[+d]).join("");
+function isPrime(n){ if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; }
+function divisors(n){ const o = []; for (let i = 1; i <= n; i++) if (n % i === 0) o.push(i); return o; }
+function factorize(n){ const o = []; let p = 2; while (n > 1){ if (n % p === 0){ o.push(p); n /= p; } else p++; } return o; }
+function powString(ps){ const m = new Map(); ps.forEach(p => m.set(p, (m.get(p) || 0) + 1)); return [...m].map(([p, e]) => e > 1 ? p + sup(e) : "" + p).join(" × "); }
+
+/* ---------- saving ---------- */
+const LS = "rez-number-detective-v1";
+let S = { sound: true, stars: 0, dv: [], pf: [] };
+try { const t = localStorage.getItem(LS); if (t) S = Object.assign(S, JSON.parse(t)); } catch(e){}
+function save(){ try { localStorage.setItem(LS, JSON.stringify(S)); } catch(e){} }
+function star(n){ S.stars += (n || 1); save(); $("#starNum").textContent = S.stars; beep([660, 880, 1100]); }
+
+/* ---------- voice + sound ---------- */
+let voice = null;
+function pickVoice(){
+  if (!("speechSynthesis" in window)) return;
+  const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  const pref = ["Samantha", "Google US English", "Microsoft Aria", "Microsoft Jenny", "Karen", "Daniel"];
+  voice = null;
+  for (const p of pref){ voice = vs.find(v => v.name.indexOf(p) >= 0) || null; if (voice) break; }
+  if (!voice) voice = vs.find(v => v.lang === "en-US") || vs[0] || null;
+}
+if ("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function spoken(t){
+  return t.replace(/([0-9])([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (m, d, s) => d + " to the power " + s.split("").map(c => SUP.indexOf(c)).join("") + " ")
+    .replace(/(\d),(\d{3})/g, "$1$2").replace(/×/g, " times ").replace(/÷/g, " divided by ").replace(/−/g, " minus ")
+    .replace(/\+/g, " plus ").replace(/=/g, " is ").replace(/[✓✗🛑🔍⭐🙈→]/g, "").replace(/\s+/g, " ");
+}
+function say(t){
+  if (!S.sound || !("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(spoken(t));
+    u.rate = 0.95; u.pitch = 1.05;
+    if (voice){ u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
+    speechSynthesis.speak(u);
+  } catch(e){}
+}
+function hush(){ try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch(e){} }
+let ac = null;
+function beep(freqs){
+  if (!S.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ac.currentTime;
+    freqs.forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), s = t + i * 0.09;
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.16, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.24);
+      o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + 0.26);
+    });
+  } catch(e){}
+}
+function toast(msg){ const d = document.createElement("div"); d.className = "toast"; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
+/* feedback box: shows text and reads it */
+function fb(el, kind, text, quiet){
+  el.innerHTML = ""; if (!text) return;
+  const d = document.createElement("div"); d.className = "fb " + kind; d.textContent = text; el.appendChild(d);
+  if (kind === "good") beep([660, 990]); else if (kind === "bad") beep([220]);
+  if (!quiet) say(text);
+}
+document.querySelectorAll("[data-say]").forEach(b => b.addEventListener("click", () => say(b.dataset.say)));
+
+/* ---------- the rules ---------- */
+const RULE = {
+  2: { look: 1, t: "Look at the last digit. It works when the last digit is 0, 2, 4, 6 or 8." },
+  3: { look: 0, t: "Add up all the digits. It works when the total is in the 3s." },
+  4: { look: 2, t: "Look at the last two digits. It works when they make a number in the 4s." },
+  5: { look: 1, t: "Look at the last digit. It works when the last digit is 0 or 5." },
+  6: { look: 0, t: "It must pass the 2 test and the 3 test: an even number, and the digits add up to a number in the 3s." },
+  8: { look: 3, t: "Look at the last three digits. It works when they make a number in the 8s. Trick: you can halve it three times." },
+  9: { look: 0, t: "Add up all the digits. It works when the total is in the 9s." },
+  10: { look: 1, t: "Look at the last digit. It works when the last digit is 0." }
+};
+const RD = [2, 3, 4, 5, 6, 8, 9, 10];
+function near(n, d){
+  if (n === 0) return "Zero counts, so it works";
+  const q = Math.floor(n / d);
+  return n % d === 0 ? `${n} = ${d} × ${q}` : `${n} is not in the ${d}s: ${d} × ${q} = ${d * q} and ${d} × ${q + 1} = ${d * (q + 1)}`;
+}
+function explain(N, d){
+  const ds = String(N).split("").map(Number), last = ds[ds.length - 1], sum = ds.reduce((a, b) => a + b, 0), ok = N % d === 0;
+  let why;
+  switch (d){
+    case 2: why = `The last digit is ${last}, and ${last} is ${last % 2 ? "odd" : "even"}.`; break;
+    case 5: why = `The last digit is ${last}. For 5 it has to be 0 or 5.`; break;
+    case 10: why = `The last digit is ${last}. For 10 it has to be 0.`; break;
+    case 3: case 9: why = ds.length > 1 ? `${ds.join(" + ")} = ${sum}. ${near(sum, d)}.` : near(N, d) + "."; break;
+    case 4: why = N < 100 ? near(N, 4) + "." : `The last two digits make ${N % 100}. ${near(N % 100, 4)}.`; break;
+    case 8: why = N < 1000 ? near(N, 8) + "." : `The last three digits make ${N % 1000}. ${near(N % 1000, 8)}.`; break;
+    case 6: why = `It is ${N % 2 ? "odd" : "even"}, and the digits add to ${sum}, which is ${sum % 3 ? "not " : ""}in the 3s. For 6 it needs both.`; break;
+    default: { const q = Math.floor(N / d), r = N % d; why = r ? `${fmt(N)} ÷ ${d} = ${q} with ${r} left over.` : `${fmt(N)} ÷ ${d} = ${q} exactly.`; }
+  }
+  return { ok, why };
+}
+function showNum(el, N, look){
+  const s = String(N); el.innerHTML = "";
+  s.split("").forEach((ch, i) => {
+    if (s.length > 3 && i === s.length - 3) el.appendChild(document.createTextNode(","));
+    const sp = document.createElement("span"); sp.textContent = ch;
+    if (look != null){ if (look === 0 || i >= s.length - look) sp.className = "hi"; else sp.className = "dim"; }
+    el.appendChild(sp);
+  });
+}
+RD.forEach(d => {
+  const b = document.createElement("button"); b.className = "rule";
+  b.innerHTML = `<b>÷ ${d}</b><small>${RULE[d].t}</small>`;
+  b.addEventListener("click", () => say("The rule for " + d + ". " + RULE[d].t));
+  $("#ruleCards").appendChild(b);
+});
+
+/* ---------- 1. rules practice ---------- */
+let ru = null;
+function ruNew(){
+  const m = pick([2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 30, 36, 40, 45, 72, 1, 1, 1]);
+  const hi = Math.random() < 0.6 ? 999 : 9999;
+  let n; do { n = m * rnd(1, Math.floor(hi / m)); } while (n < 100);
+  ru = { N: n, ans: {}, focus: 2, checked: false, tries: 0 };
+  $("#ruFb").innerHTML = ""; $("#ruNext").hidden = true; $("#ruCheck").hidden = false; $("#ruYN").hidden = false;
+  ruDraw();
+}
+function ruDraw(){
+  const el = $("#ruTicks"); el.innerHTML = "";
+  RD.forEach(d => {
+    const b = document.createElement("button"), a = ru.ans[d];
+    b.className = "tick" + (a === true ? " y" : a === false ? " n" : "") + (ru.focus === d && !ru.checked ? " focus" : "");
+    if (ru.checked) b.className += (a === (ru.N % d === 0)) ? " right" : " wrong";
+    b.innerHTML = `<b>${d}</b><i>${a === true ? "✓" : a === false ? "✗" : "?"}</i>`;
+    b.setAttribute("aria-label", "Divisible by " + d);
+    b.addEventListener("click", () => { if (ru.checked) return; ru.focus = d; ruDraw(); say(RULE[d].t); });
+    el.appendChild(b);
+  });
+  showNum($("#ruNum"), ru.N, ru.checked ? null : RULE[ru.focus].look);
+  $("#ruLens").hidden = ru.checked;
+  $("#ruLens").textContent = "Is it divisible by " + ru.focus + "? " + RULE[ru.focus].t;
+  $("#ruCheck").disabled = RD.some(d => ru.ans[d] == null);
+}
+function ruSet(v){
+  if (ru.checked) return;
+  ru.ans[ru.focus] = v;
+  const nxt = RD.find(d => ru.ans[d] == null);
+  if (nxt) ru.focus = nxt;
+  ruDraw();
+  if (!nxt) $("#ruCheck").focus();
+}
+$("#ruYes").onclick = () => ruSet(true);
+$("#ruNo").onclick = () => ruSet(false);
+$("#ruCheck").onclick = () => {
+  ru.tries++;
+  const wrong = RD.filter(d => ru.ans[d] !== (ru.N % d === 0));
+  ru.checked = true; ruDraw();
+  const box = $("#ruFb"); box.innerHTML = "";
+  if (!wrong.length){
+    fb(box, "good", ru.tries === 1 ? "All eight right. A star for you!" : "All eight right now. Nice fixing!");
+    if (ru.tries === 1) star();
+    $("#ruCheck").hidden = true; $("#ruYN").hidden = true; $("#ruNext").hidden = false; $("#ruNext").focus();
+    return;
+  }
+  const lines = wrong.map(d => `${d}: ${explain(ru.N, d).why} So ${ru.N % d === 0 ? "yes" : "no"}.`);
+  lines.forEach(t => { const dv = document.createElement("div"); dv.className = "fb bad"; dv.textContent = t; box.appendChild(dv); });
+  beep([220]);
+  say((RD.length - wrong.length) + " out of 8 right. Let's look at " + (wrong.length === 1 ? "the one" : "the ones") + " in red. " + lines.join(" "));
+  $("#ruCheck").hidden = true; $("#ruYN").hidden = true; $("#ruNext").hidden = false;
+};
+$("#ruNext").onclick = () => { hush(); ruNew(); };
+
+/* ---------- keypad ---------- */
+let activePad = null;
+function Pad(el, out, max, onOK){
+  const self = this; this.el = el; this.out = out; this.v = ""; this.max = max; this.onOK = onOK;
+  ["1","2","3","4","5","6","7","8","9","⌫","0","OK"].forEach(d => {
+    const b = document.createElement("button"); b.textContent = d; if (d === "OK") b.className = "ok";
+    b.addEventListener("click", () => self.press(d)); el.appendChild(b);
+  });
+}
+Pad.prototype.press = function(d){
+  if (d === "OK"){ if (this.v) this.onOK(+this.v); return; }
+  if (d === "⌫") this.v = this.v.slice(0, -1); else if (this.v.length < this.max) this.v += d;
+  this.show();
+};
+Pad.prototype.show = function(){ const o = this.out(); if (o) o.textContent = this.v || " "; };
+Pad.prototype.open = function(){ this.v = ""; this.el.hidden = false; activePad = this; this.show(); };
+Pad.prototype.close = function(){ this.el.hidden = true; if (activePad === this) activePad = null; };
+Pad.prototype.miss = function(){ const o = this.out(); this.v = ""; if (o){ o.classList.remove("shake"); void o.offsetWidth; o.classList.add("shake"); setTimeout(() => this.show(), 350); } };
+document.addEventListener("keydown", e => {
+  if (!activePad || activePad.el.hidden || !$("#chart").hidden) return;
+  if (/^[0-9]$/.test(e.key)){ activePad.press(e.key); e.preventDefault(); }
+  else if (e.key === "Backspace"){ activePad.press("⌫"); e.preventDefault(); }
+  else if (e.key === "Enter"){ activePad.press("OK"); e.preventDefault(); }
+});
+
+/* ---------- 2. divisors ---------- */
+const DV_SET = [18, 36, 48, 72, 90, 96, 108, 126, 144, 180, 225, 360, 420];
+let dv = null;
+const dvPad = new Pad($("#dvPad"), () => $("#dvAns"), 4, dvPartner);
+function dvPickDraw(){
+  const el = $("#dvPick"); el.innerHTML = "";
+  DV_SET.forEach(n => {
+    const b = document.createElement("button"); b.className = "chip" + (S.dv.indexOf(n) >= 0 ? " done" : ""); b.textContent = n;
+    b.setAttribute("aria-pressed", dv && dv.N === n ? "true" : "false");
+    b.addEventListener("click", () => dvStart(n)); el.appendChild(b);
+  });
+  const s = document.createElement("button"); s.className = "chip"; s.textContent = "🎲 Surprise";
+  s.addEventListener("click", () => { let n; do { n = rnd(20, 200); } while (divisors(n).length < 6 || DV_SET.indexOf(n) >= 0); dvStart(n); });
+  el.appendChild(s);
+}
+function dvStart(N){
+  hush();
+  dv = { N, k: 2, pairs: [[1, N]], phase: "test", slips: 0 };
+  $("#dvFb").innerHTML = ""; $("#dvNext").hidden = true; $("#dvAsk").hidden = false;
+  dvPickDraw(); dvDraw();
+  say("Find all the divisors of " + N + ". 1 times " + N + " is the first pair. Does 2 go into " + N + "?");
+}
+function dvOnList(k){ return dv.pairs.some(p => p[1] === k || p[0] === k); }
+function dvDraw(){
+  showNum($("#dvNum"), dv.N, null);
+  const el = $("#dvPairs"); el.innerHTML = "";
+  dv.pairs.forEach(p => {
+    if (p[0] === p[1]) el.insertAdjacentHTML("beforeend", `<span class="a">${p[0]}</span><span class="x">×</span><span class="b">${p[1]}</span><span class="self">${p[0]} pairs with itself. Count it once.</span>`);
+    else el.insertAdjacentHTML("beforeend", `<span class="a">${p[0]}</span><span class="x">×</span><span class="b">${p[1]}</span>`);
+  });
+  if (dv.phase === "test"){
+    $("#dvPrompt").textContent = `Does ${dv.k} go into ${dv.N}?`;
+    $("#dvBtns").hidden = false; $("#dvHint").hidden = false; dvPad.close();
+  } else if (dv.phase === "partner"){
+    $("#dvPrompt").innerHTML = `${dv.k} × <span class="ans" id="dvAns">&nbsp;</span> = ${dv.N}`;
+    $("#dvBtns").hidden = true; $("#dvHint").hidden = false; dvPad.open();
+  }
+}
+function dvAdvance(msg, kind){
+  dv.k++; dv.phase = "test"; dvDraw();
+  fb($("#dvFb"), kind || "good", msg + ` Next: does ${dv.k} go into ${dv.N}?`);
+}
+function dvFinish(msg){
+  dv.phase = "done"; dvPad.close(); $("#dvAsk").hidden = true;
+  const all = divisors(dv.N), sq = Math.sqrt(dv.N) % 1 === 0;
+  const text = `${msg} ${dv.N} has ${all.length} divisors: ${all.join(", ")}.` + (sq ? ` An odd count, because ${dv.N} is a square number.` : "");
+  const first = S.dv.indexOf(dv.N) < 0;
+  if (first){ S.dv.push(dv.N); save(); }
+  fb($("#dvFb"), "good", text);
+  if (dv.slips <= 1) star();
+  dvPickDraw(); $("#dvNext").hidden = false;
+}
+$("#dvYes").onclick = () => {
+  if (dv.phase !== "test") return;
+  const k = dv.k, N = dv.N;
+  if (dvOnList(k)) return dvFinish(`Yes, and ${k} is already on your list. That's the stop sign!`);
+  if (N % k === 0){ dv.phase = "partner"; dvDraw(); fb($("#dvFb"), "good", `Yes! ${k} fits. What is its partner? ${k} times what makes ${N}?`); return; }
+  dv.slips++;
+  if (k * k > N) return dvFinish(`Not this one. ${explain(N, k).why} And ${k} × ${k} = ${k * k} is already bigger than ${N}, so you're done.`);
+  dvAdvance(`Not this one. ${explain(N, k).why}`, "bad");
+};
+$("#dvNo").onclick = () => {
+  if (dv.phase !== "test") return;
+  const k = dv.k, N = dv.N;
+  if (N % k === 0){
+    dv.slips++;
+    if (dvOnList(k)) return dvFinish(`It does fit: look, ${k} is already on your list as a partner. That's the stop sign!`);
+    fb($("#dvFb"), "bad", `Look again. ${explain(N, k).why} So ${k} does fit.`); return;
+  }
+  if (k * k > N) return dvFinish(`Right, ${k} doesn't fit. And ${k} × ${k} = ${k * k} is bigger than ${N}, so every partner is already found.`);
+  dvAdvance(`Right, ${k} doesn't fit.`);
+};
+$("#dvStop").onclick = () => {
+  if (dv.phase !== "test") return;
+  const k = dv.k, N = dv.N;
+  if (dvOnList(k)) return dvFinish(`Yes! ${k} is already on your list, so you've found them all.`);
+  if (k * k > N) return dvFinish(`Good stop. ${k} × ${k} = ${k * k} is bigger than ${N}, so there are no new pairs.`);
+  dv.slips++;
+  fb($("#dvFb"), "tip", `Not yet. ${k} is not on your list, and ${k} × ${k} is only ${k * k}. There could still be pairs. Does ${k} go into ${N}?`);
+};
+$("#dvHint").onclick = () => {
+  const k = dv.k, N = dv.N;
+  if (dv.phase === "partner"){ fb($("#dvFb"), "tip", `Divide ${N} by ${k}. You can use paper, or the times table button at the top.`); return; }
+  if (dvOnList(k)){ fb($("#dvFb"), "tip", `Look at your list of pairs. Is ${k} already there?`); return; }
+  if (RULE[k]){ showNum($("#dvNum"), N, RULE[k].look); fb($("#dvFb"), "tip", `The rule for ${k}: ${RULE[k].t}`); return; }
+  const skip = [2, 3, 4, 5, 6].find(d => k % d === 0 && k !== d && N % d !== 0);
+  if (skip){ fb($("#dvFb"), "tip", `Shortcut: ${k} is in the ${skip}s, and ${skip} did not fit. So ${k} can't fit either.`); return; }
+  fb($("#dvFb"), "tip", `There is no quick rule for ${k}. Try dividing ${N} by ${k}, or count by ${k}s.`);
+};
+function dvPartner(v){
+  if (v === dv.N / dv.k){
+    const k = dv.k; dv.pairs.push([k, v]);
+    if (k === v) return dvFinish(`${k} × ${k} = ${dv.N}. It pairs with itself, so that's the middle.`);
+    dvAdvance(`${k} × ${v} = ${dv.N}. A new pair!`);
+  } else { dv.slips++; dvPad.miss(); fb($("#dvFb"), "bad", `Not quite. ${dv.k} × ${v} = ${dv.k * v}. Try again.`); }
+}
+$("#dvNext").onclick = () => { const left = DV_SET.filter(n => S.dv.indexOf(n) < 0); dvStart(left.length ? left[0] : pick(DV_SET)); };
+
+/* ---------- 3. primes ---------- */
+let pr = null;
+const PR_TRICKY = [21, 27, 33, 39, 49, 51, 57, 63, 69, 77, 81, 87, 91, 93, 99];
+function prNew(){
+  const r = Math.random(); let n;
+  if (r < 0.45){ do { n = rnd(2, 100); } while (!isPrime(n)); }
+  else if (r < 0.8) n = pick(PR_TRICKY);
+  else { do { n = rnd(4, 100); } while (isPrime(n)); }
+  if (pr && pr.N === n) return prNew();
+  pr = { N: n, done: false };
+  showNum($("#prNum"), n, null); $("#prFb").innerHTML = ""; $("#prNext").hidden = true;
+  $("#prP").disabled = $("#prC").disabled = false;
+}
+function prWhy(n){
+  if (isPrime(n)){
+    let lim = 2; while ((lim + 1) * (lim + 1) <= n) lim++;
+    return n < 4 ? `${n} is prime. Only 1 and ${n} go into it.` : `${n} is prime. Nothing from 2 up to ${lim} goes into it, and ${lim + 1} × ${lim + 1} = ${(lim + 1) * (lim + 1)} is already bigger.`;
+  }
+  const f = factorize(n)[0];
+  return `${n} is composite: ${f} × ${n / f} = ${n}.`;
+}
+function prAns(saysPrime){
+  if (pr.done) return;
+  pr.done = true; $("#prP").disabled = $("#prC").disabled = true;
+  const right = saysPrime === isPrime(pr.N);
+  fb($("#prFb"), right ? "good" : "bad", (right ? "Yes! " : "Not this time. ") + prWhy(pr.N));
+  if (right){ S.prRun = (S.prRun || 0) + 1; if (S.prRun % 5 === 0){ star(); toast("5 in a row: a star!"); } save(); }
+  else { S.prRun = 0; save(); }
+  $("#prNext").hidden = false;
+}
+$("#prP").onclick = () => prAns(true);
+$("#prC").onclick = () => prAns(false);
+$("#prNext").onclick = () => { hush(); prNew(); };
+$("#prHint").onclick = () => {
+  const n = pr.N; let lim = 1; while ((lim + 1) * (lim + 1) <= n) lim++;
+  const ps = [2, 3, 5, 7].filter(p => p <= lim);
+  fb($("#prFb"), "tip", ps.length ? `Test the small primes: ${ps.join(", ")}. Use the rules for 2, 3 and 5.${ps.indexOf(7) >= 0 ? " For 7, count by 7s." : ""} If none of them fit, it is prime.` : `${n} is so small that nothing but 1 and itself can fit.`);
+};
+/* sieve */
+let sv = null;
+function svNew(){
+  sv = { x: {}, p: {}, done: false };
+  svDraw(); svPrompt(true);
+}
+function svNext(){ for (let n = 2; n <= 100; n++) if (!sv.x[n] && !sv.p[n]) return n; return 0; }
+function svDraw(){
+  const el = $("#sieve"); el.innerHTML = "";
+  for (let n = 1; n <= 100; n++){
+    const b = document.createElement("button"); b.textContent = n;
+    b.className = n === 1 ? "one" : sv.p[n] ? "p" : sv.x[n] ? "x x" + sv.x[n] : "";
+    b.addEventListener("click", () => svTap(n)); el.appendChild(b);
+  }
+}
+function svPrompt(quiet){
+  const t = sv.done ? "All the green numbers are the primes up to 100. There are 25 of them." : "Tap the smallest number that is not crossed out and not green.";
+  $("#svPrompt").textContent = t; if (!quiet) say(t);
+}
+function svTap(n){
+  if (sv.done) return;
+  if (n === 1){ toast("1 is special: not prime, not composite."); say("1 is special. It is not prime and not composite."); return; }
+  if (sv.x[n]){ const t = `${n} is crossed out. It is in the ${sv.x[n]}s, so it is composite.`; toast(t); say(t); return; }
+  if (sv.p[n]){ const t = `${n} is already caught. It is prime.`; toast(t); say(t); return; }
+  const want = svNext();
+  if (n !== want){ const t = "Find a smaller one first."; toast(t); say(t); beep([220]); return; }
+  sv.p[n] = true; beep([660, 990]);
+  if (n * n > 100){
+    for (let m = n; m <= 100; m++) if (!sv.x[m]) sv.p[m] = true;
+    sv.done = true; svDraw(); star();
+    const t = `${n} is prime. And ${n} × ${n} = ${n * n} is past 100, so there is nothing new to cross out. Everything left is prime!`;
+    $("#svPrompt").textContent = t; say(t); return;
+  }
+  let c = 0; for (let m = n * 2; m <= 100; m += n) if (!sv.x[m]){ sv.x[m] = n; c++; }
+  svDraw();
+  const t = `${n} is prime. Now every other number in the ${n}s is crossed out: ${c} of them. Tap the next smallest number.`;
+  $("#svPrompt").textContent = t; say(t);
+}
+$("#svSay").onclick = () => say($("#svPrompt").textContent);
+$("#svReset").onclick = svNew;
+
+/* ---------- 4. prime factors ---------- */
+const PF_SET = [18, 36, 45, 60, 84, 90, 120, 252, 360, 504, 1008, 2016, 2475, 4320, 5040];
+const PF_PR = [2, 3, 5, 7, 11, 13];
+let pf = null;
+const pfPad = new Pad($("#pfPad"), () => $("#pfAns"), 4, pfQuot);
+function pfPickDraw(){
+  const el = $("#pfPick"); el.innerHTML = "";
+  PF_SET.forEach(n => {
+    const b = document.createElement("button"); b.className = "chip" + (S.pf.indexOf(n) >= 0 ? " done" : ""); b.textContent = fmt(n);
+    b.setAttribute("aria-pressed", pf && pf.N === n ? "true" : "false");
+    b.addEventListener("click", () => pfStart(n)); el.appendChild(b);
+  });
+  const s = document.createElement("button"); s.className = "chip"; s.textContent = "🎲 Surprise";
+  s.addEventListener("click", () => {
+    let n; do { n = 1; const k = rnd(3, 5); for (let i = 0; i < k; i++) n *= pick([2, 2, 2, 3, 3, 5, 7]); } while (n < 24 || n > 900 || PF_SET.indexOf(n) >= 0);
+    pfStart(n);
+  });
+  el.appendChild(s);
+}
+PF_PR.forEach(p => { const b = document.createElement("button"); b.textContent = p; b.addEventListener("click", () => pfPrime(p)); $("#pfPrimes").appendChild(b); });
+function pfStart(N){
+  hush();
+  pf = { N, cur: N, steps: [], phase: "pick", slips: 0, miss: 0, p: 0, exps: {} };
+  $("#pfFb").innerHTML = ""; $("#pfNext").hidden = true; $("#pfAsk").hidden = false;
+  pfPickDraw(); pfDraw();
+  say("Break down " + N + ". What is the smallest prime that goes into " + N + "?");
+}
+function pfChainLine(steps, rest){
+  const ps = steps.map(s => s.p);
+  return powString(ps) + (rest > 1 ? " × " + fmt(rest) : "");
+}
+function pfDraw(){
+  const L = $("#pfLadder"); L.innerHTML = "";
+  let n = pf.N;
+  pf.steps.forEach(s => { L.insertAdjacentHTML("beforeend", `<div class="l">${fmt(n)}</div><div class="r">${s.p}</div>`); n = s.q; });
+  L.insertAdjacentHTML("beforeend", `<div class="l ${pf.phase === "pick" || pf.phase === "div" ? "cur" : ""}">${fmt(n)}</div><div class="r">${pf.phase === "div" ? pf.p : ""}</div>`);
+  const C = $("#pfChain"); C.innerHTML = "";
+  pf.steps.forEach((s, i) => {
+    if (s.q === 1 && i > 0) return;   // same line as the one before
+    const d = document.createElement("div");
+    d.textContent = (i === 0 ? fmt(pf.N) + " " : "") + "= " + pfChainLine(pf.steps.slice(0, i + 1), s.q);
+    if (i < pf.steps.length - 1 && !(i === pf.steps.length - 2 && pf.cur === 1)) d.className = "muted";
+    C.appendChild(d);
+  });
+  $("#pfPrimes").hidden = pf.phase !== "pick"; $("#pfPow").hidden = pf.phase !== "pow"; $("#pfHint").hidden = pf.phase === "pow";
+  if (pf.phase === "pick"){ $("#pfPrompt").textContent = `What is the smallest prime that goes into ${fmt(pf.cur)}?`; pfPad.close(); }
+  else if (pf.phase === "div"){ $("#pfPrompt").innerHTML = `${fmt(pf.cur)} ÷ ${pf.p} = <span class="ans" id="pfAns">&nbsp;</span>`; pfPad.open(); }
+  else if (pf.phase === "pow"){
+    pfPad.close();
+    $("#pfPrompt").textContent = "You reached 1. Now write it with powers. How many of each prime?";
+    const W = $("#pfPows"); W.innerHTML = `<span>${fmt(pf.N)} =</span>`;
+    const uniq = [...new Set(pf.steps.map(s => s.p))];
+    uniq.forEach((p, i) => {
+      if (i) W.insertAdjacentHTML("beforeend", "<span>×</span>");
+      const box = document.createElement("div"); box.className = "pow";
+      box.innerHTML = `<span>${p}</span><div class="e"><button aria-label="More">+</button><output>${pf.exps[p]}</output><button aria-label="Fewer">−</button></div>`;
+      const bs = box.querySelectorAll("button"), out = box.querySelector("output");
+      bs[0].onclick = () => { pf.exps[p] = Math.min(9, pf.exps[p] + 1); out.textContent = pf.exps[p]; };
+      bs[1].onclick = () => { pf.exps[p] = Math.max(1, pf.exps[p] - 1); out.textContent = pf.exps[p]; };
+      W.appendChild(box);
+    });
+  }
+}
+function pfPrime(p){
+  if (pf.phase !== "pick") return;
+  const cur = pf.cur, small = factorize(cur)[0];
+  if (p === small){ pf.p = p; pf.phase = "div"; pf.miss = 0; pfDraw(); fb($("#pfFb"), "good", `Yes, ${p} fits. What is ${fmt(cur)} ÷ ${p}?`); return; }
+  pf.slips++;
+  if (cur % p === 0) fb($("#pfFb"), "tip", `${p} does fit, but a smaller prime fits too. Start with the smallest one.`);
+  else fb($("#pfFb"), "bad", `${p} doesn't fit. ${explain(cur, p).why}`);
+}
+function pfQuot(v){
+  const q = pf.cur / pf.p;
+  if (v !== q){
+    pf.slips++; pf.miss++; pfPad.miss();
+    fb($("#pfFb"), "bad", pf.miss >= 2 ? `Not quite. ${fmt(pf.cur)} ÷ ${pf.p} = ${fmt(q)}. Type it in to go on.` : `Not quite. ${pf.p} × ${fmt(v)} = ${fmt(pf.p * v)}. Try again.`);
+    return;
+  }
+  pf.steps.push({ p: pf.p, q }); pf.cur = q;
+  if (q === 1){
+    pf.phase = "pow"; [...new Set(pf.steps.map(s => s.p))].forEach(p => pf.exps[p] = 1);
+    pfDraw();
+    const flat = pf.steps.map(s => s.p).join(" × ");
+    if (new Set(pf.steps.map(s => s.p)).size === pf.steps.length) return pfDone();
+    fb($("#pfFb"), "good", `You reached 1! ${fmt(pf.N)} = ${flat}. Now write it with powers. Use plus and minus to set the small numbers.`);
+    return;
+  }
+  pf.phase = "pick"; pfDraw();
+  fb($("#pfFb"), "good", `${fmt(pf.N)} = ${pfChainLine(pf.steps, q)}. ` + (isPrime(q) ? `Now look at ${fmt(q)}. What is the smallest prime that goes into it?` : `Keep going with ${fmt(q)}. Smallest prime?`));
+}
+function pfDone(){
+  pf.phase = "done"; pfDraw(); $("#pfAsk").hidden = true;
+  if (S.pf.indexOf(pf.N) < 0){ S.pf.push(pf.N); save(); }
+  fb($("#pfFb"), "good", `Done! ${fmt(pf.N)} = ${powString(pf.steps.map(s => s.p))}.`);
+  if (pf.slips <= 2) star();
+  pfPickDraw(); $("#pfNext").hidden = false;
+}
+$("#pfPowOK").onclick = () => {
+  const cnt = {}; pf.steps.forEach(s => cnt[s.p] = (cnt[s.p] || 0) + 1);
+  const bad = Object.keys(cnt).filter(p => cnt[p] !== pf.exps[p]);
+  if (!bad.length) return pfDone();
+  pf.slips++;
+  fb($("#pfFb"), "bad", `Check the ${bad[0]}s. Count how many times ${bad[0]} shows up on the right side of your ladder.`);
+};
+$("#pfHint").onclick = () => {
+  if (pf.phase === "pick"){
+    const c = pf.cur;
+    if (isPrime(c)){ fb($("#pfFb"), "tip", `${c} is prime, so the only prime that goes into it is ${c} itself.`); return; }
+    fb($("#pfFb"), "tip", `Try them in order. Is ${fmt(c)} even? If not, add the digits for the 3 test. Then check the last digit for 5. Then try 7.`);
+  } else if (pf.phase === "div"){
+    const c = pf.cur, p = pf.p;
+    if (p === 2 && c >= 100){
+      const parts = String(c).split("").map((d, i, a) => +d * Math.pow(10, a.length - 1 - i)).filter(x => x);
+      fb($("#pfFb"), "tip", `Halve it in pieces: ${parts.map(x => `half of ${fmt(x)} is ${fmt(x / 2)}`).join(", ")}. Then add the pieces.`);
+    } else fb($("#pfFb"), "tip", `Work out ${fmt(c)} ÷ ${p} on paper, or use the times table button at the top.`);
+  }
+};
+$("#pfNext").onclick = () => { const left = PF_SET.filter(n => S.pf.indexOf(n) < 0); pfStart(left.length ? left[0] : pick(PF_SET)); };
+
+/* ---------- 5. guess the digit ---------- */
+let gs = null;
+function gsNew(){
+  const d = rnd(12, 98), q = Math.random() < 0.08 ? 0 : rnd(1, 9), r = rnd(0, d - 1);
+  let c = d * q + r; if (c < 10) return gsNew();
+  gs = { d, c, q, tries: [], done: false };
+  $("#gsFb").innerHTML = ""; $("#gsNext").hidden = true;
+  $("#gsPrompt").textContent = `How many ${d}s fit in ${c}?`;
+  gsDraw(null);
+  document.querySelectorAll("#gsDigits button").forEach(b => { b.className = ""; b.disabled = false; });
+}
+function gsDraw(g){
+  const el = $("#gsBar"), d = gs.d, c = gs.c, P = g == null ? 0 : d * g, total = Math.max(c, P) * 1.04;
+  el.className = "bar" + (P > c ? " over" : ""); el.innerHTML = "";
+  for (let i = 0; i < (g || 0); i++){ const b = document.createElement("div"); b.className = "blk"; b.style.width = (d / total * 100) + "%"; b.textContent = d; el.appendChild(b); }
+  const m = document.createElement("div"); m.className = "mark" + (c / total > 0.75 ? " flip" : ""); m.style.left = (c / total * 100) + "%"; m.innerHTML = `<span>${c}</span>`;
+  el.appendChild(m);
+}
+for (let i = 0; i <= 9; i++){ const b = document.createElement("button"); b.textContent = i; b.addEventListener("click", () => gsTry(i, b)); $("#gsDigits").appendChild(b); }
+function gsTry(g, b){
+  if (gs.done) return;
+  const d = gs.d, c = gs.c, P = d * g, left = c - P;
+  gs.tries.push(g); gsDraw(g);
+  if (P > c){ b.className = "tried"; fb($("#gsFb"), "bad", `Too big. ${d} × ${g} = ${P}, and that's more than ${c}. Go down.`); return; }
+  if (left >= d){ b.className = "tried"; fb($("#gsFb"), "tip", `${d} × ${g} = ${P}. That leaves ${left}, and ${left} is as big as ${d} or bigger. So one more ${d} still fits. Go up.`); return; }
+  gs.done = true;
+  document.querySelectorAll("#gsDigits button").forEach(x => x.disabled = true);
+  const n = gs.tries.length;
+  fb($("#gsFb"), "good", `${g} it is! ${d} × ${g} = ${P}, and ${left} is left over. ${left} is smaller than ${d}, so the guess is right.` + (g === 0 ? ` When it doesn't fit at all, the digit is 0. Don't skip it!` : "") + (n === 1 ? " First try. A star!" : ""));
+  if (n === 1) star();
+  $("#gsNext").hidden = false;
+}
+$("#gsHint").onclick = () => {
+  const dr = Math.round(gs.d / 10), cr = Math.round(gs.c / 10);
+  fb($("#gsFb"), "tip", gs.c < gs.d ? `Look: ${gs.c} is smaller than ${gs.d}. Does ${gs.d} fit at all?` : `Cover the last digit of each number. ${gs.d} is about ${dr} tens, and ${gs.c} is about ${cr} tens. How many ${dr}s fit in ${cr}? That's your first guess. Then check it.`);
+};
+$("#gsNext").onclick = () => { hush(); gsNew(); say($("#gsPrompt").textContent); };
+
+/* ---------- times table chart ---------- */
+(function(){
+  const el = $("#tt");
+  el.insertAdjacentHTML("beforeend", "<div>×</div>");
+  for (let c = 1; c <= 10; c++) el.insertAdjacentHTML("beforeend", `<div>${c}</div>`);
+  for (let r = 1; r <= 10; r++){
+    el.insertAdjacentHTML("beforeend", `<div>${r}</div>`);
+    for (let c = 1; c <= 10; c++){
+      const b = document.createElement("button"); b.textContent = r * c; b.dataset.r = r; b.dataset.c = c; if (r === c) b.className = "sq";
+      b.addEventListener("click", () => {
+        el.querySelectorAll("button").forEach(x => { x.classList.remove("band", "hit"); if (+x.dataset.r === r && +x.dataset.c <= c || +x.dataset.c === c && +x.dataset.r <= r) x.classList.add("band"); });
+        b.classList.add("hit");
+        const t = `${r} × ${c} = ${r * c}`; $("#chartTxt").textContent = t; say(t);
+      });
+      el.appendChild(b);
+    }
+  }
+})();
+$("#chartBtn").onclick = () => { $("#chart").hidden = false; };
+$("#chartClose").onclick = () => { $("#chart").hidden = true; };
+$("#chart").addEventListener("click", e => { if (e.target === $("#chart")) $("#chart").hidden = true; });
+
+/* ---------- tabs + boot ---------- */
+const TABS = ["rules", "div", "prime", "fact", "guess"];
+function showTab(name){
+  hush();
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name ? "true" : "false"));
+  TABS.forEach(n => { $("#tab-" + n).hidden = n !== name; });
+  activePad = name === "div" && !dvPad.el.hidden ? dvPad : name === "fact" && !pfPad.el.hidden ? pfPad : null;
+  try { localStorage.setItem(LS + "-tab", name); } catch(e){}
+}
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+function renderSound(){ $("#soundBtn").textContent = S.sound ? "🔊 Voice on" : "🔇 Voice off"; }
+$("#soundBtn").onclick = () => { S.sound = !S.sound; if (!S.sound) hush(); save(); renderSound(); };
+$("#ruleBox").open = window.innerWidth >= 700;
+renderSound(); $("#starNum").textContent = S.stars;
+
+ruNew(); prNew(); svNew(); gsNew();
+(function(){
+  const s = S.sound; S.sound = false;   // set up the boards quietly
+  const dLeft = DV_SET.filter(n => S.dv.indexOf(n) < 0), pLeft = PF_SET.filter(n => S.pf.indexOf(n) < 0);
+  dvStart(dLeft.length ? dLeft[0] : DV_SET[0]); pfStart(pLeft.length ? pLeft[0] : PF_SET[0]);
+  S.sound = s;
+})();
+let start = "rules"; try { const t = localStorage.getItem(LS + "-tab"); if (TABS.indexOf(t) >= 0) start = t; } catch(e){}
+showTab(start);
+window.__nd = { explain, factorize, divisors, isPrime, powString, spoken, state: () => ({ ru, dv, pf, pr, gs, sv, S }) };
+})();
+</script>
+</body>
+</html>

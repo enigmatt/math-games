@@ -1,0 +1,329 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Reznor's Rounding Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one teaching "stage" (place-value tiles on graph paper) with a read-aloud script beneath; controls above, rules card beside on wide screens */
+:root{
+  --paper:#F2F5FA; --grid:#DCE4F0; --card:#FFFFFF; --ink:#1D3461; --ink-soft:#5A6B8C;
+  --line:#C9D4E5; --target:#FFD43B; --target-ink:#5C4500; --decider:#2FA36B; --decider-ink:#FFFFFF;
+  --zeroed:#E6EBF3; --accent:#2F5BD3; --accent-ink:#FFFFFF; --up:#D9480F; --stay:#2F5BD3;
+  --good:#1F8A52; --bad:#C2410C;
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#111827; --grid:#1B2536; --card:#18233A; --ink:#E6ECF7; --ink-soft:#9AA8C2;
+  --line:#2C3A55; --target:#F5C518; --target-ink:#3A2C00; --decider:#34B677; --decider-ink:#06210F;
+  --zeroed:#22304A; --accent:#7EA2FF; --accent-ink:#0B1530; --up:#FF8A4C; --stay:#7EA2FF;
+  --good:#4ADE80; --bad:#FB923C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#111827; --grid:#1B2536; --card:#18233A; --ink:#E6ECF7; --ink-soft:#9AA8C2;
+  --line:#2C3A55; --target:#F5C518; --target-ink:#3A2C00; --decider:#34B677; --decider-ink:#06210F;
+  --zeroed:#22304A; --accent:#7EA2FF; --accent-ink:#0B1530; --up:#FF8A4C; --stay:#7EA2FF;
+  --good:#4ADE80; --bad:#FB923C; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:16px;padding-block:20px 48px;display:grid;gap:20px}
+header h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,5vw,42px);line-height:1.1;margin:0;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--ink-soft);max-width:62ch}
+.label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.controls{display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.chip{font:inherit;cursor:pointer;border:2px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:10px;padding:6px 12px;font-weight:700;font-variant-numeric:tabular-nums}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chip[aria-pressed="true"],.seg[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip small{font-weight:400;opacity:.8;margin-left:4px}
+input{font:inherit;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;width:9.5em;font-variant-numeric:tabular-nums}
+.main{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.main{grid-template-columns:minmax(0,1fr) 300px}}
+.stage{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:18px;min-width:0}
+.tiles{display:flex;justify-content:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:6px 2px}
+.tile{display:grid;justify-items:center;gap:4px}
+.tile .pv{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--ink-soft);text-transform:uppercase;height:16px;white-space:nowrap}
+.tile .d{font-family:var(--display);font-weight:800;font-size:clamp(40px,8vw,72px);line-height:1;width:1.05em;height:1.3em;display:grid;place-items:center;
+  border-radius:12px;border:2px solid var(--line);background:var(--card);transition:background .25s,color .25s,transform .25s;font-variant-numeric:tabular-nums}
+.tile .tag{font-size:12px;font-weight:700;height:18px;white-space:nowrap}
+.gap{width:clamp(8px,2vw,20px)}
+.tile.target .d{background:var(--target);color:var(--target-ink);border-color:var(--target);transform:translateY(-4px)}
+.tile.target .tag{color:var(--ink)}
+.tile.decider .d{background:var(--decider);color:var(--decider-ink);border-color:var(--decider)}
+.tile.zero .d{background:var(--zeroed);color:var(--ink-soft)}
+.tile.changed .d{animation:pop .5s}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.answer{text-align:center;font-family:var(--display);font-size:clamp(20px,4vw,28px);font-weight:700}
+.answer b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.script{border-top:2px dashed var(--line);padding-top:16px;display:grid;gap:10px}
+.say{font-size:clamp(19px,2.6vw,23px);line-height:1.45;margin:0;max-width:60ch}
+.say mark{background:var(--target);color:var(--target-ink);padding:0 .2em;border-radius:4px}
+.say .dc{background:var(--decider);color:var(--decider-ink);padding:0 .2em;border-radius:4px;font-weight:700}
+.nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.nav .next{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);padding:10px 20px;font-size:18px}
+.nav .count{color:var(--ink-soft);font-size:14px;margin-left:auto}
+.scale{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;max-width:520px;margin:0 auto;width:100%}
+.scale div{text-align:center;border-radius:8px;padding:6px 0;font-family:var(--display);font-weight:700;font-size:20px;border:2px solid transparent}
+.scale .lo{background:color-mix(in srgb,var(--stay) 16%,transparent);color:var(--stay)}
+.scale .hi{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}
+.scale .me{border-color:var(--decider);outline:3px solid var(--decider);outline-offset:1px}
+.scale-cap{display:flex;justify-content:space-between;max-width:520px;margin:4px auto 0;width:100%;font-weight:700;font-size:14px}
+.scale-cap .a{color:var(--stay)} .scale-cap .b{color:var(--up)}
+.nl{width:100%;overflow-x:auto}
+.nl svg{display:block;width:100%;min-width:420px;height:auto}
+.guess{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--paper);border-radius:12px;padding:10px 12px}
+.fb{font-weight:700}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+aside{display:grid;gap:14px;align-content:start;min-width:0}
+.rules{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px}
+.rules h2{font-family:var(--display);font-size:22px;margin:0 0 6px}
+.rules ol{margin:0;padding-left:1.3em;display:grid;gap:8px}
+.key{display:inline-block;padding:0 .35em;border-radius:5px;font-weight:700}
+.key.t{background:var(--target);color:var(--target-ink)} .key.dk{background:var(--decider);color:var(--decider-ink)}
+.tip{font-size:15px;color:var(--ink-soft)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Rounding Coach</h1>
+    <p>Pick a number and a place, then press <b>Next step</b> and read the big text out loud. Let Reznor try his answer in the box before you reveal it.</p>
+  </header>
+
+  <section class="controls">
+    <div>
+      <div class="label">Number</div>
+      <div class="row" id="numRow"></div>
+      <div class="row" style="margin-top:8px">
+        <label for="custom" class="tip">Or type your own:</label>
+        <input id="custom" inputmode="numeric" placeholder="e.g. 467 352">
+        <button id="useCustom">Use it</button>
+      </div>
+    </div>
+    <div>
+      <div class="label">Round to the nearest…</div>
+      <div class="row" id="placeRow"></div>
+    </div>
+  </section>
+
+  <div class="main">
+    <section class="stage" aria-live="polite">
+      <div class="tiles" id="tiles"></div>
+      <div id="scaleBox" hidden>
+        <div class="scale" id="scale"></div>
+        <div class="scale-cap"><span class="a">0–4: stays the same</span><span class="b">5–9: goes up 1</span></div>
+      </div>
+      <div class="answer" id="answer" hidden></div>
+      <div class="nl" id="nl" hidden></div>
+      <div class="script">
+        <p class="say" id="say"></p>
+        <div class="guess" id="guessBox">
+          <label for="guess"><b>Reznor's answer:</b></label>
+          <input id="guess" inputmode="numeric" placeholder="write it here">
+          <button id="check">Check</button>
+          <span class="fb" id="fb"></span>
+        </div>
+        <div class="nav">
+          <button id="back">Back</button>
+          <button class="next" id="next">Next step</button>
+          <button id="speak" aria-label="Read this step out loud">🔊 Read aloud</button>
+          <label class="tip" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="auto" style="width:auto"> Read each step automatically</label>
+          <span class="count" id="count"></span>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="rules">
+        <h2>The 4 steps</h2>
+        <ol>
+          <li>Find the <span class="key t">target digit</span> for the place you're rounding to.</li>
+          <li>Look one step to the right. That's the <span class="key dk">decider</span>.</li>
+          <li>Decider 5 or more: target goes <b>up 1</b>. Decider 4 or less: target <b>stays</b>.</li>
+          <li>Everything right of the target becomes 0. Everything left stays the same.</li>
+        </ol>
+      </div>
+      <div class="rules">
+        <h2>Size check</h2>
+        <p class="tip" style="margin:0">The answer is always about as big as the number you started with. Rounding 324 639 can't give 400. It gives something like 324 600.</p>
+      </div>
+      <div class="rules">
+        <h2>Only the decider votes</h2>
+        <p class="tip" style="margin:0">Never round from the right in a chain. 235 949 to the nearest hundred: the decider is 4, so the answer is 235 900. It is 49 away from 235 900 but 51 away from 236 000. The 9 at the end doesn't get to push the 4 up.</p>
+      </div>
+      <div class="rules">
+        <h2>The domino 9</h2>
+        <p class="tip" style="margin:0">If the target is 9 and it has to go up, it becomes 0 and pushes 1 onto the digit to its left. Try 235 897 to the nearest ten.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const NUMS=[
+  {n:418263,note:"example"},
+  {n:324639},{n:546788},{n:221737},{n:235897},{n:542397},{n:235949,note:"trap"}
+];
+const PLACES=[{p:1,name:"ten"},{p:2,name:"hundred"},{p:3,name:"thousand"}];
+const PV=["hundred thousands","ten thousands","thousands","hundreds","tens","ones"];
+const PVshort=["H Th","T Th","Th","H","T","O"];
+const STEPS=6;
+let num=418263, place=1, step=0;
+
+const $=id=>document.getElementById(id);
+const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+const digitWord=["zero","one","two","three","four","five","six","seven","eight","nine"];
+
+function calc(){
+  const pow=10**place, low=Math.floor(num/pow)*pow, rem=num-low;
+  const dec=Math.floor(rem/10**(place-1))%10;
+  const up=dec>=5, result=up?low+pow:low;
+  return {pow,low,high:low+pow,rem,dec,up,result};
+}
+
+function buildChips(){
+  $("numRow").innerHTML="";
+  NUMS.forEach(o=>{
+    const b=document.createElement("button");b.className="chip";
+    b.innerHTML=fmt(o.n)+(o.note?`<small>${o.note}</small>`:"");
+    b.setAttribute("aria-pressed",o.n===num);
+    b.onclick=()=>{num=o.n;reset()};
+    $("numRow").appendChild(b);
+  });
+  $("placeRow").innerHTML="";
+  PLACES.forEach(o=>{
+    const b=document.createElement("button");b.className="seg";b.textContent=o.name;
+    b.setAttribute("aria-pressed",o.p===place);
+    b.onclick=()=>{place=o.p;reset()};
+    $("placeRow").appendChild(b);
+  });
+}
+
+function renderTiles(c){
+  const showResult=step>=4;
+  const len=Math.max(6,String(showResult?c.result:num).length);
+  const orig=String(num).padStart(len,"0"), res=String(c.result).padStart(len,"0");
+  const ti=len-1-place, di=ti+1;
+  const firstNonZero=Math.min(orig.search(/[1-9]/),res.search(/[1-9]/));
+  let html="";
+  for(let i=0;i<len;i++){
+    if(i>0&&(len-i)%3===0)html+='<div class="gap"></div>';
+    if(i<firstNonZero)continue;
+    const pvIdx=6-(len-i); const pv=pvIdx>=0?PVshort[pvIdx]:"M";
+    let cls="tile",tag="";
+    const digit=showResult?res[i]:orig[i];
+    if(step>=1&&i===ti){cls+=" target";tag=step<4?"target":""}
+    if(step>=2&&step<4&&i===di){cls+=" decider";tag="decider"}
+    if(showResult&&i>ti)cls+=" zero";
+    if(step===4&&res[i]!==orig[i])cls+=" changed";
+    html+=`<div class="${cls}"><span class="pv">${step>=1&&i===ti?PVshort[pvIdx]:pv}</span><span class="d">${digit}</span><span class="tag">${tag}</span></div>`;
+  }
+  $("tiles").innerHTML=html;
+}
+
+function renderScale(c){
+  $("scaleBox").hidden=step!==3;
+  $("scale").innerHTML=[...Array(10)].map((_,i)=>`<div class="${i<5?"lo":"hi"}${i===c.dec?" me":""}">${i}</div>`).join("");
+}
+
+function renderLine(c){
+  $("nl").hidden=step<5;
+  if(step<5)return;
+  const W=640,L=60,R=580,y=60, x=v=>L+(v-c.low)/c.pow*(R-L);
+  const mid=c.low+c.pow/2, ox=x(num), tx=x(c.result);
+  const ticks=[...Array(11)].map((_,i)=>{const xx=L+i*(R-L)/10;return `<line x1="${xx}" y1="${y-(i%5?6:12)}" x2="${xx}" y2="${y+(i%5?6:12)}" stroke="var(--ink-soft)" stroke-width="2"/>`}).join("");
+  $("nl").innerHTML=`<svg viewBox="0 0 ${W} 150" role="img" aria-label="Number line from ${fmt(c.low)} to ${fmt(c.high)}">
+    <line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="var(--ink)" stroke-width="3"/>${ticks}
+    <text x="${L}" y="${y+36}" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="17">${fmt(c.low)}</text>
+    <text x="${R}" y="${y+36}" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="17">${fmt(c.high)}</text>
+    <text x="${x(mid)}" y="${y+36}" text-anchor="middle" fill="var(--ink-soft)" font-size="13">halfway ${fmt(mid)}</text>
+    <circle cx="${tx}" cy="${y}" r="14" fill="none" stroke="var(--decider)" stroke-width="4"/>
+    <path d="M${ox} ${y-14} l-8 -14 h16 z" fill="var(--target)" stroke="var(--target-ink)" stroke-width="1.5"/>
+    <text x="${Math.min(Math.max(ox,L+40),R-40)}" y="${y-34}" text-anchor="middle" fill="var(--ink)" font-weight="700" font-size="17">${fmt(num)}</text>
+    <text x="${W/2}" y="${y+76}" text-anchor="middle" fill="var(--ink)" font-size="16">${fmt(num)} is closer to <tspan font-weight="700" fill="var(--decider)">${fmt(c.result)}</tspan></text>
+  </svg>`;
+}
+
+function script(c){
+  const pname=PLACES.find(o=>o.p===place).name;
+  const len=6, orig=String(num).padStart(len,"0");
+  const td=orig[len-1-place];
+  const carry=c.up&&td==="9";
+  switch(step){
+    case 0:return `Here's our number: <b>${fmt(num)}</b>. We're going to round it to the nearest <b>${pname}</b>. Rounding means finding a nice, easy number that's really close to this one.`;
+    case 1:return `Step 1: find the <mark>${pname}s digit</mark>. It's the <mark>${td}</mark>. That's our target. Point to it with your finger.`;
+    case 2:return `Step 2: look one step to the right. That's the <span class="dc">decider</span>. Here the decider is <span class="dc">${c.dec}</span>. It decides what happens to the ${td}.`;
+    case 3:return c.up
+      ?`Step 3: the decider is <span class="dc">${c.dec}</span>. That's 5 or more, so the target goes <b>up by one</b>.${carry?" But it's a 9! 9 plus 1 is 10, so it becomes 0 and pushes 1 onto the next digit to the left, like dominoes.":` ${td} becomes ${+td+1}.`}`
+      :`Step 3: the decider is <span class="dc">${c.dec}</span>. That's 4 or less, so the target <b>stays the same</b>. It's still ${td}.`+(c.dec===4&&place>=2&&+orig[len-place+1]>=5?` Careful! The ${orig[len-place+1]} after the decider doesn't get a vote. We never round the decider first. Only the decider decides, and it's a 4.`:"");
+    case 4:return `Step 4: everything to the right of the target turns into <b>0</b>. Everything to the left stays exactly as it was. Our answer is <b>${fmt(c.result)}</b>.`;
+    case 5:return `Check: is the answer about as big as ${fmt(num)}? Yes! On the number line, ${fmt(num)} sits between ${fmt(c.low)} and ${fmt(c.high)}, and it's closer to <b>${fmt(c.result)}</b>.`;
+  }
+}
+
+function render(){
+  const c=calc();
+  renderTiles(c);renderScale(c);renderLine(c);
+  $("answer").hidden=step<4;
+  $("answer").innerHTML=`${fmt(num)} → <b>${fmt(c.result)}</b>`;
+  $("say").innerHTML=script(c);
+  $("back").disabled=step===0;
+  $("next").textContent=step===STEPS-1?"Start over":"Next step";
+  $("count").textContent=`Step ${step} of ${STEPS-1}`;
+  $("count").textContent=step===0?"Getting started":`Step ${Math.min(step,4)} of 4${step===5?" · check":""}`;
+}
+
+const synth=window.speechSynthesis;
+let voice=null;
+function pickVoice(){
+  if(!synth)return;
+  const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));
+  voice=vs.find(v=>/natural|google|samantha|daniel|serena/i.test(v.name))||vs.find(v=>/en-(GB|US)/i.test(v.lang))||vs[0]||null;
+}
+if(synth){pickVoice();synth.onvoiceschanged=pickVoice;}
+function speakText(html){
+  if(!synth){$("fb").className="fb no";$("fb").textContent="This browser can't read aloud.";return}
+  const tmp=document.createElement("div");tmp.innerHTML=html;
+  let t=tmp.textContent.replace(/(\d+) (\d{3})\b/g,"$1$2").replace(/→/g," rounds to ");
+  synth.cancel();
+  const u=new SpeechSynthesisUtterance(t);
+  u.lang=voice?voice.lang:"en-US"; if(voice)u.voice=voice; u.rate=0.85; u.pitch=1.05;
+  const b=$("speak");b.textContent="⏹ Stop";u.onend=u.onerror=()=>{b.textContent="🔊 Read aloud"};
+  synth.speak(u);
+}
+$("speak").onclick=()=>{
+  if(synth&&synth.speaking){synth.cancel();$("speak").textContent="🔊 Read aloud";return}
+  speakText($("say").innerHTML);
+};
+const _render=render;
+render=function(){_render();if($("auto").checked)speakText($("say").innerHTML);else if(synth)synth.cancel();};
+try{$("auto").checked=localStorage.getItem("autoRead")==="1"}catch(e){}
+$("auto").onchange=()=>{try{localStorage.setItem("autoRead",$("auto").checked?"1":"0")}catch(e){}if($("auto").checked)speakText($("say").innerHTML)};
+
+function reset(){step=0;$("guess").value="";$("fb").textContent="";$("fb").className="fb";buildChips();render()}
+
+$("next").onclick=()=>{step=step===STEPS-1?0:step+1;render()};
+$("back").onclick=()=>{if(step>0)step--;render()};
+$("useCustom").onclick=()=>{
+  const v=parseInt($("custom").value.replace(/\D/g,""),10);
+  if(!(v>=1000&&v<=999999)){$("fb").className="fb no";$("fb").textContent="Pick a number from 1 000 to 999 999.";return}
+  if(!NUMS.some(o=>o.n===v))NUMS.push({n:v,note:"yours"});
+  num=v;reset();
+};
+$("custom").addEventListener("keydown",e=>{if(e.key==="Enter")$("useCustom").click()});
+$("check").onclick=()=>{
+  const g=parseInt($("guess").value.replace(/\D/g,""),10), c=calc(), fb=$("fb");
+  if(isNaN(g)){fb.className="fb no";fb.textContent="Type an answer first.";return}
+  if(g===c.result){fb.className="fb ok";fb.textContent="Yes! That's it.";}
+  else if(g<num/10){fb.className="fb no";fb.textContent="Too small. Remember the size check: keep all the digits on the left.";}
+  else{fb.className="fb no";fb.textContent="Not quite. Find the decider and try again.";}
+};
+$("guess").addEventListener("keydown",e=>{if(e.key==="Enter")$("check").click()});
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="ArrowRight")$("next").click();if(e.key==="ArrowLeft")$("back").click()});
+reset();
+</script>
+
+</body></html>
