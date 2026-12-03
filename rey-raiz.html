@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rey Raíz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, encouraging, no clock ticking
+   IDEA: a trading-card battle laid out on a cobalt play mat
+   PICTURE: your drawn Raizinator facing Robo-Rival's, with HP bars and attacks
+   COLOUR and TYPE: cobalt mat, white cards framed in type colours, crown yellow; Fredoka + Nunito
+   LAYOUT: rival on top, gold story line, your team, Assistinator hand at the bottom */
+:root{color-scheme:light dark;--mat:light-dark(#2350d8,#12267a);--mat2:light-dark(#1a3fb2,#0b1a58);--card:light-dark(#ffffff,#1b2140);--ink:light-dark(#141a33,#eef1ff);--soft:light-dark(#545c7e,#aab2d8);--line:light-dark(#e1e6f4,#2f3864);--gold:#ffd23f;--ok:#1f9d55;--bad:#e0413a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--mat);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px max(4vw,14px);background:var(--mat2);color:#fff}
+.logo{display:flex;align-items:center;gap:10px}
+.logo h1{margin:0;font-size:clamp(28px,4vw,38px);line-height:1}
+.logo h1 span{color:var(--gold)}
+.logo p{margin:2px 0 0;font-size:14px;opacity:.85}
+.hbtn{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:800}
+.pill[aria-pressed=true]{background:var(--gold);color:#141a33}
+.stars{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px;color:var(--gold);font-weight:600;white-space:nowrap}
+#turn{font-weight:800;white-space:nowrap}
+main{max-width:1100px;margin:0 auto;padding:16px max(3vw,12px) 24px;display:grid;gap:16px}
+.lbl{grid-column:1/-1;color:#fff;font-size:19px;margin:0}
+.lbl small{font-family:Nunito,system-ui,sans-serif;font-weight:600;opacity:.8;font-size:14px}
+.side{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:14px;align-items:start}
+.card{position:relative;background:var(--card);border:4px solid var(--c);border-radius:20px;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+.ctop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:var(--c);color:#fff;padding:8px 14px}
+.ctop h3{margin:0;font-size:22px;line-height:1.1;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.hp{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;white-space:nowrap;font-size:15px;text-shadow:0 1px 0 rgba(0,0,0,.3)}.hp b{font-size:24px}.hp small{opacity:.85}
+.art{height:150px;display:grid;place-items:center;background:radial-gradient(circle at 50% 62%,color-mix(in srgb,var(--c) 32%,var(--card)),color-mix(in srgb,var(--c) 8%,var(--card)))}
+.art svg{height:140px;width:auto}
+.bar{height:10px;background:var(--line)}.bar i{display:block;height:100%;background:var(--ok);transition:width .5s}.bar.low i{background:var(--bad)}
+.meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px 0}
+.type{font-weight:800;color:var(--soft);font-size:14px}
+.bdg{background:var(--gold);color:#141a33;font-weight:800;font-size:13px;border-radius:999px;padding:2px 9px}
+.say{margin-left:auto;border:0;background:var(--line);color:var(--ink);border-radius:999px;width:44px;height:44px;display:grid;place-items:center;flex:none}
+.gear{background:var(--line);color:var(--ink);font-weight:800;font-size:13px;border-radius:999px;padding:2px 9px}
+.prog{font-size:13px;color:var(--soft);font-weight:700}
+.card.evo{box-shadow:0 0 0 4px var(--gold),0 8px 0 rgba(0,0,0,.2)}
+.evob{background:linear-gradient(90deg,#ffd23f,#ff8a3d);color:#141a33;font-weight:800;font-size:13px;border-radius:999px;padding:2px 9px}
+.evoshow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:10px 0}
+.evoshow svg{width:100%;height:auto;max-height:150px}
+.evoshow .arr{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:40px;color:var(--soft)}
+.bio{margin:4px 12px 8px;color:var(--soft);font-size:14px}
+.atk{display:grid;gap:8px;padding:0 12px 12px}
+.move{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:9px 12px;min-height:44px}
+button.move:hover:not(:disabled){border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent)}
+button.move:disabled{opacity:.55;cursor:default}
+.mn{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;font-size:18px}
+.mn em{font-family:Nunito,system-ui,sans-serif;font-style:normal;font-size:12px;font-weight:800;background:var(--c);color:#fff;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.md{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:700;font-size:22px;grid-row:1/3;grid-column:2;align-self:center;color:var(--c)}
+.mt{font-size:14px;color:var(--soft);line-height:1.35}
+.bench{display:grid;gap:10px}
+.tile{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:0 10px;background:var(--card);color:var(--ink);border:3px solid var(--c);border-radius:16px;padding:6px 12px 6px 4px;text-align:left;width:100%}
+.tile .tart{grid-row:1/3}.tile .tart svg{width:64px;height:58px;display:block}
+.tile b{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:17px;font-weight:600;align-self:end}
+.tile span{grid-column:2;font-size:14px;color:var(--soft);align-self:start}
+.tile.ko{opacity:.45;filter:grayscale(1)}
+.log{display:flex;align-items:center;gap:10px;background:var(--gold);color:#141a33;border-radius:18px;padding:8px 8px 8px 18px}
+.log p{margin:0;flex:1;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:clamp(17px,2.4vw,21px);font-weight:500;line-height:1.25}
+.log .say{background:rgba(0,0,0,.1);color:#141a33}
+.hand{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px}
+.acard{flex:0 0 230px;scroll-snap-align:start;background:var(--card);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;border:3px solid var(--gold)}
+.acard h3{margin:0;font-size:19px;line-height:1.15}
+.acard p{margin:0;font-size:14px;color:var(--soft);flex:1}
+.arow{display:flex;gap:8px;align-items:center}.arow .say{margin-left:0}
+.play{flex:1;border:0;border-radius:12px;min-height:44px;background:var(--gold);color:#141a33;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:18px;font-weight:600}
+.play:disabled{opacity:.45;cursor:default}
+.empty{color:#fff;opacity:.85;margin:0}
+footer{color:#fff;opacity:.75;text-align:center;font-size:14px;padding:0 16px 24px}
+.modal{position:fixed;inset:0;background:rgba(6,12,40,.62);display:grid;place-items:center;padding:12px;z-index:10}
+.modal[hidden]{display:none}
+.panel{background:var(--card);color:var(--ink);border-radius:24px;padding:20px clamp(16px,4vw,28px) 24px;width:min(560px,100%);max-height:94vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.panel h2{font-size:clamp(23px,4vw,30px);line-height:1.12;margin:4px 0 10px;text-wrap:balance}
+.qhead{display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:800;color:var(--soft);font-size:14px}
+.dots{display:flex;gap:6px}.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}.dots i.done{background:var(--ok)}.dots i.now{background:var(--gold)}
+.qrow{display:flex;gap:12px;align-items:flex-start;margin-top:8px}.qrow h2{flex:1}
+.es{margin:-4px 0 8px;color:var(--soft);font-size:14px;font-style:italic}
+.ans{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:40px;text-align:center;border:3px solid var(--line);border-radius:16px;margin:6px 0 10px;min-height:66px;line-height:56px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pad button{height:58px;border:0;border-radius:14px;background:var(--line);color:var(--ink);font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:26px;font-weight:600}
+.pad .ok,.go{background:var(--gold);color:#141a33}
+.go{border:0;border-radius:14px;padding:12px 22px;min-height:48px;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px;font-weight:600;margin-top:12px}
+.go.sm{padding:6px 14px;min-height:40px;font-size:16px;margin:0 0 0 8px}
+.ghost{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:10px 16px;min-height:44px;font-weight:800;margin:12px 0 0 6px}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.yn button{min-height:64px;border:0;border-radius:16px;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:24px;font-weight:600;color:#fff}
+.yes{background:var(--ok)}.no{background:var(--bad)}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chips button{min-height:58px;border:3px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:22px}
+.chips button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#141a33}
+.fb{min-height:26px;font-weight:800;margin-top:10px}.fb.good{color:var(--ok)}.fb.bad{color:var(--bad)}
+.hint{background:color-mix(in srgb,var(--gold) 24%,var(--card));border-radius:14px;padding:12px 14px;margin-top:10px}
+.lad{border-collapse:collapse;margin:8px 0;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px}.lad td{padding:0 12px}.lad td:first-child{border-right:3px solid var(--ink);text-align:right}
+.robo{background:var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;display:grid;gap:4px}.robo b{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px;font-weight:600}
+.pick{display:grid;gap:10px}
+.how{padding-left:22px;margin:0}.how li{margin-bottom:8px}
+.dmg{position:absolute;left:50%;top:34%;transform:translateX(-50%);background:var(--bad);color:#fff;font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:700;font-size:40px;padding:0 16px;border-radius:999px;animation:rise 1.1s forwards;pointer-events:none}
+@keyframes rise{to{transform:translate(-50%,-50px);opacity:0}}
+.hurt{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.bar2{display:flex;gap:5px}.bar2 span{flex:1;min-width:0;height:58px;border:3px solid var(--mat);border-radius:10px;display:grid;place-items:center;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:22px;font-weight:600;transition:background .3s}.bar2 span.on{background:var(--gold);color:#141a33}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--mat);transition:opacity .3s}.dot.hid{opacity:0}
+.sq{display:grid;gap:6px;justify-content:center}
+.dgrp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.grp{display:inline-flex;gap:4px;padding:8px;border:2px dashed var(--soft);border-radius:12px;transition:opacity .3s}.grp.hid{opacity:0}.grp.left{border-color:var(--bad)}.grp.left .dot{background:var(--bad)}
+.area{display:flex;gap:6px;min-height:120px}.ab{display:grid;place-items:center;align-content:center;gap:4px;background:var(--gold);color:#141a33;border-radius:14px;padding:8px;transition:opacity .3s;min-width:0}.ab+.ab{background:color-mix(in srgb,var(--gold) 45%,var(--card));color:var(--ink)}.ab b{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:28px}.ab.hid{opacity:0}
+.lad tr{transition:opacity .3s}.lad tr.hid{opacity:0}.lad.big{font-size:30px}
+.lesson{position:fixed;inset:0;z-index:20;background:var(--card);color:var(--ink);overflow:auto}
+.lesson[hidden]{display:none}
+.lwrap{max-width:760px;margin:0 auto;padding:16px clamp(14px,4vw,28px) 40px}
+.ltop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lt{font-weight:800;color:var(--soft);font-size:14px}.lx{margin:0}
+.lwrap h2{font-size:clamp(24px,4.4vw,34px);line-height:1.1;margin:12px 0 6px;text-wrap:balance}
+.ltext{font-size:18px;margin:4px 0 8px}
+.viz{background:color-mix(in srgb,var(--mat) 9%,var(--card));border-radius:20px;padding:18px;margin:10px 0;min-height:170px}
+.lrow{display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr);gap:10px;align-items:center;margin:8px 0}
+.llbl{font-weight:800;color:var(--soft)}
+.chips2{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-grid;place-items:center;min-width:46px;height:46px;padding:0 10px;border-radius:999px;border:3px solid var(--line);background:var(--card);font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:22px;font-weight:600;transition:all .3s}
+.chip.hid{opacity:0;transform:scale(.6)}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#141a33}
+.chip.best{background:var(--bad);border-color:var(--bad);color:#fff;transform:scale(1.18)}
+.lcap{font-size:19px;text-align:center;margin:12px 0 0;font-family:Fredoka,Nunito,system-ui,sans-serif}
+.lpair{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}
+.lnum{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:clamp(48px,10vw,72px);font-weight:700;color:var(--mat)}
+.lmid{display:grid;gap:6px;justify-items:center}.lmid small{color:var(--soft);font-weight:700}
+.ldown{display:grid;gap:8px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:10px 14px;font-size:18px;transition:all .3s;border:3px solid var(--line)}
+.drow.hid{opacity:0;transform:translateY(8px)}
+.drow.yes{border-color:var(--ok)}.drow .mk{font-size:24px}.drow.no .mk{color:var(--bad)}.drow.yes .mk{color:var(--ok)}
+.lhead{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:21px;text-align:center;margin:0 0 12px}
+.tile.lpick{grid-template-columns:minmax(0,1fr);padding:12px 16px;gap:2px}.tile.lpick b,.tile.lpick span{grid-column:1;align-self:auto}
+.lnav{display:flex;justify-content:space-between;gap:10px;margin-top:16px}.lnav .go,.lnav .ghost{margin:0}
+.lq{font-size:24px;margin:0 0 6px}
+.learn{display:block;width:100%;border:0;background:transparent;color:var(--c);font-weight:800;text-align:left;padding:6px 2px;min-height:40px}
+.learn:hover{text-decoration:underline}
+.lpick{display:grid;grid-template-columns:1fr;--c:var(--mat)}.lpick span{grid-column:1}
+.rt{width:100%;border-collapse:collapse;margin:6px 0 18px;font-size:15px}.rt th,.rt td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.rt th{color:var(--soft);font-size:13px}.rt .n{text-align:right;white-space:nowrap}
+.rsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0 18px}.rsum div{background:var(--line);border-radius:14px;padding:10px 12px}.rsum b{display:block;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:26px;font-weight:600}.rsum span{font-size:13px;color:var(--soft)}
+.rnote{color:var(--soft);font-size:14px}.rbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.rbar .go,.rbar .ghost{margin:0}.ghost.on{border-color:var(--mat);background:color-mix(in srgb,var(--mat) 12%,transparent)}
+#rep h3{font-size:20px;margin:18px 0 4px}textarea.rcopy{width:100%;min-height:180px;font:13px/1.4 ui-monospace,monospace;margin-top:8px;color:var(--ink);background:var(--card)}
+.fbtn{background:transparent;border:0;color:#fff;text-decoration:underline;min-height:44px;padding:0 10px;font:inherit}
+@media(prefers-reduced-motion:reduce){.chip,.drow{transition:none}}
+@media(max-width:600px){.lrow{grid-template-columns:minmax(0,1fr)}.drow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:16px;padding:8px 12px}.drow span:first-child{font-weight:700}.drow .mk{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){.hurt,.dmg{animation:none}.bar i{transition:none}}
+@media(max-width:640px){.side{grid-template-columns:minmax(0,1fr)}.bench{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{grid-template-columns:48px minmax(0,1fr)}.tile .tart svg{width:48px;height:44px}.art{height:120px}.art svg{height:112px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 48 42" width="46" height="40" aria-hidden="true"><path d="M5 32 L3 8 L15 20 L24 4 L33 20 L45 8 L43 32Z" fill="#ffd23f" stroke="#141a33" stroke-width="2.5" stroke-linejoin="round"/><rect x="5" y="32" width="38" height="7" rx="2" fill="#ffd23f" stroke="#141a33" stroke-width="2.5"/><circle cx="24" cy="24" r="3.5" fill="#e0413a"/><circle cx="14" cy="27" r="2.5" fill="#2350d8"/><circle cx="34" cy="27" r="2.5" fill="#2350d8"/></svg>
+    <div><h1>Rey <span>Raíz</span></h1><p>The math battle card game</p></div>
+  </div>
+  <div class="hbtn">
+    <span class="stars">★ <span id="starN">0</span></span>
+    <span id="turn" class="pill" aria-live="polite">Ready</span>
+    <button class="pill" id="auto" aria-pressed="false">Auto-read</button>
+    <button class="pill" id="lessons">Lessons</button>
+    <button class="pill" id="help">How to play</button>
+  </div>
+</header>
+<main>
+  <section class="side"><h2 class="lbl">Robo-Rival</h2><div id="oAct"></div><div class="bench" id="oBench"></div></section>
+  <div class="log"><p id="log" aria-live="polite">Welcome to Rey Raíz!</p><button class="say" id="logSay" aria-label="Read this aloud"></button></div>
+  <section class="side"><h2 class="lbl">Your team</h2><div id="pAct"></div><div class="bench" id="pBench"></div></section>
+  <section><h2 class="lbl">Assistinators <small>· each turn: attach one Gear and play one other card, before you attack</small></h2><div class="hand" id="hand"></div></section>
+</main>
+<footer>Rey Raíz · free to play and share · no timers, take your time<br><button class="fbtn" id="report">Grown-up report</button></footer>
+<div class="lesson" id="lesson" hidden role="dialog" aria-modal="true" aria-label="Lesson"></div>
+<div class="lesson" id="rep" hidden role="dialog" aria-modal="true" aria-label="Practice report"></div>
+<div class="modal" id="modal" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const talking=()=>{try{return auto&&(speechSynthesis.speaking||speechSynthesis.pending)}catch(e){return false}};
+const wait=async ms=>{await sleep(ms);const t0=Date.now();while(talking()&&Date.now()-t0<20000)await sleep(150)};
+const factors=n=>{const f=[];for(let i=1;i<=n;i++)if(n%i==0)f.push(i);return f};
+const primeFactors=n=>{const p=[];let d=2;while(n>1){while(n%d==0){p.push(d);n/=d}d++}return p};
+const isPrime=n=>n>1&&primeFactors(n).length==1;
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const sup=n=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[n];
+const SPK='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const ladder=n=>{let r='',x=n;for(const d of primeFactors(n)){r+=`<tr><td>${x}</td><td>${d}</td></tr>`;x/=d}return `<table class="lad">${r}<tr><td>1</td><td></td></tr></table>`};
+const pairsHint=h=>{const p=[];for(let i=1;i*i<=h;i++)if(h%i==0)p.push(i*i==h?`${i} × ${i} (count ${i} once)`:`${i} × ${h/i}`);return `Factor pairs of ${h}:<br>${p.join('<br>')}<br>Count every different number.`};
+const sqHint=h=>{const r=Math.floor(Math.sqrt(h)),a=[];for(let n=Math.max(1,r-2);n<=r+1;n++)a.push(`${n} × ${n} = <b>${n*n}</b>`);return `Perfect squares near ${h}:<br>${a.join('<br>')}`};
+const hl=(a,b)=>factors(a).map(f=>b%f==0?`<b>${f}</b>`:f).join(', ');
+const ROMAN=[['XX',20],['XXIV',24],['XXIX',29],['XXXIV',34],['XXXVIII',38],['XL',40],['XLV',45],['XLIX',49],['L',50],['LV',55],['LX',60]];
+const romanQ=(r,v)=>({q:`What number is ${r}?`,say:`What number is the Roman numeral ${r.split('').join(' ')}?`,es:'números romanos',kind:'num',ans:v,hint:'I = 1, V = 5, X = 10, L = 50. Add them up, but a smaller letter right before a bigger one means subtract: IX = 9, XL = 40.'});
+
+/* ---------- Math attacks ---------- */
+const SP={
+ factorCount:{name:'Factor Swarm',text:"10 damage for every factor of the other Raizinator's HP.",plan(c){const f=factors(c.h),n=f.length;return{dmg:10*n,explain:`Factors of ${c.h}: ${f.join(', ')} → ${n} factors → 10 × ${n} = ${10*n}`,steps:[
+  {q:`How many factors does ${c.h} have?`,say:`How many factors does ${c.h} have? Count 1 and ${c.h} too.`,es:'factores o divisores',kind:'num',ans:n,hint:pairsHint(c.h)},
+  {q:`10 × ${n} = ?`,kind:'num',ans:10*n,hint:`Put a zero on the end of ${n}.`}]}}},
+ largestPrime:{name:'Prime Strike',text:"10 × the largest prime factor of the other Raizinator's HP, up to 80.",plan(c){const pf=primeFactors(c.h),p=pf.length?Math.max(...pf):1;return{dmg:Math.min(10*p,80),explain:`${c.h} = ${pf.join(' × ')||1} → biggest prime ${p} → 10 × ${p} = ${10*p}${10*p>80?' → max 80':''}`,steps:[
+  {q:`What is the largest prime factor of ${c.h}?`,es:'factor primo mayor',kind:'num',ans:p,hint:`Break it down like your workbook. The biggest number on the right is your answer:${ladder(c.h)}`},
+  {q:`10 × ${p} = ?`,kind:'num',ans:10*p,hint:`Put a zero on the end of ${p}.`}]}}},
+ remainder:{name:'Remainder Kick',text:"20 + 10 × the remainder of the other HP ÷ 7.",plan(c){const r=c.h%7,q=Math.floor(c.h/7),d=20+10*r;return{dmg:d,explain:`${c.h} ÷ 7 = ${q} remainder ${r} → 20 + 10 × ${r} = ${d}`,steps:[
+  {q:`What is the remainder of ${c.h} ÷ 7?`,es:'el resto',kind:'num',ans:r,hint:`7 × ${q} = ${7*q}. How much is left over to reach ${c.h}?`},
+  {q:`20 + 10 × ${r} = ?`,kind:'num',ans:d,hint:`Multiply first: 10 × ${r} = ${10*r}. Then add 20.`}]}}},
+ div3:{name:'Divisibility Lock',text:"Always does 20. If the other HP divides evenly by 3, it also skips its next turn!",plan(c){const s=String(c.h).split('').map(Number),sum=s.reduce((a,b)=>a+b,0),y=c.h%3==0;return{dmg:20,lock:y,noFib:true,explain:`${s.join(' + ')} = ${sum} → ${y?'divides by 3, locked!':'does not divide by 3'}`,steps:[
+  {q:`Does ${c.h} divide evenly by 3?`,es:'¿es divisible entre 3?',kind:'yn',ans:y,hint:`Trick: add the digits. ${s.join(' + ')} = ${sum}. If that sum is in the 3 times table, the number divides by 3.`}]}}},
+ square:{name:'Perfect Square',text:"If the other HP is a perfect square: knocked out! If not, 5 × the root of the biggest square below it.",plan(c){const r=Math.floor(Math.sqrt(c.h)),S2=r*r,first={q:`Is ${c.h} a perfect square?`,es:'cuadrado perfecto',kind:'yn',ans:S2==c.h,hint:sqHint(c.h)};
+  if(S2==c.h)return{dmg:c.h,noFib:true,ko:true,explain:`${c.h} = ${r} × ${r} → knocked out!`,steps:[first]};
+  return{dmg:5*r,explain:`Not a square. Biggest square below: ${S2} = ${r} × ${r} → 5 × ${r} = ${5*r}`,steps:[first,
+  {q:`What is the biggest perfect square below ${c.h}?`,kind:'num',ans:S2,hint:sqHint(c.h)},
+  {q:`5 × √${S2} = ?`,say:`5 times the square root of ${S2} equals what?`,es:'raíz cuadrada',kind:'num',ans:5*r,hint:`√${S2} = ${r}, because ${r} × ${r} = ${S2}. Now do 5 × ${r}.`}]}}},
+ gcf:{name:'Common Ground',text:"2 × the greatest common factor of both Raizinators' HP.",plan(c){const g=gcd(c.m,c.h);return{dmg:2*g,explain:`GCF of ${c.m} and ${c.h} is ${g} → 2 × ${g} = ${2*g}`,steps:[
+  {q:`Greatest common factor of ${c.m} and ${c.h}?`,es:'máximo común divisor (m.c.d.)',kind:'num',ans:g,hint:`Factors of ${c.m}: ${hl(c.m,c.h)}<br>Factors of ${c.h}: ${hl(c.h,c.m)}<br>Bold numbers are in both lists. Pick the biggest.`},
+  {q:`2 × ${g} = ?`,kind:'num',ans:2*g,hint:`Double it: ${g} + ${g}.`}]}}},
+ frac:{name:'Fraction Bite',text:"Takes ⅗ of the other HP if it divides by 5. If not, ½ if it divides by 2. If not, 20.",plan(c){const h=c.h,s=[{q:`Does ${h} divide evenly by 5?`,es:'divisible entre 5',kind:'yn',ans:h%5==0,hint:'Numbers that divide by 5 end in 0 or 5.'}];
+  if(h%5==0){const d=h/5*3;s.push({q:`What is ⅗ of ${h}?`,say:`What is three fifths of ${h}?`,es:'tres quintos',kind:'num',ans:d,hint:`First ${h} ÷ 5 = ${h/5}. Then × 3.`});return{dmg:d,explain:`${h} ÷ 5 = ${h/5}, × 3 = ${d}`,steps:s}}
+  s.push({q:`Does ${h} divide evenly by 2?`,kind:'yn',ans:h%2==0,hint:'Even numbers end in 0, 2, 4, 6 or 8.'});
+  if(h%2==0){const t=h-h%10;s.push({q:`What is ½ of ${h}?`,say:`What is half of ${h}?`,es:'la mitad',kind:'num',ans:h/2,hint:`Half of ${t} is ${t/2}. Half of ${h%10} is ${h%10/2}. Add them.`});return{dmg:h/2,explain:`Not ÷ 5, but even → ½ of ${h} = ${h/2}`,steps:s}}
+  return{dmg:20,explain:`${h} doesn't divide by 5 or 2 → 20`,steps:s}}},
+ pow:{name:'Exponent Surge',text:"A random power, like 2⁴ or 3³. Each knocked-out teammate makes the power one bigger. The comeback move!",plan(c){let [b,n]=pick([[2,3],[2,4],[2,5],[3,2],[3,3],[4,2],[5,2],[6,2],[7,2]]);for(let k=c.ko;k>0&&b**(n+1)<=81;k--)n++;const d=b**n,tw=Array(n).fill(b).join(' × ');return{dmg:d,explain:`${b}${sup(n)} = ${tw} = ${d}`,steps:[
+  {q:`What is ${b}${sup(n)}?`,say:`What is ${b} to the power of ${n}?`,es:'potencias',kind:'num',ans:d,hint:`${b}${sup(n)} means ${tw}. Multiply them one at a time.`}]}}},
+ roman:{name:'Legion Roar',text:"Damage is a Roman numeral. Read it to find out how much!",plan(){const [r,v]=pick(ROMAN);return{dmg:v,explain:`${r} = ${v}`,steps:[romanQ(r,v)]}}},
+ pemdas:{name:'Order Blast',text:"Damage = a math blast. Brackets first, then × and ÷, then + and −.",plan(){let e,v;do{const a=2+rnd(8),b=2+rnd(8),c=2+rnd(6),d=2+rnd(9);[e,v]=pick([[`(${a} + ${b}) × ${c}`,(a+b)*c],[`${a} + ${b} × ${c}`,a+b*c],[`${a} × ${b} − ${d}`,a*b-d],[`(${a} + ${c}) × ${b} − ${d}`,(a+c)*b-d],[`${d} × ${c} + ${a} × ${b}`,d*c+a*b]])}while(v<20||v>90);
+  return{dmg:v,explain:`${e} = ${v}`,steps:[{q:`Solve: ${e}`,say:'Solve: '+e.replace(/\(/g,'open bracket, ').replace(/\)/g,', close bracket'),es:'jerarquía de operaciones',kind:'num',ans:v,hint:'Brackets first. Then × and ÷. Then + and −, left to right.'}]}}},
+ times:{name:'Times Claw',text:"Two numbers from 3 to 9, multiplied together.",plan(){const a=3+rnd(7),b=3+rnd(7),seq=Array.from({length:b-1},(_,i)=>a*(i+1));return{dmg:a*b,explain:`${a} × ${b} = ${a*b}`,steps:[
+  {q:`${a} × ${b} = ?`,es:'tablas de multiplicar',kind:'num',ans:a*b,hint:`Count up by ${a}s: ${seq.join(', ')}${seq.length?', ':''}…`}]}}}
+};
+
+/* ---------- Evolved math attacks (harder problems) ---------- */
+const FR={'3/4':['¾','three quarters'],'5/8':['⅝','five eighths'],'2/3':['⅔','two thirds'],'4/5':['⅘','four fifths'],'5/6':['⅚','five sixths']};
+const cubeHint=h=>{let c=1;while((c+1)**3<=h)c++;const a=[];for(let n=Math.max(1,c-1);n<=c+1;n++)a.push(`${n} × ${n} × ${n} = <b>${n**3}</b>`);return `Perfect cubes near ${h}:<br>${a.join('<br>')}`};
+const mults=(a,lim)=>Array.from({length:Math.floor(lim/a)},(_,i)=>a*(i+1)).join(', ');
+Object.assign(SP,{
+ factorCount2:{name:'Factor Flurry',text:"Double the other HP, then 10 damage for every factor of that number.",plan(c){const n=c.h*2,f=factors(n),k=f.length;return{dmg:10*k,explain:`2 × ${c.h} = ${n}. Factors: ${f.join(', ')} → ${k} factors → 10 × ${k} = ${10*k}`,steps:[
+  {q:`2 × ${c.h} = ?`,kind:'num',ans:n,hint:`Add ${c.h} + ${c.h}.`},
+  {q:`How many factors does ${n} have?`,say:`How many factors does ${n} have? Count 1 and ${n} too.`,es:'factores o divisores',kind:'num',ans:k,hint:pairsHint(n)},
+  {q:`10 × ${k} = ?`,kind:'num',ans:10*k,hint:`Put a zero on the end of ${k}.`}]}}},
+ largestPrime2:{name:'Kilo Strike',text:"Add 1000 to the other HP. Damage = 2 × the largest prime factor of that number, up to 120.",plan(c){const N=1000+c.h,pf=primeFactors(N),p=Math.max(...pf);return{dmg:Math.min(2*p,120),explain:`1000 + ${c.h} = ${N} = ${pf.join(' × ')} → 2 × ${p} = ${2*p}${2*p>120?' → max 120':''}`,steps:[
+  {q:`1000 + ${c.h} = ?`,kind:'num',ans:N,hint:`Just put ${c.h} on the end: one thousand ${c.h}.`},
+  {q:`Largest prime factor of ${N}?`,es:'factor primo mayor',kind:'num',ans:p,hint:`Divide by small primes (2, 3, 5, 7, 11, 13…) until you reach 1. The biggest one on the right wins:${ladder(N)}`},
+  {q:`2 × ${p} = ?`,kind:'num',ans:2*p,hint:`Double it: ${p} + ${p}.`}]}}},
+ remainder2:{name:'Antler Remainder',text:"20 + 10 × the remainder of the other HP ÷ 13.",plan(c){const r=c.h%13,q=Math.floor(c.h/13),d=20+10*r;return{dmg:d,explain:`${c.h} ÷ 13 = ${q} remainder ${r} → 20 + 10 × ${r} = ${d}`,steps:[
+  {q:`What is the remainder of ${c.h} ÷ 13?`,es:'el resto',kind:'num',ans:r,hint:`13 × ${q} = ${13*q}. How much is left over to reach ${c.h}?`},
+  {q:`20 + 10 × ${r} = ?`,kind:'num',ans:d,hint:`Multiply first: 10 × ${r} = ${10*r}. Then add 20.`}]}}},
+ div2:{name:'Vampire Rules',text:"Check ÷3, ÷4, ÷6 and ÷9. 20 + 20 for each one that works. If ÷3 works, the other side also skips a turn!",plan(c){const o=[3,4,6,9],a=o.filter(d=>c.h%d==0),k=a.length,d=20+20*k;return{dmg:d,lock:c.h%3==0,explain:`${c.h} divides by ${a.join(', ')||'none of them'} → 20 + 20 × ${k} = ${d}`,steps:[
+  {q:`${c.h} divides evenly by…`,say:`Which of these does ${c.h} divide evenly by: 3, 4, 6, 9? Pick all that work, then press Check.`,es:'criterios de divisibilidad',kind:'multi',opts:o,ans:a,hint:'÷3: digits add up to the 3 times table.<br>÷4: the last two digits divide by 4.<br>÷6: it is even AND divides by 3.<br>÷9: digits add up to the 9 times table.'},
+  {q:`20 + 20 × ${k} = ?`,kind:'num',ans:d,hint:`Multiply first: 20 × ${k} = ${20*k}. Then add 20.`}]}}},
+ cube:{name:'Cube Crush',text:"If the other HP is a perfect cube: knocked out! If not, 10 × the cube root of the biggest cube below it.",plan(c){let r=1;while((r+1)**3<=c.h)r++;const C3=r**3,first={q:`Is ${c.h} a perfect cube?`,say:`Is ${c.h} a perfect cube? That means a number times itself times itself.`,es:'cubo perfecto',kind:'yn',ans:C3==c.h,hint:cubeHint(c.h)};
+  if(C3==c.h)return{dmg:c.h,noFib:true,ko:true,explain:`${c.h} = ${r} × ${r} × ${r} → knocked out!`,steps:[first]};
+  return{dmg:10*r,explain:`Biggest cube below: ${C3} = ${r} × ${r} × ${r} → 10 × ${r} = ${10*r}`,steps:[first,
+  {q:`Biggest perfect cube below ${c.h}?`,kind:'num',ans:C3,hint:cubeHint(c.h)},
+  {q:`10 × ∛${C3} = ?`,say:`10 times the cube root of ${C3} equals what?`,es:'raíz cúbica',kind:'num',ans:10*r,hint:`∛${C3} = ${r}, because ${r} × ${r} × ${r} = ${C3}. Now do 10 × ${r}.`}]}}},
+ lcm:{name:'Tidal Multiple',text:"2 × the least common multiple of two numbers from the deep.",plan(){const [a,b]=pick([[4,6],[6,8],[4,10],[6,9],[8,12],[6,10],[9,12],[10,15],[12,15],[4,9],[5,6],[3,8]]),l=a*b/gcd(a,b);return{dmg:2*l,explain:`LCM of ${a} and ${b} is ${l} → 2 × ${l} = ${2*l}`,steps:[
+  {q:`Least common multiple of ${a} and ${b}?`,es:'mínimo común múltiplo (m.c.m.)',kind:'num',ans:l,hint:`Count up by ${a}s: ${mults(a,60)}<br>Count up by ${b}s: ${mults(b,60)}<br>Find the smallest number in both lists.`},
+  {q:`2 × ${l} = ?`,kind:'num',ans:2*l,hint:`Double it: ${l} + ${l}.`}]}}},
+ frac2:{name:'Kraken Fraction',text:"Takes a tricky fraction (¾, ⅝, ⅔, ⅘ or ⅚) of the other HP. If none fit, 40.",plan(c){const h=c.h,ok=Object.keys(FR).filter(k=>h%+k.split('/')[1]==0);
+  if(!ok.length)return{dmg:40,explain:`${h} doesn't fit any of the fractions → 40`,steps:[{q:`Does ${h} divide evenly by 4?`,kind:'yn',ans:false,hint:'A number divides by 4 if its last two digits do.'}]};
+  const k=pick(ok),[nu,de]=k.split('/').map(Number),x=h/de,d=x*nu;return{dmg:d,explain:`${FR[k][0]} of ${h}: ${h} ÷ ${de} = ${x}, × ${nu} = ${d}`,steps:[
+  {q:`To find ${FR[k][0]} of ${h}, first: ${h} ÷ ${de} = ?`,say:`To find ${FR[k][1]} of ${h}, first do ${h} divided by ${de}.`,es:'fracción de un número',kind:'num',ans:x,hint:`How many ${de}s fit into ${h}? ${de} × ${x-1} = ${de*(x-1)}…`},
+  {q:`Now ${x} × ${nu} = ?`,kind:'num',ans:d,hint:`${FR[k][0]} means split into ${de} parts and take ${nu} of them.`}]}}},
+ pow2:{name:'Maximum Power',text:"Damage = a big power: 2, 3, 5 or 10 to a power.",plan(){const [b,n]=pick([[3,3],[3,4],[2,6],[2,7],[5,2],[5,3],[10,2],[4,3]]),d=b**n,tw=Array(n).fill(b).join(' × ');return{dmg:d,explain:`${b}${sup(n)} = ${tw} = ${d}`,steps:[
+  {q:`What is ${b}${sup(n)}?`,say:`What is ${b} to the power of ${n}?`,es:'potencias',kind:'num',ans:d,hint:`${b}${sup(n)} means ${tw}.`}]}}},
+ roman2:{name:'Thousand Legions',text:"Damage is a big Roman numeral with C in it. Read it to find out!",plan(){const [r,v]=pick([['LXXX',80],['XC',90],['XCIX',99],['CX',110],['CXV',115],['CXX',120],['CXL',140],['CL',150],['CLX',160]]),q=romanQ(r,v);q.hint='I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. A smaller letter right before a bigger one means subtract: XC = 90, XL = 40.';return{dmg:v,explain:`${r} = ${v}`,steps:[q]}}},
+ pemdas2:{name:'Drake Blast',text:"A tougher math blast with exponents and brackets inside brackets.",plan(){let e,v;do{const a=2+rnd(5),b=2+rnd(8),c=2+rnd(5),d=2+rnd(9);[e,v]=pick([[`${a}² + ${b} × ${c}`,a*a+b*c],[`(${a} + ${b})² − ${d}`,(a+b)**2-d],[`${c} × (${a} + (${b} × ${d}))`,c*(a+b*d)],[`${a}³ − ${b} × ${c}`,a**3-b*c],[`(${a}² − ${b}) × ${c}`,(a*a-b)*c]])}while(v<30||v>150);
+  return{dmg:v,explain:`${e} = ${v}`,steps:[{q:`Solve: ${e}`,say:'Solve: '+e.replace(/\(/g,'open bracket, ').replace(/\)/g,', close bracket'),es:'jerarquía de operaciones',kind:'num',ans:v,hint:'Inside brackets first (the innermost ones first). Then exponents (² means times itself). Then × and ÷. Then + and −.'}]}}},
+ times2:{name:'Tiger Times',text:"A two-digit number times a one-digit number.",plan(){const a=11+rnd(15),b=3+rnd(4),t=a-a%10,o=a%10;return{dmg:a*b,explain:`${a} × ${b} = ${a*b}`,steps:[
+  {q:`${a} × ${b} = ?`,es:'multiplicación',kind:'num',ans:a*b,hint:`Split it: ${t} × ${b} = ${t*b}, and ${o} × ${b} = ${o*b}. Add them together.`}]}}}
+});
+
+/* Damage caps so no attack can knock out a full-HP Raizinator in one hit */
+for(const [k,cap] of Object.entries({factorCount:80,gcf:80,frac:80,factorCount2:150,frac2:150})){const orig=SP[k].plan;SP[k].text=SP[k].text.replace(/\.$/,'')+`, up to ${cap}.`;
+ SP[k].plan=c=>{const p=orig(c);if(!p.ko&&p.dmg>cap){p.explain+=` → max ${cap}`;p.dmg=cap}return p}}
+
+/* ---------- Raizinators ---------- */
+const TYPES={Leaf:'#2f9e44',Fire:'#e5452d',Ice:'#2a9fd6',Shadow:'#6b4bb8',Stone:'#8a735a',Water:'#1f6fd1',Ink:'#d6407f',Spark:'#d9a400',Royal:'#c46a12',Dragon:'#0f8f6c',Claw:'#ef7b2d'};
+const REZ=[
+ {name:'Factorpillar',type:'Leaf',hp:108,feat:'antennae',bio:'Chews big numbers into all their factors.',simple:['Nibble',20],special:'factorCount'},
+ {name:'Primosaur',type:'Fire',hp:126,feat:'spikes',bio:'Only eats prime numbers. Spits out the rest.',simple:['Tail Swipe',30],special:'largestPrime'},
+ {name:'Remaindeer',type:'Ice',hp:105,feat:'antlers',bio:'Always keeps whatever is left over.',simple:['Hoof Tap',20],special:'remainder'},
+ {name:'Divisibat',type:'Shadow',hp:99,feat:'wings',bio:'Can hear whether a number splits evenly by 3.',simple:['Screech',20],special:'div3'},
+ {name:'Squarezilla',type:'Stone',hp:121,feat:'horns',bio:'Built from perfectly square stone blocks.',simple:['Stomp',30],special:'square'},
+ {name:'Commonwhale',type:'Water',hp:144,feat:'fin',bio:'Finds what two numbers have in common.',simple:['Splash',20],special:'gcf'},
+ {name:'Fractopus',type:'Ink',hp:135,feat:'tentacles',bio:'Eight arms, and it shares fairly with all of them.',simple:['Squirt',20],special:'frac'},
+ {name:'Exponox',type:'Spark',hp:116,feat:'bolts',bio:'Doubles its power again and again and again.',simple:['Charge',30],special:'pow'},
+ {name:'Romanticore',type:'Royal',hp:150,feat:'mane',bio:'Counts like an ancient Roman king.',simple:['Roar',20],special:'roman'},
+ {name:'Pemdragon',type:'Dragon',hp:180,feat:'wings2',bio:'Breathes fire in the right order. Brackets first!',simple:['Flame',30],special:'pemdas'},
+ {name:'Multiplicat',type:'Claw',hp:96,feat:'ears',bio:'Has nine lives and knows every times table.',simple:['Scratch',20],special:'times'}];
+
+const shade=(hex,a)=>{const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a)));return '#'+((1<<24)|(f(n>>16)<<16)|(f(n>>8&255)<<8)|f(n&255)).toString(16).slice(1)};
+const WING='M30 56 Q4 28 2 64 Q12 57 16 70 Q22 60 30 72Z M90 56 Q116 28 118 64 Q108 57 104 70 Q98 60 90 72Z';
+const starPts=(cx,cy,R,r,k)=>{let p='';for(let i=0;i<k*2;i++){const a=Math.PI*i/k,q=i%2?r:R;p+=`${(cx+q*Math.sin(a)).toFixed(1)},${(cy-q*Math.cos(a)).toFixed(1)} `}return p};
+const FEAT={
+ antennae:{back:(C,D)=>`<path d="M48 34 Q42 14 34 10 M72 34 Q78 14 86 10" stroke="${D}" stroke-width="3" fill="none"/><circle cx="34" cy="10" r="5" fill="#ffd23f"/><circle cx="86" cy="10" r="5" fill="#ffd23f"/>`,front:(C,D)=>`<path d="M30 70 Q60 80 90 70" stroke="${D}" stroke-width="2.5" fill="none" opacity=".5"/>`},
+ spikes:{back:(C,D)=>`<path d="M32 44 L38 20 L48 34 L58 12 L67 32 L78 18 L86 42Z" fill="${D}"/>`},
+ antlers:{back:()=>`<path d="M46 34 L40 14 M40 22 L30 16 M40 14 L36 4 M74 34 L80 14 M80 22 L90 16 M80 14 L84 4" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round" fill="none"/>`,front:()=>`<circle cx="60" cy="68" r="4" fill="#e0413a"/>`},
+ wings:{back:(C,D)=>`<path d="${WING}" fill="${D}"/><path d="M42 36 L40 16 L54 32Z M78 36 L80 16 L66 32Z" fill="${C}"/>`},
+ horns:{back:()=>`<path d="M38 40 Q24 30 26 12 Q36 26 48 32Z M82 40 Q96 30 94 12 Q84 26 72 32Z" fill="#efe6d2" stroke="#b9ab8c" stroke-width="1.5"/>`,front:(C,D)=>`<circle cx="38" cy="78" r="4" fill="${D}" opacity=".5"/><circle cx="84" cy="72" r="3" fill="${D}" opacity=".5"/><circle cx="78" cy="84" r="2.5" fill="${D}" opacity=".5"/>`},
+ fin:{back:(C,D)=>`<path d="M54 32 Q66 4 82 36Z" fill="${D}"/><path d="M92 66 Q114 48 117 70 Q113 88 92 76Z" fill="${D}"/>`},
+ tentacles:{back:(C)=>`<path d="M34 80 q-8 18 -18 16 M46 88 q-2 16 -12 20 M74 88 q2 16 12 20 M86 80 q8 18 18 16" stroke="${C}" stroke-width="9" stroke-linecap="round" fill="none"/>`},
+ bolts:{back:(C,D)=>`<path d="M40 38 L30 22 L40 24 L32 6 L48 26 L40 26 L46 36Z M80 38 L90 22 L80 24 L88 6 L72 26 L80 26 L74 36Z" fill="#ffd23f" stroke="${D}" stroke-width="1.5"/>`},
+ mane:{back:(C,D)=>`<polygon points="${starPts(60,60,48,34,14)}" fill="${D}"/>`,front:()=>`<path d="M47 32 L50 19 L60 28 L70 19 L73 32Z" fill="#ffd23f" stroke="#141a33" stroke-width="1.5" stroke-linejoin="round"/>`},
+ wings2:{back:(C,D)=>`<path d="${WING}" fill="${D}"/><path d="M44 34 L38 18 L52 30Z M76 34 L82 18 L68 30Z" fill="#efe6d2"/>`,front:(C,D)=>`<path d="M48 84 h24 M50 89 h20" stroke="${D}" stroke-width="2" opacity=".5"/>`},
+ ears:{back:(C)=>`<path d="M32 46 L32 16 L56 32Z M88 46 L88 16 L64 32Z" fill="${C}"/><path d="M36 40 L36 24 L48 32Z M84 40 L84 24 L72 32Z" fill="#ffc2cf"/>`,front:()=>`<path d="M38 72 h-16 M38 76 l-15 5 M82 72 h16 M82 76 l15 5" stroke="#1a1a2a" stroke-width="2"/>`}};
+const cubeShape=(x,y,C,D,L)=>`<path d="M${x} ${y} l8 -4 l8 4 l-8 4Z" fill="${L}"/><path d="M${x} ${y} v9 l8 4 v-9Z" fill="${C}"/><path d="M${x+16} ${y} v9 l-8 4 v-9Z" fill="${D}"/>`;
+Object.assign(FEAT,{
+ butterfly:{back:(C,D,L)=>`<path d="M58 52 Q22 -4 6 28 Q0 56 54 62Z M62 52 Q98 -4 114 28 Q120 56 66 62Z" fill="${L}" stroke="${D}" stroke-width="2"/><path d="M56 66 Q14 70 22 98 Q42 106 58 74Z M64 66 Q106 70 98 98 Q78 106 62 74Z" fill="${D}"/><circle cx="24" cy="30" r="6" fill="#ffd23f"/><circle cx="96" cy="30" r="6" fill="#ffd23f"/><circle cx="32" cy="88" r="4" fill="#ffd23f"/><circle cx="88" cy="88" r="4" fill="#ffd23f"/>`},
+ fangs:{front:()=>`<path d="M54 78 l3 7 l3 -7Z M61 78 l3 7 l3 -7Z" fill="#fff" stroke="#1a1a2a" stroke-width="1"/>`},
+ cape:{back:()=>`<path d="M30 50 Q60 30 90 50 L100 96 Q60 84 20 96Z" fill="#7a1022"/>`},
+ palm:{back:()=>`<path d="M46 34 Q30 32 20 8 Q30 14 30 2 Q36 14 40 4 Q44 18 52 28Z M74 34 Q90 32 100 8 Q90 14 90 2 Q84 14 80 4 Q76 18 68 28Z" fill="#8a5a2b"/>`,front:()=>`<circle cx="60" cy="69" r="5" fill="#e0413a"/>`},
+ cubes:{front:(C,D,L)=>cubeShape(76,76,C,D,L)+cubeShape(28,80,C,D,L)},
+ kraken:{back:(C)=>`<path d="M30 74 q-14 20 -26 14 M38 86 q-8 20 -22 22 M50 92 q-2 16 -10 18 M70 92 q2 16 10 18 M82 86 q8 20 22 22 M90 74 q14 20 26 14" stroke="${C}" stroke-width="9" stroke-linecap="round" fill="none"/>`},
+ stripes:{front:()=>`<path d="M32 52 l10 4 M29 64 l12 1 M88 52 l-10 4 M91 64 l-12 1 M56 32 l2 8 M64 32 l-2 8" stroke="#1a1a2a" stroke-width="3.5" stroke-linecap="round"/>`},
+ laurel:{front:()=>`<path d="M40 36 Q48 26 60 26 Q72 26 80 36" stroke="#2f9e44" stroke-width="5" fill="none" stroke-dasharray="6 3"/>`}});
+const EVO={
+ Factorpillar:{name:'Butterfactor',feats:['butterfly','antennae'],bio:'Spread its wings. Now it counts the factors of really big numbers.',special:'factorCount2'},
+ Primosaur:{name:'Kilosaur',feats:['spikes','horns'],bio:'Hunts prime numbers in the thousands.',special:'largestPrime2'},
+ Remaindeer:{name:'Remainmoose',feats:['palm'],bio:'Huge antlers, and it never forgets what is left over.',special:'remainder2'},
+ Divisibat:{name:'Count Divisula',feats:['cape','wings','fangs'],bio:'A vampire bat that knows every divisibility rule.',special:'div2'},
+ Squarezilla:{name:'Cubezilla',feats:['horns','cubes'],bio:'Squares were not enough. Now it is built from cubes.',special:'cube'},
+ Commonwhale:{name:'Common Leviathan',feats:['spikes','fin'],bio:'A sea giant that finds the multiples numbers share.',special:'lcm'},
+ Fractopus:{name:'Fractokraken',feats:['kraken'],bio:'More arms, trickier fractions.',special:'frac2'},
+ Exponox:{name:'Exponox Maximus',feats:['horns','bolts'],bio:'Powers of 2, 3, 4, 5 and 10. Maximum power!',special:'pow2'},
+ Romanticore:{name:'Millicore',feats:['mane','laurel'],bio:'Rules a thousand Roman legions. Knows C, D and M.',special:'roman2'},
+ Pemdragon:{name:'Pemdasdrake',feats:['wings2','spikes'],bio:'Brackets inside brackets, and exponents too.',special:'pemdas2'},
+ Multiplicat:{name:'Multiplitiger',feats:['ears','stripes'],bio:'Grew up into a tiger. Two-digit times tables!',special:'times2'}};
+let sid=0;
+function sprite(r){const id='g'+(sid++),C=r.color,D=shade(C,-.35),L=shade(C,.5),Fs=(r.feats||[r.feat]).map(f=>FEAT[f]||{});
+ return `<svg viewBox="0 0 120 110" aria-hidden="true"><defs><radialGradient id="${id}" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="${L}"/><stop offset=".55" stop-color="${C}"/><stop offset="1" stop-color="${D}"/></radialGradient></defs>${r.evo?`<polygon points="${starPts(60,58,57,42,16)}" fill="#ffd23f" opacity=".45"/>`:''}<ellipse cx="60" cy="101" rx="36" ry="6" fill="#000" opacity=".18"/>${Fs.map(F=>F.back?F.back(C,D,L):'').join('')}<ellipse cx="60" cy="62" rx="34" ry="32" fill="url(#${id})"/><ellipse cx="60" cy="75" rx="19" ry="14" fill="${L}" opacity=".55"/><ellipse cx="48" cy="56" rx="8" ry="9" fill="#fff"/><ellipse cx="72" cy="56" rx="8" ry="9" fill="#fff"/><circle cx="50" cy="58" r="4.5" fill="#1a1a2a"/><circle cx="74" cy="58" r="4.5" fill="#1a1a2a"/><circle cx="51.6" cy="56" r="1.6" fill="#fff"/><circle cx="75.6" cy="56" r="1.6" fill="#fff"/><path d="M52 76 Q60 83 68 76" stroke="#1a1a2a" stroke-width="3" fill="none" stroke-linecap="round"/>${Fs.map(F=>F.front?F.front(C,D,L):'').join('')}${r.evo?'<path d="M39 44 L55 50 M81 44 L65 50" stroke="#1a1a2a" stroke-width="3.5" stroke-linecap="round"/>':''}</svg>`}
+
+/* ---------- Assistinators ---------- */
+const AS=[
+ {id:'potion',name:'Potion of Remainders',text:"Heal your Raizinator 10 × the remainder of the other HP ÷ 6.",plan(c){const r=c.h%6,q=Math.floor(c.h/6);return{steps:[
+  {q:`What is the remainder of ${c.h} ÷ 6?`,es:'el resto',kind:'num',ans:r,hint:`6 × ${q} = ${6*q}. How much is left over to reach ${c.h}?`},
+  {q:`10 × ${r} = ?`,kind:'num',ans:10*r,hint:`Put a zero on the end of ${r}.`}],apply(){const a=me(),before=a.hp;a.hp=Math.min(a.max,a.hp+10*r);say(r?`${a.name} heals ${a.hp-before} HP!`:`Remainder 0, so no healing this time.`)}}}},
+ {id:'shield',name:'Square Shield',text:"Name the next perfect square above your HP. The next hit on you is cut in half.",plan(c){const r=Math.floor(Math.sqrt(c.m))+1;return{steps:[
+  {q:`What is the next perfect square above ${c.m}?`,es:'cuadrado perfecto',kind:'num',ans:r*r,hint:sqHint(c.m)}],apply(){me().shield=true;say(`${me().name} hides behind a Square Shield!`)}}}},
+ {id:'swap',name:'Prime Time Swap',text:"Answer a prime question, then swap your active Raizinator with one from your bench.",need:()=>bench('P').length>0,plan(){const n=pick([11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,57,59,61]);return{steps:[
+  {q:`Is ${n} a prime number?`,es:'número primo',kind:'yn',ans:isPrime(n),hint:`A prime can only be divided by 1 and itself. Try dividing ${n} by 3, 5 and 7.`}],apply:async()=>{await choose('swap');say(`Go, ${me().name}!`)}}}},
+ {id:'detect',name:'Divisibility Detector',text:"Pick every number the other HP divides by. Your next attack gets +20.",plan(c){const o=[2,3,5,9];return{steps:[
+  {q:`${c.h} divides evenly by…`,say:`Which of these does ${c.h} divide evenly by: 2, 3, 5, 9? Pick all that work, then press Check.`,es:'criterios de divisibilidad',kind:'multi',opts:o,ans:o.filter(d=>c.h%d==0),hint:'÷2: ends in 0, 2, 4, 6, 8.<br>÷3: digits add up to the 3 times table.<br>÷5: ends in 0 or 5.<br>÷9: digits add up to the 9 times table.'}],apply(){me().plus=(me().plus||0)+20;say(`+20 on ${me().name}'s next attack!`)}}}},
+ {id:'tree',name:"Professor's Factor Tree",text:"Count the prime factors of your HP (repeats count). Draw that many cards, up to 3.",plan(c){const n=primeFactors(c.m).length;return{steps:[
+  {q:`How many prime factors does ${c.m} have?`,say:`How many prime factors does ${c.m} have? Count the repeats too.`,es:'descomposición en factores primos',kind:'num',ans:n,hint:`Break it down, then count the numbers on the right:${ladder(c.m)}`}],apply(){const k=Math.min(Math.max(n,1),3);draw(k);say(`You draw ${k} card${k>1?'s':''}!`)}}}},
+ {id:'rocket',name:'Roman Rocket',text:"Blast the other Raizinator for a Roman numeral of damage.",plan(){const [r,v]=pick(ROMAN);return{steps:[romanQ(r,v)],apply:async q=>{const d=q=='reveal'?Math.round(v/2):v;say(`Roman Rocket hits for ${d}!`);return hit('O',d)}}}},
+ {id:'tonic',name:'Times Tonic',text:"Solve a times table. Your next attack does double damage.",plan(){const a=6+rnd(4),b=3+rnd(7);return{steps:[
+  {q:`${a} × ${b} = ?`,es:'tablas de multiplicar',kind:'num',ans:a*b,hint:`${a} × ${b-1} = ${a*(b-1)}. Add one more ${a}.`}],apply(){me().dbl=true;say(`${me().name}'s next attack does double damage!`)}}}}];
+/* Gear: stays attached. Two gear = evolution. */
+const GEAR={helmet:{name:'Prime Helmet',short:'Helmet'},armor:{name:'Square Armor',short:'Armor'},ring:{name:'Remainder Ring',short:'Ring'},claws:{name:'Power Claws',short:'Claws'}};
+const gearNeed=()=>me().gear.length<3;
+AS.push(
+ {id:'helmet',gear:1,name:'Prime Helmet',text:"Gear: stays on your Raizinator. +10 to every math attack.",need:gearNeed,plan(){const n=pick([21,23,27,29,31,33,37,39,41,43,47,49,51,53,57,59,61,63,67,69,71,73,77,79,83,87,89,91,97]);return{steps:[
+  {q:`Is ${n} a prime number?`,es:'número primo',kind:'yn',ans:isPrime(n),hint:`A prime can only be divided by 1 and itself. Try dividing ${n} by 3, 7 and 13.`}],apply:()=>attach('P','helmet')}}},
+ {id:'armor',gear:1,name:'Square Armor',text:"Gear: stays on your Raizinator. Every hit on it does 10 less.",need:gearNeed,plan(){const n=6+rnd(7);return{steps:[
+  {q:`${n}² = ?`,say:`${n} squared equals what?`,es:'al cuadrado',kind:'num',ans:n*n,hint:`${n}² means ${n} × ${n}.`}],apply:()=>attach('P','armor')}}},
+ {id:'ring',gear:1,name:'Remainder Ring',text:"Gear: stays on your Raizinator. Heals 10 HP at the start of each of your turns.",need:gearNeed,plan(){const b=3+rnd(6),a=b*(3+rnd(6))+1+rnd(b-1);return{steps:[
+  {q:`What is the remainder of ${a} ÷ ${b}?`,es:'el resto',kind:'num',ans:a%b,hint:`${b} × ${Math.floor(a/b)} = ${b*Math.floor(a/b)}. What's left over?`}],apply:()=>attach('P','ring')}}},
+ {id:'claws',gear:1,name:'Power Claws',text:"Gear: stays on your Raizinator. +20 to its quick attack.",need:gearNeed,plan(){const [b,n]=pick([[2,3],[2,4],[3,2],[4,2],[5,2],[2,5],[3,3]]),tw=Array(n).fill(b).join(' × ');return{steps:[
+  {q:`What is ${b}${sup(n)}?`,say:`What is ${b} to the power of ${n}?`,es:'potencias',kind:'num',ans:b**n,hint:`${b}${sup(n)} means ${tw}.`}],apply:()=>attach('P','claws')}}});
+/* Fractions homework: simplify with prime factors (m.c.d.) and compare with a common denominator (m.c.m.) */
+const pexp=n=>{const m={};primeFactors(n).forEach(p=>m[p]=(m[p]||0)+1);return Object.entries(m).map(([p,e])=>e>1?p+sup(e):p).join(' × ')};
+const SIMP=[[45,75],[48,84],[36,54],[72,108],[24,36],[18,30],[40,56],[30,42],[60,84],[28,70],[32,48],[54,90],[20,48],[42,56]];
+const mcdHint=(a,b)=>`${a} = ${pexp(a)}<br>${b} = ${pexp(b)}<br>Take only the primes they <b>share</b>, with the <b>smaller</b> exponent, and multiply them.`;
+const FRS=[[1,2],[1,3],[2,3],[1,4],[3,4],[2,5],[3,5],[4,5],[1,6],[5,6],[3,8],[5,8],[5,12],[7,12],[3,10],[7,10]];
+function cmpPair(){const [a,b]=pick(FRS);let c,d;if(Math.random()<.25){const k=2+rnd(2);c=a*k;d=b*k}else{do{[c,d]=pick(FRS)}while(c*b==a*d||b*d/gcd(b,d)>60)}return Math.random()<.5?[a,b,c,d]:[c,d,a,b]}
+AS.push(
+ {id:'simplify',name:'Shrink Ray',text:"Simplify a fraction with prime factors. Heal your Raizinator 2 × the m.c.d.",plan(){const [a,b]=pick(SIMP),g=gcd(a,b);return{steps:[
+  {q:`To simplify ${a}/${b}: m.c.d. of ${a} and ${b}?`,say:`To simplify ${a} over ${b}, first find the m.c.d., the greatest common factor, of ${a} and ${b}.`,es:'simplificar · máximo común divisor (m.c.d.)',kind:'num',ans:g,hint:mcdHint(a,b)},
+  {q:`Top: ${a} ÷ ${g} = ?`,kind:'num',ans:a/g,hint:`How many ${g}s fit in ${a}?`},
+  {q:`Bottom: ${b} ÷ ${g} = ?`,kind:'num',ans:b/g,hint:`How many ${g}s fit in ${b}?`}],apply(){const m=me(),before=m.hp;m.hp=Math.min(m.max,m.hp+2*g);say(`${a}/${b} shrinks to ${a/g}/${b/g}! ${m.name} heals ${m.hp-before} HP.`)}}}},
+ {id:'compare',name:'Fraction Face-off',text:"Is one fraction smaller, equal or bigger? Blast the other Raizinator for 40.",plan(){const [a,b,c,d]=cmpPair(),L=b*d/gcd(b,d),A=a*L/b,C=c*L/d,ans=A<C?'lt':A>C?'gt':'eq';return{steps:[
+  {q:`Common denominator for ${a}/${b} and ${c}/${d}: m.c.m. of ${b} and ${d}?`,say:`To compare ${a} over ${b} and ${c} over ${d}, find the m.c.m., the least common multiple, of ${b} and ${d}.`,es:'comparar fracciones · mínimo común múltiplo (m.c.m.)',kind:'num',ans:L,hint:lcmWalk(b,d)},
+  {q:`${a}/${b} ☐ ${c}/${d}`,say:`Which sign goes between ${a} over ${b} and ${c} over ${d}? Less than, equal, or greater than?`,kind:'pick',opts:[['lt','&lt;'],['eq','='],['gt','&gt;']],ans,hint:`${a}/${b} = ${A}/${L}<br>${c}/${d} = ${C}/${L}<br>Same bottom, so compare the tops: ${A} and ${C}.`}],apply:async q=>{const dm=q=='reveal'?20:40;say(`${a}/${b} ${ans=='lt'?'is smaller than':ans=='gt'?'is bigger than':'equals'} ${c}/${d}. Fraction Face-off hits for ${dm}!`);return hit('O',dm)}}}});
+const ASB=Object.fromEntries(AS.map(a=>[a.id,a]));
+const makeDeck=()=>shuffle(AS.flatMap(a=>Array(a.gear?3:2).fill(a.id)));
+const cnt=(r,k)=>r.gear.filter(g=>g==k).length;
+async function attach(side,key){const r=S[side].team[S[side].act];r.gear.push(key);render();
+ say(`${side=='P'?'':'Robo-Rival: '}${GEAR[key].name} attached to ${r.name}!`);await wait(900);
+ if(r.gear.length>=2&&!r.evo)await evolve(r);}
+function evolve(r){return new Promise(res=>{const e=EVO[r.name],old=r.svg,oldName=r.name;if(!e)return res();
+ Object.assign(r,{name:e.name,feats:e.feats,bio:e.bio,special:e.special,evo:true,max:r.max+40,hp:r.hp+40,simple:[r.simple[0],r.simple[1]+10]});r.svg=sprite(r);
+ panel.innerHTML=`<h2>What? ${oldName} is evolving!</h2><div class="evoshow">${old}<span class="arr">→</span>${r.svg}</div><p><b>${oldName}</b> evolved into <b>${e.name}</b>! +40 HP, a stronger quick attack, and a new math attack with harder problems: <b>${SP[e.special].name}</b>.</p><button class="go" id="evok">Awesome!</button>${lessonFor(e.special)?`<button class="ghost" id="evlearn">ⓘ Learn your new power</button>`:''}`;open();
+ if(auto)speak(`${oldName} evolved into ${e.name}! Plus 40 HP and harder math attacks.`);
+ panel.onclick=ev=>{if(ev.target.id=='evlearn')return openLesson(lessonFor(e.special));if(ev.target.id=='evok'){close();render();say(`${e.name} is ready!`);res()}}})}
+
+/* ---------- State ---------- */
+let S=null,total=0,auto=false;
+try{total=+localStorage.getItem('rr-stars')||0;auto=localStorage.getItem('rr-auto')=='1'}catch(e){}
+let LOG=[],GID=0,GN=0,GT0=0,QID=0;
+try{LOG=JSON.parse(localStorage.getItem('rr-log')||'[]');if(!Array.isArray(LOG))LOG=[]}catch(e){LOG=[]}
+QID=LOG.reduce((m,r)=>Math.max(m,r.qid||0),0);
+const saveLog=()=>{try{if(LOG.length>8000)LOG=LOG.slice(-8000);localStorage.setItem('rr-log',JSON.stringify(LOG))}catch(e){}};
+function rec(o){if(o.ms>600000)o.ms=600000;LOG.push(Object.assign({t:Date.now(),g:GID,tts:auto?1:0},o,{q:strip(o.q)}));saveLog()}
+const me=()=>S.P.team[S.P.act],foe=()=>S.O.team[S.O.act];
+const bench=s=>S[s].team.filter((r,i)=>i!=S[s].act&&r.hp>0);
+const ko=s=>S[s].team.filter(r=>r.hp<=0).length;
+const modal=$('#modal'),panel=$('#panel');
+const open=()=>{modal.hidden=false},close=()=>{modal.hidden=true;window.onkeydown=null};
+function speak(t,queue){try{const s=window.speechSynthesis;if(!queue)s.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,' ').replace(/= \?/g,'equals what?').replace(/×/g,' times ').replace(/÷/g,' divided by ').replace(/−/g,' minus ').replace(/⅗/g,'three fifths').replace(/½/g,'one half').replace(/¾/g,'three quarters').replace(/⅝/g,'five eighths').replace(/⅔/g,'two thirds').replace(/⅘/g,'four fifths').replace(/⅚/g,'five sixths').replace(/²/g,' squared').replace(/³/g,' cubed').replace(/∛/g,'cube root of ').replace(/√/g,'square root of ').replace(/²/g,' squared').replace(/³/g,' cubed').replace(/\bHP\b/g,'H P').replace(/Raíz/g,'Rah-eess'));u.lang='en-US';u.rate=.92;s.speak(u)}catch(e){}}
+function say(m){$('#log').textContent=m;if(auto)speak(m,true)}
+function star(){S.stars++;total++;try{localStorage.setItem('rr-stars',total)}catch(e){}$('#starN').textContent=total}
+function draw(n){for(let i=0;i<n;i++){if(!S.P.deck.length)S.P.deck=makeDeck();if(S.P.hand.length<6)S.P.hand.push(S.P.deck.pop())}}
+const mk=r=>{const o={...r,max:r.hp,color:TYPES[r.type],gear:[],feats:[r.feat]};o.svg=sprite(o);return o};
+const cardSay=r=>{const sp=SP[r.special];return `${r.name}. ${r.type} type. ${r.hp} HP out of ${r.max}. ${r.gear.length?'Gear: '+r.gear.map(g=>GEAR[g].name).join(', ')+'.':''} ${r.bio} Attacks: ${r.simple[0]}, ${r.simple[1]} damage, no math. ${sp.name}: ${sp.text}`};
+
+/* ---------- Render ---------- */
+function cardHTML(r,side){const pct=Math.round(r.hp/r.max*100),sp=SP[r.special],can=side=='P'&&S.turn=='P'&&!S.busy&&!S.over;
+ const gearH=r.gear.map(g=>`<span class="gear">${GEAR[g].short}</span>`).join('')+(r.evo?'<span class="evob">Evolved</span>':`<span class="prog">Gear ${r.gear.length}/2 to evolve</span>`);
+ const badges=gearH+[r.shield&&'Shield',r.plus&&`+${r.plus}`,r.dbl&&'×2',r.locked&&'Locked'].filter(Boolean).map(b=>`<span class="bdg">${b}</span>`).join('');
+ const mv=(k,n,t,d,math)=>side=='P'?`<button class="move" data-atk="${k}" ${can?'':'disabled'}><span class="mn">${n}${math?'<em>math</em>':''}</span><span class="mt">${t}</span><span class="md">${d}</span></button>`:`<div class="move"><span class="mn">${n}${math?'<em>math</em>':''}</span><span class="mt">${t}</span><span class="md">${d}</span></div>`;
+ return `<article class="card ${r.evo?'evo':''}" style="--c:${r.color}"><div class="ctop"><h3>${r.name}</h3><span class="hp">HP <b>${r.hp}</b><small>/${r.max}</small></span></div><div class="art">${r.svg}</div><div class="bar ${pct<34?'low':''}"><i style="width:${pct}%"></i></div><div class="meta"><span class="type">${r.type} type</span>${badges}<button class="say" data-say="${side}" aria-label="Read card aloud">${SPK}</button></div><p class="bio">${r.bio}</p><div class="atk">${mv('simple',r.simple[0],'Quick attack, no math.',r.simple[1])}${mv('special',sp.name,sp.text,'?',1)}${lessonFor(r.special)?`<button class="learn" data-learn="${lessonFor(r.special)}">ⓘ Learn how: ${LESSONS[lessonFor(r.special)].title}</button>`:''}</div></article>`}
+const tile=(r,i,attr='')=>`<${attr?'button':'div'} class="tile ${r.hp<=0?'ko':''}" style="--c:${r.color}" ${attr}><div class="tart">${r.svg}</div><b>${r.name}</b><span>${r.hp<=0?'Knocked out':`HP ${r.hp}/${r.max}`}</span></${attr?'button':'div'}>`;
+function render(){if(!S)return;
+ $('#oAct').innerHTML=cardHTML(foe(),'O');$('#pAct').innerHTML=cardHTML(me(),'P');
+ $('#oBench').innerHTML=S.O.team.map((r,i)=>i==S.O.act?'':tile(r,i)).join('');
+ $('#pBench').innerHTML=S.P.team.map((r,i)=>i==S.P.act?'':tile(r,i)).join('');
+ const can=S.turn=='P'&&!S.busy&&!S.over;
+ $('#hand').innerHTML=S.P.hand.length?S.P.hand.map((id,i)=>{const a=ASB[id],ok=can&&!(a.gear?S.usedG:S.usedA)&&(!a.need||a.need());return `<article class="acard"><h3>${a.name}</h3><p>${a.text}</p><div class="arow"><button class="say" data-asay="${id}" aria-label="Read card aloud">${SPK}</button><button class="play" data-play="${i}" ${ok?'':'disabled'}>${a.gear?'Attach':'Play'}</button></div></article>`}).join(''):'<p class="empty">No cards right now. You draw one each turn.</p>';
+ $('#turn').textContent=S.over?'Game over':S.turn=='P'?'Your turn':"Robo-Rival's turn";$('#starN').textContent=total}
+
+/* ---------- Quiz ---------- */
+function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,val='',sel=new Set(),done=false,t0=0,fOk=null,fMs=0,fAns='',hb=false;const qid=++QID;
+ const fmt=s=>s.kind=='yn'?(s.ans?'Yes':'No'):s.kind=='pick'?s.opts.find(o=>o[0]==s.ans)[1]:s.kind=='multi'?(s.ans.length?s.ans.map(x=>'÷ '+x).join(', '):'none of them'):s.ans;
+ const inp=s=>s.kind=='num'?`<div class="ans" id="ans" aria-live="polite">&nbsp;</div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Delete">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">Go</button></div>`
+  :s.kind=='yn'?`<div class="yn"><button data-yn="1" class="yes">Yes</button><button data-yn="0" class="no">No</button></div>`
+  :s.kind=='pick'?`<div class="chips">${s.opts.map(o=>`<button data-p="${o[0]}">${o[1]}</button>`).join('')}</div>`
+  :`<div class="chips">${s.opts.map(o=>`<button data-m="${o}" aria-pressed="false">÷ ${o}</button>`).join('')}</div><button class="go" data-k="ok">Check</button>`;
+ const show=()=>{const s=steps[i];tries=0;val='';sel=new Set();done=false;t0=Date.now();fOk=null;hb=false;
+  panel.innerHTML=`<div class="qhead"><span>${title}</span><span class="dots">${steps.map((_,j)=>`<i class="${j<i?'done':j==i?'now':''}"></i>`).join('')}</span></div><div class="qrow"><h2>${s.q}</h2><button class="say" id="qsay" aria-label="Read question aloud">${SPK}</button></div>${s.es?`<p class="es">En español: ${s.es}</p>`:''}${inp(s)}<div id="fb" class="fb" aria-live="polite"></div><div id="hint" class="hint" hidden>${s.hint||''}</div><button class="ghost" id="hbtn">Show hint</button>${lk?`<button class="ghost" id="lbtn">ⓘ Lesson</button>`:''}`;
+  open();if(auto)speak(s.say||s.q)};
+ const upd=()=>{const a=$('#ans');if(a)a.textContent=val||' '};
+ const next=()=>{i++;if(i<steps.length)show();else{window.onkeydown=null;res(q)}};
+ const judge=v=>{if(done)return;const s=steps[i];let ok;
+  if(s.kind=='num'){if(val==='')return;ok=+val===s.ans}else if(s.kind=='yn'||s.kind=='pick')ok=v===s.ans;else ok=s.ans.length==sel.size&&s.ans.every(x=>sel.has(x));
+  const fb=$('#fb');
+  if(fOk===null){fOk=ok;fMs=Date.now()-t0;fAns=s.kind=='num'?val:s.kind=='yn'?(v?'yes':'no'):s.kind=='pick'?v:[...sel].sort((a,b)=>a-b).join('/')||'none'}
+  const lg=rev=>rec({src:'battle',qid,topic:lk||'',title,q:s.q,ans:Array.isArray(s.ans)?(s.ans.join('/')||'none'):s.kind=='yn'?(s.ans?'yes':'no'):s.ans,a:fAns,ok:fOk?1:0,ms:fMs,hint:hb?1:0,tries:rev?tries:tries+1,rev:rev?1:0,step:i+1,of:steps.length});
+  if(ok){lg(0);done=true;fb.className='fb good';fb.textContent=pick(['Yes! Nailed it.','Correct!','Exactly right!','You got it!']);setTimeout(next,850);return}
+  tries++;
+  if(tries==1){if(q=='star')q='hint';fb.className='fb bad';fb.textContent="Not quite. Here's a hint, try again.";$('#hint').hidden=false;val='';upd();return}
+  q='reveal';lg(1);done=true;fb.className='fb bad';fb.innerHTML=`The answer is <b>${fmt(s)}</b>. <button class="go sm" id="nx">Next</button>`;$('#hint').hidden=false};
+ panel.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id=='nx')return next();
+  if(t.id=='lbtn'){if(q=='star')q='hint';if(fOk===null)hb=true;return openLesson(lk)}
+  if(t.id=='hbtn'){$('#hint').hidden=false;if(q=='star')q='hint';if(fOk===null)hb=true;return}
+  if(t.id=='qsay'){const s=steps[i];return speak(s.say||s.q)}
+  if(done)return;
+  const k=t.dataset.k;
+  if(k!==undefined){if(k=='ok')judge();else if(k=='del'){val=val.slice(0,-1);upd()}else if(val.length<4){val+=k;upd()}return}
+  if(t.dataset.yn!==undefined)return judge(t.dataset.yn=='1');
+  if(t.dataset.p!==undefined)return judge(t.dataset.p);
+  if(t.dataset.m!==undefined){const m=+t.dataset.m;sel.has(m)?sel.delete(m):sel.add(m);t.setAttribute('aria-pressed',sel.has(m))}};
+ window.onkeydown=e=>{const s=steps[i];if(!s||s.kind!='num'||done)return;if(/^[0-9]$/.test(e.key)&&val.length<4){val+=e.key;upd()}else if(e.key=='Backspace'){val=val.slice(0,-1);upd()}else if(e.key=='Enter')judge()};
+ show()})}
+
+function choose(mode){return new Promise(res=>{const opts=S.P.team.map((r,i)=>({r,i})).filter(o=>o.r.hp>0&&(mode=='start'||o.i!=S.P.act));
+ panel.innerHTML=`<h2>${mode=='start'?'Pick your first Raizinator':mode=='ko'?'Who goes in next?':'Swap in which Raizinator?'}</h2><div class="pick">${opts.map(o=>tile(o.r,o.i,`data-i="${o.i}"`)).join('')}</div>`;open();
+ panel.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;S.P.act=+b.dataset.i;close();render();res()}})}
+
+/* ---------- Battle ---------- */
+async function hit(side,d,pierce){const t=S[side].team[S[side].act];
+ if(pierce)d=t.hp;else if(t.shield){d=Math.ceil(d/2);t.shield=false;say(`Square Shield cuts it in half: ${d} damage.`)}
+ if(!pierce&&cnt(t,'armor')&&d>0){d=Math.max(0,d-10*cnt(t,'armor'));say(`Square Armor blocks some: ${d} damage.`)}
+ t.hp=Math.max(0,t.hp-d);render();
+ const el=$(side=='O'?'#oAct .card':'#pAct .card');if(el&&d>0){el.classList.add('hurt');el.insertAdjacentHTML('beforeend',`<span class="dmg">−${d}</span>`)}
+ await wait(1100);if(t.hp>0)return false;
+ say(`${t.name} is knocked out!`);await wait(1200);
+ if(!bench(side).length){end(side=='O'?'P':'O');return true}
+ if(side=='O'){const n=pick(bench('O'));S.O.act=S.O.team.indexOf(n);render();say(`Robo-Rival sends in ${n.name}!`);await wait(1200)}
+ else await choose('ko');
+ return false}
+
+async function attack(kind){if(S.turn!='P'||S.busy||S.over)return;S.busy=true;render();const a=me();let d,label,lock=false,pierce=false;
+ if(kind=='simple'){d=a.simple[1]+20*cnt(a,'claws');label=a.simple[0]}
+ else{const sp=SP[a.special],pl=sp.plan({h:foe().hp,m:a.hp,ko:ko('P')});label=sp.name;
+  const q=await quiz(`${a.name} · ${sp.name}`,pl.steps,lessonFor(a.special));close();d=pl.dmg;
+  if(q=='star')star();if(q=='reveal')d=Math.round(d/2);lock=!!pl.lock;pierce=!!pl.ko&&q!='reveal';
+  if(q=='star')label+=' (★ Brain Star!)';else if(q=='reveal')label+=' (half power after the answer was shown)'}
+ let extra='';if(kind=='special'&&cnt(a,'helmet')){d+=10*cnt(a,'helmet');extra+=' with Prime Helmet power'}if(a.plus){d+=a.plus;extra+=` +${a.plus} from the Detector`;a.plus=0}if(a.dbl){d*=2;extra+=', doubled by Times Tonic';a.dbl=false}
+ say(`${a.name} uses ${label}: ${d} damage${extra}!`);
+ const t=foe(),over=await hit('O',d,pierce);if(over)return;
+ if(lock&&t.hp>0){t.locked=true;say(`${t.name} is locked and will skip its next turn!`);render();await wait(1300)}
+ await wait(400);oppTurn()}
+
+async function playA(i){if(S.turn!='P'||S.busy||S.over)return;const a=ASB[S.P.hand[i]];if((a.gear?S.usedG:S.usedA)||(a.need&&!a.need()))return;
+ S.busy=true;render();const pl=a.plan({h:foe().hp,m:me().hp,ko:ko('P')});
+ const q=await quiz(a.name,pl.steps,lessonFor(a.id));close();if(q=='star')star();
+ S.P.hand.splice(i,1);if(a.gear)S.usedG=true;else S.usedA=true;const over=await pl.apply(q);if(over)return;
+ if(q=='star')$('#log').textContent+=' ★ Brain Star!';S.busy=false;render()}
+
+function check(f,sp,text){return new Promise(res=>{panel.innerHTML=`<div class="qhead"><span>Robo-Rival's turn</span></div><div class="qrow"><h2>${f.name} uses ${sp.name}!</h2><button class="say" id="csay" aria-label="Read aloud">${SPK}</button></div><p class="es" style="font-style:normal">${sp.text}</p><div class="robo"><span>Robo-Rival worked it out:</span><b>${text}</b></div><p><b>Is the robot's math right?</b> Catch a mistake to block the attack.</p><div id="chk"><div class="yn"><button class="yes" data-v="1">Right</button><button class="no" data-v="0">Wrong!</button></div>${lessonFor(f.special)?`<button class="ghost" id="clearn">ⓘ Lesson: ${LESSONS[lessonFor(f.special)].title}</button>`:''}</div>`;open();
+ if(auto)speak(`${f.name} uses ${sp.name}. Robo-Rival says: ${text}. Is the robot right?`);
+ panel.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='clearn')return openLesson(lessonFor(f.special));if(b.id=='csay')return speak(`${sp.text}. Robo-Rival says: ${text}. Is the robot right?`);if(b.dataset.v!==undefined)res(b.dataset.v=='1')}})}
+function outcome(html){return new Promise(res=>{$('#chk').innerHTML=`<div class="fb">${html}</div><button class="go" id="okb">OK</button>`;if(auto)speak(html);panel.onclick=e=>{if(e.target.id=='okb')res()}})}
+
+async function oppTurn(){if(S.over)return;S.turn='O';S.busy=true;render();const f=foe();
+ S.oTurns++;
+ if(cnt(f,'ring')&&f.hp<f.max){const h=Math.min(f.max-f.hp,10*cnt(f,'ring'));f.hp+=h;render();say(`Remainder Ring heals ${f.name} ${h} HP.`);await wait(1100)}
+ if(f.locked){f.locked=false;say(`${f.name} is locked and skips its turn!`);render();await wait(1700);return startP()}
+ say("Robo-Rival's turn…");await wait(1000);
+ if(S.oTurns%2==0&&f.gear.length<3)await attach('O',pick(Object.keys(GEAR)));
+ const sp=SP[f.special],pl=sp.plan({h:me().hp,m:f.hp,ko:ko('O')});
+ const useSp=pl.dmg>=f.simple[1]?Math.random()<.85:Math.random()<.25;
+ if(!useSp){const sd=f.simple[1]+20*cnt(f,'claws');say(`${f.name} uses ${f.simple[0]} for ${sd} damage.`);await wait(700);if(await hit('P',sd))return;return startP()}
+ const fib=!pl.noFib&&Math.random()<.3;let claimed=pl.dmg;
+ if(fib){claimed=pl.dmg+pick([10,-10,5,-5,20]);if(claimed<=0)claimed=pl.dmg+10}
+ const text=fib?pl.explain.replace(/\d+(?!.*\d)/,claimed):pl.explain;
+ const ct=Date.now(),right=await check(f,sp,text);rec({src:'check',topic:lessonFor(f.special)||'',title:sp.name,q:text,ans:fib?'wrong':'right',a:right?'right':'wrong',ok:(fib?!right:right)?1:0,ms:Date.now()-ct,hint:0,tries:1,rev:0,step:1,of:1});let d=pl.dmg+10*cnt(f,'helmet'),msg;
+ if(fib&&!right){star();d=0;msg=`You caught the robot! The real answer was ${pl.dmg}. ${sp.name} fizzles. ★ Brain Star!`}
+ else if(fib)msg=`The robot fibbed! It said ${claimed}, but the real answer is ${pl.dmg}. Always double-check!`;
+ else if(right)msg='Right. Good checking!';
+ else msg=`Actually the robot was right this time: ${pl.explain}`;
+ await outcome(msg);close();
+ if(d>0){say(`${f.name} uses ${sp.name} for ${d} damage!`);const t=me();if(await hit('P',d,!!pl.ko))return;
+  if(pl.lock&&t.hp>0){t.locked=true;say(`${t.name} is locked and will skip a turn!`);render();await wait(1400)}}
+ else say(`${sp.name} was blocked!`);
+ startP()}
+
+async function startP(){if(S.over)return;S.turn='P';S.usedA=false;S.usedG=false;S.busy=false;draw(1);const a=me();
+ if(cnt(a,'ring')&&a.hp<a.max){const h=Math.min(a.max-a.hp,10*cnt(a,'ring'));a.hp+=h;render();say(`Remainder Ring heals ${a.name} ${h} HP.`);await wait(1100)}
+ if(a.locked){a.locked=false;S.busy=true;render();say(`${a.name} is locked by Divisibility Lock and skips this turn.`);await wait(1800);S.busy=false;return oppTurn()}
+ render();say('Your turn! Play an Assistinator if you like, then pick an attack.')}
+
+function end(w){S.over=true;S.busy=true;render();setTimeout(()=>{panel.innerHTML=`<h2>${w=='P'?'Rey Raíz crowns you a Math Champion!':'Robo-Rival wins this time'}</h2><p>${w=='P'?'Your team knocked out all three Raizinators.':'Every battle makes your math stronger. Try again!'}</p><p class="stars" style="color:var(--ink)">★ ${S.stars} Brain Star${S.stars==1?'':'s'} this game</p><button class="go" id="again">Play again</button>`;open();panel.onclick=e=>{if(e.target.id=='again'){close();newGame()}};say(w=='P'?'You win!':'Robo-Rival wins. Rematch?')},800)}
+
+async function newGame(){GID=Date.now();GN=0;GT0=Date.now();const pool=shuffle(REZ.slice()).slice(0,6).map(mk);
+ S={P:{team:pool.slice(0,3),act:0,hand:[],deck:makeDeck()},O:{team:pool.slice(3),act:0},turn:'P',usedA:false,usedG:false,oTurns:0,busy:true,stars:0,over:false};
+ draw(4);render();say('Pick the Raizinator you want to start with.');await choose('start');S.busy=false;render();
+ say(`Go, ${me().name}! Your turn: play an Assistinator if you like, then pick an attack.`)}
+
+/* ---------- Lessons: full-screen tutorials, one per math topic ---------- */
+const RM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+let LT=[];const lclear=()=>{LT.forEach(clearTimeout);LT=[]};
+const lrun=fns=>{if(RM())return fns.forEach(f=>f());fns.forEach((f,i)=>LT.push(setTimeout(f,300+i*330)))};
+const lcap=(el,cap)=>()=>{if(cap)el.querySelector('#lcap').innerHTML=cap};
+const CAP='<p class="lcap" id="lcap">&nbsp;</p>';
+const chipRow=(id,label,vals)=>`<div class="lrow"><span class="llbl">${label}</span><div class="chips2" id="${id}">${vals.map((v,i)=>`<span class="chip hid" data-v="${v}" data-i="${i}">${v}</span>`).join('')}</div></div>`;
+/* rows: [left, right, 1=✓ 0=✗] */
+function lrows(el,rows,cap,head){el.innerHTML=(head?`<p class="lhead">${head}</p>`:'')+`<div class="ldown">${rows.map(r=>`<div class="drow hid ${r[2]===1?'yes':r[2]===0?'no':''}"><span>${r[0]}</span><span>${r[1]??''}</span><b class="mk">${r[2]===1?'✓':r[2]===0?'✗':''}</b></div>`).join('')}</div>`+CAP;
+ lrun([...[...el.querySelectorAll('.drow')].map(d=>()=>d.classList.remove('hid')),lcap(el,cap)])}
+/* chips: groups [{label, vals, on(v,i), best(v,i), instant}] */
+function lchips(el,groups,cap){el.innerHTML=groups.map((g,k)=>chipRow('g'+k,g.label,g.vals)).join('')+CAP;const fns=[];
+ groups.forEach((g,k)=>{const cs=[...el.querySelectorAll(`#g${k} .chip`)];if(g.instant)fns.push(()=>cs.forEach(c=>c.classList.remove('hid')));else cs.forEach(c=>fns.push(()=>c.classList.remove('hid')))});
+ const mark=(key,cls)=>{if(groups.some(g=>g[key]))fns.push(()=>groups.forEach((g,k)=>el.querySelectorAll(`#g${k} .chip`).forEach((c,i)=>{if(g[key]&&g[key](isNaN(+c.dataset.v)?c.dataset.v:+c.dataset.v,i))c.classList.add(cls)})))};
+ mark('on','on');mark('best','best');fns.push(lcap(el,cap));lrun(fns)}
+function lbar(el,de,nu,labels,rows,cap){el.innerHTML=`<div class="bar2">${Array.from({length:de},(_,i)=>`<span>${labels?labels[i]??'':''}</span>`).join('')}</div>`+(rows?`<div class="ldown" style="margin-top:12px">${rows.map(r=>`<div class="drow hid"><span>${r[0]}</span><span>${r[1]||''}</span><b class="mk"></b></div>`).join('')}</div>`:'')+CAP;
+ lrun([...[...el.querySelectorAll('.bar2 span')].slice(0,nu).map(s=>()=>s.classList.add('on')),...[...el.querySelectorAll('.drow')].map(d=>()=>d.classList.remove('hid')),lcap(el,cap)])}
+function ldots(el,total,size,cap){const g=Math.floor(total/size),r=total%size;el.innerHTML=`<div class="dgrp">${Array.from({length:g},()=>`<span class="grp hid">${'<i class="dot"></i>'.repeat(size)}</span>`).join('')}${r?`<span class="grp left hid">${'<i class="dot"></i>'.repeat(r)}</span>`:''}</div>`+CAP;
+ lrun([...[...el.querySelectorAll('.grp')].map(x=>()=>x.classList.remove('hid')),lcap(el,cap)])}
+function lgrid(el,n,cap){el.innerHTML=`<div class="sq" style="grid-template-columns:repeat(${n},18px)">${Array.from({length:n},(_,r)=>`<i class="dot hid" data-r="${r}"></i>`.repeat(n)).join('')}</div>`+CAP;
+ lrun([...Array.from({length:n},(_,r)=>()=>el.querySelectorAll(`.dot[data-r="${r}"]`).forEach(d=>d.classList.remove('hid'))),lcap(el,cap)])}
+function larea(el,a,b,cap){const t=a-a%10,o=a%10;el.innerHTML=`<p class="lcap" style="margin:0 0 10px">${a} = ${t} + ${o}</p><div class="area"><div class="ab hid" style="flex:${t}"><small>${t} × ${b}</small><b>${t*b}</b></div>${o?`<div class="ab hid" style="flex:${Math.max(o,5)}"><small>${o} × ${b}</small><b>${o*b}</b></div>`:''}</div>`+CAP;
+ lrun([...[...el.querySelectorAll('.ab')].map(x=>()=>x.classList.remove('hid')),lcap(el,cap||`${t*b} + ${o*b} = <b>${a*b}</b>`)])}
+function lladder(el,n,cap){let x=n,r='';for(const d of primeFactors(n)){r+=`<tr class="hid"><td>${x}</td><td>${d}</td></tr>`;x/=d}el.innerHTML=`<div style="display:grid;justify-content:center"><table class="lad big">${r}<tr class="hid"><td>1</td><td></td></tr></table></div>`+CAP;
+ lrun([...[...el.querySelectorAll('.lad tr')].map(t=>()=>t.classList.remove('hid')),lcap(el,cap)])}
+
+/* helpers used by lesson text and practice */
+const NW=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+const DW={2:['half','halves'],3:['third','thirds'],4:['quarter','quarters'],5:['fifth','fifths'],6:['sixth','sixths'],8:['eighth','eighths']};
+const fracWords=(a,b)=>`${NW[a]} ${DW[b][a==1?0:1]}`;
+const FU={'1/2':'½','1/3':'⅓','1/4':'¼','2/3':'⅔','3/4':'¾','1/5':'⅕','2/5':'⅖','3/5':'⅗','4/5':'⅘','1/6':'⅙','5/6':'⅚','1/8':'⅛','3/8':'⅜','5/8':'⅝'};
+const fu=(a,b)=>FU[a+'/'+b]||`${a}/${b}`;
+const RP=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+const romanParts=n=>{const o=[];for(const [v,s] of RP)while(n>=v){o.push([s,v]);n-=v}return o};
+const toRoman=n=>romanParts(n).map(p=>p[0]).join('');
+const dsum=n=>String(n).split('').map(Number);
+function divWhy(n,d){const s=dsum(n),sum=s.reduce((a,b)=>a+b,0),ends=n%10,l2=n%100;let why;
+ if(d==2)why=`The last digit is ${ends}, which is ${ends%2?'odd':'even'}.`;
+ else if(d==5)why=`The last digit is ${ends}. It needs to be 0 or 5.`;
+ else if(d==3||d==9)why=`Add the digits: ${s.join(' + ')} = ${sum}. Is ${sum} in the ${d} times table? ${sum%d?'No.':'Yes!'}`;
+ else if(d==4)why=`Look at the last two digits: ${l2}. ${l2} ÷ 4 ${l2%4?`leaves ${l2%4}`:`= ${l2/4}`}.`;
+ else if(d==6)why=`It needs to be even AND divide by 3. Even? ${n%2?'No':'Yes'}. Digits: ${s.join(' + ')} = ${sum}, ${sum%3?'not':''} in the 3 times table.`;
+ return `${why} So ${n} ÷ ${d} ${n%d?`leaves ${n%d}: it does not divide evenly`:`= ${n/d} exactly`}.`}
+const timesWalk=(a,b)=>b==9?`${a} × 10 = ${a*10}. Take away one ${a}: ${a*10} − ${a} = ${a*9}.`:b==5?`${a} × 10 = ${a*10}. Half of that is ${a*5}.`:b==4?`Double ${a} = ${a*2}. Double again = ${a*4}.`:b==8?`Double ${a} three times: ${a*2}, ${a*4}, ${a*8}.`:`${a} × ${b-1} = ${a*(b-1)}. Add one more ${a}: ${a*b}.`;
+function gcfWalk(a,b){const s=Math.min(a,b),L=Math.max(a,b),out=[];for(const f of factors(s).reverse()){out.push(`${f}: ${L} ÷ ${f} ${L%f?`leaves ${L%f} ✗`:`= ${L/f} ✓`}`);if(L%f==0)break}return `Count down from ${s}:<br>`+out.join('<br>')}
+const lcmOf=(a,b)=>a*b/gcd(a,b);
+function lcmWalk(a,b){const s=Math.min(a,b),L=Math.max(a,b),out=[];for(let m=L;;m+=L){out.push(`${m}: ${m} ÷ ${s} ${m%s?`leaves ${m%s} ✗`:`= ${m/s} ✓`}`);if(m%s==0)break}return `Count up by ${L}:<br>`+out.join('<br>')}
+
+const LESSONS={
+ factors:{title:'Factors',es:'divisores o factores',powers:['factorCount','factorCount2'],screens:[
+  {h:'What is a factor?',text:'A factor is a number that divides into another number <b>evenly</b>, with nothing left over.',say:'What is a factor? A factor is a number that divides into another number evenly, with nothing left over. 3 is a factor of 12, because 12 divided by 3 is 4. 5 is not a factor of 12, because 12 divided by 5 leaves 2 left over.',draw:el=>lrows(el,[['12 ÷ 3 = 4','nothing left over',1],['12 ÷ 5 = 2 r 2','2 left over',0]],'3 is a factor of 12. 5 is not.')},
+  {h:'Find them all with factor pairs',text:'Start at 1 and go up. When a number works, its partner works too. Stop when the pairs meet in the middle.',say:'Find all the factors with factor pairs. Start at 1 and go up. When a number works, its partner works too. Stop when the pairs meet in the middle. For 36: 1 times 36, 2 times 18, 3 times 12, 4 times 9. 5 does not work. 6 times 6, and now the pairs have met.',draw:el=>{const n=36,rows=[];for(let i=1;i*i<=n;i++)rows.push(n%i?[`${i}?`,`${n} ÷ ${i} leaves ${n%i}`,0]:[`${i} × ${n/i}`,i*i==n?'the pairs meet here':`${i} and ${n/i} are factors`,1]);lrows(el,rows,'36 has 9 factors: 1, 2, 3, 4, 6, 9, 12, 18, 36.','All the factors of <b>36</b>')},replay:1},
+  {h:'Counting tip',text:'Count <b>both</b> numbers in every pair. A pair like 6 × 6 counts only <b>once</b>. Factor Swarm does 10 damage for each factor!',say:'Counting tip. Count both numbers in every pair. A pair like 6 times 6 counts only once. 36 has 9 factors, so Factor Swarm would do 90 damage!',draw:el=>lchips(el,[{label:'Factors of 36',vals:factors(36),on:()=>true,best:v=>v==6}],'9 factors → Factor Swarm does 10 × 9 = <b>90</b>'),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const n=pick([12,16,18,20,24,28,30,36,40,45,48]),f=factors(n);return{q:`How many factors does ${n} have?`,ans:f.length,why:f.join(', '),walk:pairsHint(n)}}}]},
+ primes:{title:'Prime numbers and prime factors',es:'números primos y factores primos',powers:['largestPrime','largestPrime2','swap','helmet','tree'],screens:[
+  {h:'What is a prime number?',text:'A prime number has exactly two factors: 1 and itself. 7 is prime. 8 is not, because 2 × 4 = 8. The number 1 is <b>not</b> prime.',say:'What is a prime number? A prime number has exactly two factors: 1 and itself. 7 is prime. 8 is not, because 2 times 4 is 8. The number 1 is not prime. The primes up to 30 are 2, 3, 5, 7, 11, 13, 17, 19, 23 and 29.',draw:el=>lchips(el,[{label:'1 to 30',vals:Array.from({length:30},(_,i)=>i+1),instant:1,on:v=>isPrime(v)}],'Primes up to 30: <b>2, 3, 5, 7, 11, 13, 17, 19, 23, 29</b>'),replay:1},
+  {h:'Break a number into primes',text:'Use the ladder. Divide by the smallest prime that works, write it on the right, and keep going until you reach 1.',say:'Break a number into primes with the ladder. Divide by the smallest prime that works, write it on the right, and keep going until you reach 1. 84 divided by 2 is 42. 42 divided by 2 is 21. 21 divided by 3 is 7. 7 divided by 7 is 1. So 84 is 2 times 2 times 3 times 7.',draw:el=>lladder(el,84,'84 = <b>2 × 2 × 3 × 7</b>'),replay:1},
+  {h:'The largest prime factor',text:'When the ladder is done, the biggest number on the right is the <b>largest prime factor</b>. Prime Strike does 10 × that number, up to 80!',say:'The largest prime factor. When the ladder is done, the biggest number on the right is the largest prime factor. For 84 that is 7, so Prime Strike does 10 times 7, which is 70.',draw:el=>lchips(el,[{label:'84 =',vals:[2,2,3,7],best:v=>v==7}],'Largest prime factor of 84: <b>7</b> → Prime Strike does <b>70</b>'),replay:1},
+  {h:'Big numbers (Kilosaur)',text:'Example: the largest prime factor of <b>1081</b>. Try the primes in order: 2, 3, 5, 7, 11, 13, 17, 19, 23… Stop at the first one that divides evenly.',say:'Big numbers, for Kilosaur. Try the primes in order: 2, 3, 5, 7, 11, 13, 17, 19, 23, and so on. Stop at the first one that divides evenly. For 1081, nothing works until 23. 1081 divided by 23 is 47, and 47 is prime. So the largest prime factor is 47.',draw:el=>{const n=1081,rows=[];for(const p of [2,3,5,7,11,13,17,19,23]){rows.push(n%p?[`1081 ÷ ${p}`,`leaves ${n%p}`,0]:[`1081 ÷ ${p}`,`= ${n/p}, and ${n/p} is prime`,1]);if(n%p==0)break}lrows(el,rows,'1081 = 23 × 47. Largest prime factor: <b>47</b>','Largest prime factor of <b>1081</b>?')},replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{if(Math.random()<.4){const n=pick([21,23,27,29,31,33,37,39,41,49,51,53,57,59,61,63,67,71,77,79,83,87,89,91,97]);const f=primeFactors(n);return{q:`Is ${n} a prime number?`,kind:'yn',ans:isPrime(n),walk:isPrime(n)?`${n} can only be divided by 1 and ${n}. It is prime.`:`${n} = ${f.join(' × ')}, so it is not prime.`}}
+   const n=pick([30,42,44,52,60,66,70,78,84,90,98,102,110,126]),pf=primeFactors(n);return{q:`Largest prime factor of ${n}?`,ans:Math.max(...pf),why:`${n} = ${pf.join(' × ')}`,walk:`Use the ladder:${ladder(n)}`}}}]},
+ divisibility:{title:'Divisibility rules',es:'criterios de divisibilidad',powers:['div3','div2','detect'],screens:[
+  {h:'Divisibility rules',text:'Quick tricks to tell if a number divides evenly, <b>without</b> doing the division.',say:'Divisibility rules are quick tricks to tell if a number divides evenly, without doing the division. Divides by 2: the last digit is 0, 2, 4, 6 or 8. By 5: the last digit is 0 or 5. By 10: the last digit is 0. By 3: the digits add up to the 3 times table. By 9: the digits add up to the 9 times table. By 4: the last two digits divide by 4. By 6: it divides by 2 and by 3.',draw:el=>lrows(el,[['÷ 2','last digit is 0, 2, 4, 6 or 8'],['÷ 5','last digit is 0 or 5'],['÷ 10','last digit is 0'],['÷ 3','digits add up to the 3 times table'],['÷ 9','digits add up to the 9 times table'],['÷ 4','last two digits divide by 4'],['÷ 6','divides by 2 AND by 3']])},
+  {h:'The digit-sum trick (÷3 and ÷9)',text:'Add up the digits. If the total is in the 3 times table, the number divides by 3. If it is in the 9 times table, it divides by 9.',say:'The digit-sum trick, for 3 and 9. Add up the digits. For 84: 8 plus 4 is 12. 12 is in the 3 times table, so 84 divides by 3. 12 is not in the 9 times table, so 84 does not divide by 9. For 81: 8 plus 1 is 9, so 81 divides by 3 and by 9.',draw:el=>lrows(el,[['84 → 8 + 4 = 12','12 is in the 3 times table',1],['84 ÷ 9?','12 is not in the 9 times table',0],['81 → 8 + 1 = 9','divides by 3 and by 9',1]],'84 ÷ 3 = 28 &nbsp;·&nbsp; 81 ÷ 9 = 9'),replay:1},
+  {h:'The ÷4 and ÷6 tricks',text:'For ÷4, only the last two digits matter. For ÷6, the number must be even <b>and</b> pass the ÷3 test.',say:'The divide by 4 and divide by 6 tricks. For 4, only the last two digits matter. 316 ends in 16, and 16 divided by 4 is 4, so 316 divides by 4. For 6, the number must be even and pass the 3 test. 78 is even, and 7 plus 8 is 15, which is in the 3 times table. So 78 divides by 6.',draw:el=>lrows(el,[['316 ÷ 4?','last two digits: 16 ÷ 4 = 4',1],['78 ÷ 6?','even ✓ and 7 + 8 = 15 ✓',1],['70 ÷ 6?','even ✓ but 7 + 0 = 7 ✗',0]],'316 ÷ 4 = 79 &nbsp;·&nbsp; 78 ÷ 6 = 13'),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const d=pick([2,3,4,5,6,9]);let n=20+rnd(130);if(Math.random()<.5)n-=n%d;return{q:`Does ${n} divide evenly by ${d}?`,kind:'yn',ans:n%d==0,walk:divWhy(n,d),why:divWhy(n,d)}}}]},
+ remainders:{title:'Remainders',es:'el resto',powers:['remainder','remainder2','potion','ring'],screens:[
+  {h:'What is a remainder?',text:'When things can\'t be shared out evenly, the <b>remainder</b> is what is left over. 23 cookies shared among 7 friends: each friend gets 3, and 2 are left.',say:'What is a remainder? When things can not be shared out evenly, the remainder is what is left over. 23 cookies shared among 7 friends: each friend gets 3, and 2 are left over. So 23 divided by 7 is 3, remainder 2.',draw:el=>ldots(el,23,3,'7 friends get 3 each, 2 left over: 23 ÷ 7 = 3 <b>remainder 2</b>'),replay:1},
+  {h:'Find it fast',text:'Count up the times table until the next one would be too big. Then subtract.',say:'Find it fast. Count up the times table until the next one would be too big. Then subtract. For 23 divided by 7: 7, 14, 21 fits, 28 is too big. 23 minus 21 is 2. The remainder is 2.',draw:el=>lrows(el,[['7 × 1 = 7','fits',1],['7 × 2 = 14','fits',1],['7 × 3 = 21','fits, the biggest',1],['7 × 4 = 28','too big for 23',0]],'23 − 21 = <b>2</b> left over','<b>23 ÷ 7</b>: what is left over?'),replay:1},
+  {h:'Check your answer',text:'The remainder is always <b>smaller</b> than the number you divide by. If it isn\'t, another group fits!',say:'Check your answer. The remainder is always smaller than the number you divide by. If it is not, another group fits! 30 divided by 7 can not be 3 remainder 9, because 9 is bigger than 7. It is 4 remainder 2.',draw:el=>lrows(el,[['30 ÷ 7 = 3 r 9','9 is bigger than 7: another 7 fits',0],['30 ÷ 7 = 4 r 2','2 is smaller than 7',1]],'Dividing by 7, the remainder can only be 0 to 6.'),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const d=pick([3,4,5,6,7,8,9,13]),Q=2+rnd(9),r=rnd(d),a=d*Q+r;return{q:`What is the remainder of ${a} ÷ ${d}?`,ans:r,why:`${d} × ${Q} = ${d*Q}, and ${a} − ${d*Q} = ${r}.`,walk:`${d} × ${Q} = ${d*Q}. ${d} × ${Q+1} = ${d*(Q+1)} is too big. ${a} − ${d*Q} = ${r}.`}}}]},
+ squares:{title:'Squares and square roots',es:'cuadrados y raíz cuadrada',powers:['square','shield','armor'],screens:[
+  {h:'What is a square number?',text:'A number times itself. 6² (say "six squared") = 6 × 6 = 36. The dots make a perfect square!',say:'What is a square number? A number times itself. 6 squared means 6 times 6, which is 36. If you lay out 36 dots in 6 rows of 6, they make a perfect square.',draw:el=>lgrid(el,6,'6 rows of 6: 6² = <b>36</b>'),replay:1},
+  {h:'Squares to know',text:'These come up all the time. Try to learn them by heart.',say:'Squares to know: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121 and 144.',draw:el=>lchips(el,[{label:'1² to 12²',vals:Array.from({length:12},(_,i)=>(i+1)**2)}],'1 × 1 up to 12 × 12'),replay:1},
+  {h:'Square roots go backwards',text:'The square root (√) asks: what number times <b>itself</b> makes this? √49 = 7, because 7 × 7 = 49.',say:'Square roots go backwards. The square root asks: what number times itself makes this? The square root of 49 is 7, because 7 times 7 is 49. The square root of 64 is 8. The square root of 100 is 10.',draw:el=>lrows(el,[['√49','7 × 7 = 49 → 7',1],['√64','8 × 8 = 64 → 8',1],['√100','10 × 10 = 100 → 10',1]])},
+  {h:'Biggest square below a number',text:'For Perfect Square: if the HP isn\'t a square, find the biggest square that fits under it.',say:'Biggest square below a number. If the HP is not a square, find the biggest square that fits under it. For 72: 49 fits, 64 fits, 81 is too big. So it is 64, and the square root of 64 is 8.',draw:el=>lrows(el,[['7 × 7 = 49','fits under 72',1],['8 × 8 = 64','fits, the biggest',1],['9 × 9 = 81','too big',0]],'Biggest square below 72 is 64, and √64 = <b>8</b>','Biggest square below <b>72</b>?'),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const n=3+rnd(10);return Math.random()<.5?{q:`${n}² = ?`,say:`${n} squared equals what?`,ans:n*n,walk:`${n}² means ${n} × ${n} = ${n*n}.`}:{q:`√${n*n} = ?`,say:`What is the square root of ${n*n}?`,ans:n,walk:`Which number times itself makes ${n*n}? ${n} × ${n} = ${n*n}, so √${n*n} = ${n}.`}}}]},
+ cubes:{title:'Cubes and cube roots',es:'cubos y raíz cúbica',powers:['cube'],screens:[
+  {h:'What is a cube number?',text:'A number times itself, times itself <b>again</b>. 3³ (say "three cubed") = 3 × 3 × 3 = 27. Like stacking blocks into a cube!',say:'What is a cube number? A number times itself, times itself again. 3 cubed is 3 times 3 times 3. 3 times 3 is 9, that is one layer of blocks. 3 layers of 9 is 27.',draw:el=>lrows(el,[['3 × 3 = 9','one layer of blocks'],['9 × 3 = 27','three layers stacked']],'3³ = <b>27</b>'),replay:1},
+  {h:'Cubes to know',text:'Cubes grow fast!',say:'Cubes to know: 1, 8, 27, 64, 125 and 216.',draw:el=>lchips(el,[{label:'1³ to 6³',vals:[1,8,27,64,125,216]}],'1 × 1 × 1 up to 6 × 6 × 6'),replay:1},
+  {h:'Cube roots',text:'The cube root (∛) asks: what number times itself times itself makes this?',say:'Cube roots. The cube root asks: what number times itself, times itself again, makes this? The cube root of 8 is 2. The cube root of 64 is 4. The cube root of 125 is 5.',draw:el=>lrows(el,[['∛8','2 × 2 × 2 = 8 → 2',1],['∛64','4 × 4 × 4 = 64 → 4',1],['∛125','5 × 5 × 5 = 125 → 5',1]])},
+  {h:'Biggest cube below a number',text:'For Cube Crush: if the HP isn\'t a cube, find the biggest cube under it.',say:'Biggest cube below a number. For 100: 27 fits, 64 fits, 125 is too big. So it is 64, and the cube root of 64 is 4. Cube Crush does 10 times 4, which is 40.',draw:el=>lrows(el,[['3³ = 27','fits under 100',1],['4³ = 64','fits, the biggest',1],['5³ = 125','too big',0]],'∛64 = 4 → Cube Crush does <b>40</b>','Biggest cube below <b>100</b>?'),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const n=2+rnd(5);return Math.random()<.5?{q:`${n}³ = ?`,say:`${n} cubed equals what?`,ans:n**3,walk:`${n} × ${n} = ${n*n}, then × ${n} = ${n**3}.`}:{q:`∛${n**3} = ?`,say:`What is the cube root of ${n**3}?`,ans:n,walk:`${n} × ${n} × ${n} = ${n**3}, so ∛${n**3} = ${n}.`}}}]},
+ exponents:{title:'Exponents (powers)',es:'potencias',powers:['pow','pow2','claws'],screens:[
+  {h:'A short way to multiply',text:'In 2⁵, the 2 is the <b>base</b> and the 5 is the <b>exponent</b>. The exponent says how many 2s to multiply together.',say:'Exponents are a short way to multiply. In 2 to the power of 5, the 2 is the base and the 5 is the exponent. The exponent says how many 2s to multiply together: 2, 4, 8, 16, 32.',draw:el=>lrows(el,[['2¹','2'],['2²','2 × 2 = 4'],['2³','4 × 2 = 8'],['2⁴','8 × 2 = 16'],['2⁵','16 × 2 = 32']],'2⁵ = <b>32</b>'),replay:1},
+  {h:'Watch out: 2³ is not 2 × 3',text:'The exponent is <b>not</b> something you multiply by. It counts how many times the base appears.',say:'Watch out! 2 cubed is not 2 times 3, which is 6. It is 2 times 2 times 2, which is 8.',draw:el=>lrows(el,[['2³ = 2 × 3 = 6','wrong!',0],['2³ = 2 × 2 × 2 = 8','right!',1]])},
+  {h:'Other bases',text:'Any number can be a base. Powers of 10 are easy: count the zeros!',say:'Any number can be a base. 3 to the power of 4 is 3, 9, 27, 81. Powers of 10 are easy: 10 squared is 100, and 10 cubed is 1000. Just count the zeros.',draw:el=>lrows(el,[['3⁴','3 × 3 × 3 × 3 = 81'],['5²','5 × 5 = 25'],['10²','100 (two zeros)'],['10³','1000 (three zeros)']]),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const [b,n]=pick([[2,3],[2,4],[2,5],[2,6],[3,2],[3,3],[3,4],[4,2],[4,3],[5,2],[5,3],[6,2],[10,2],[10,3]]),tw=Array(n).fill(b).join(' × ');return{q:`${b}${sup(n)} = ?`,say:`What is ${b} to the power of ${n}?`,ans:b**n,walk:`${b}${sup(n)} = ${tw} = ${b**n}.`}}}]},
+ gcf:{title:'Greatest common factor',es:'máximo común divisor (m.c.d.)',powers:['gcf'],screens:[
+  {h:'What is the greatest common factor?',text:'It is the <b>biggest number that divides evenly into both</b> numbers. "Common" means they share it. "Greatest" means the biggest one they share.',say:'What is the greatest common factor? It is the biggest number that divides evenly into both numbers. Common means they share it. Greatest means the biggest one they share. For 12 and 18, the greatest common factor is 6, because 12 divided by 6 is 2, and 18 divided by 6 is 3.',draw:el=>{el.innerHTML=`<div class="lpair"><div class="lnum">12</div><div class="lmid"><div class="chip best">6</div><small>goes into both</small></div><div class="lnum">18</div></div><p class="lcap">12 ÷ 6 = 2 &nbsp;·&nbsp; 18 ÷ 6 = 3</p>`}},
+  {h:'Way 1: list the factors',text:'Write every factor of each number. Circle the ones in <b>both</b> lists. The biggest one circled is the answer.',say:'Way one: list the factors. Write every factor of each number. Circle the ones that are in both lists. The biggest one you circled is the answer. Factors of 12 are 1, 2, 3, 4, 6 and 12. Factors of 18 are 1, 2, 3, 6, 9 and 18. They share 1, 2, 3 and 6. The greatest is 6.',draw:el=>lchips(el,[{label:'Factors of 12',vals:factors(12),on:v=>18%v==0,best:v=>v==6},{label:'Factors of 18',vals:factors(18),on:v=>12%v==0,best:v=>v==6}],'Both lists have <b>1, 2, 3, 6</b>. The greatest is <b>6</b>!'),replay:1},
+  {h:'Way 2: count down (the fast way)',text:'Start with the <b>smaller</b> number. Go down through its factors, biggest first. Stop at the first one that also goes into the bigger number.',say:'Way two: count down. This is the fast way. Start with the smaller number. Go down through its factors, biggest first. Stop at the first one that also goes into the bigger number. For 36 and 120: Does 36 go into 120? No, there is 12 left over. Does 18? No. Does 12? Yes! 12 times 10 is 120. So the greatest common factor is 12.',draw:el=>{const rows=[];for(const f of factors(36).reverse()){rows.push([`Does <b>${f}</b> go into 120?`,`120 ÷ ${f} = ${Math.floor(120/f)}${120%f?` r ${120%f}`:''}`,120%f?0:1]);if(120%f==0)break}lrows(el,rows,'<b>12</b> is the greatest common factor of 36 and 120.','Greatest common factor of <b>36 and 120</b>?')},replay:1},
+  {h:'Watch out for this trap!',text:'The answer is <b>not</b> just the biggest shared prime. Break both numbers into primes, match up <b>every</b> prime they share, then multiply them all together.',say:'Watch out for this trap! The answer is not just the biggest shared prime number. Break both numbers into primes. 36 is 2 times 2 times 3 times 3. 120 is 2 times 2 times 2 times 3 times 5. They share a 2, another 2, and a 3. Multiply all of them: 2 times 2 times 3 is 12. If you only picked the 3, you would get it wrong.',draw:el=>lchips(el,[{label:'36 =',vals:[2,2,3,3],instant:1,on:(v,i)=>i<3},{label:'120 =',vals:[2,2,2,3,5],instant:1,on:(v,i)=>i<2||i==3}],'Shared: <b>2 × 2 × 3 = 12</b>'),replay:1},
+  {h:'Your turn!',text:'No timer and no score. Use whichever way you like.',say:'Your turn! There is no timer and no score. Use whichever way you like.',practice:()=>{const [a,b]=pick([[12,18],[16,24],[20,30],[24,36],[15,25],[18,27],[14,21],[30,45],[28,42],[32,48],[24,40],[18,30]]),g=gcd(a,b);return{q:`Greatest common factor of ${a} and ${b}?`,ans:g,why:`${a} = ${g} × ${a/g} and ${b} = ${g} × ${b/g}.`,walk:gcfWalk(a,b)}}}]},
+ lcm:{title:'Least common multiple',es:'mínimo común múltiplo (m.c.m.)',powers:['lcm'],screens:[
+  {h:'What is the least common multiple?',text:'<b>Multiples</b> are what you get when you count up by a number. The least common multiple is the <b>smallest</b> number that shows up in both counts.',say:'What is the least common multiple? Multiples are what you get when you count up by a number. Count by 4: 4, 8, 12, 16, 20, 24. Count by 6: 6, 12, 18, 24. The smallest number in both lists is 12. So the least common multiple of 4 and 6 is 12.',draw:el=>lchips(el,[{label:'Count by 4',vals:[4,8,12,16,20,24],on:v=>v%6==0,best:v=>v==12},{label:'Count by 6',vals:[6,12,18,24],on:v=>v%4==0,best:v=>v==12}],'Both lists have 12 and 24. The <b>least</b> is <b>12</b>!'),replay:1},
+  {h:'Fast way: count up by the bigger number',text:'Count up by the <b>bigger</b> number. Stop at the first one the smaller number goes into.',say:'The fast way: count up by the bigger number. Stop at the first one the smaller number goes into. For 6 and 8: 8, does 6 go in? No. 16? No. 24? Yes! So the least common multiple of 6 and 8 is 24.',draw:el=>lrows(el,[['8','8 ÷ 6 leaves 2',0],['16','16 ÷ 6 leaves 4',0],['24','24 ÷ 6 = 4',1]],'Least common multiple of 6 and 8 is <b>24</b>','Least common multiple of <b>6 and 8</b>?'),replay:1},
+  {h:'Factor or multiple?',text:'The greatest common <b>factor</b> is small: it goes <b>into</b> both numbers. The least common <b>multiple</b> is big: both numbers go <b>into</b> it. You\'ll use it to add fractions like ⅙ + ⅛.',say:'Factor or multiple? The greatest common factor is small: it goes into both numbers. The least common multiple is big: both numbers go into it. For 6 and 8, the greatest common factor is 2, and the least common multiple is 24. You will use the least common multiple to add fractions like one sixth plus one eighth.',draw:el=>lrows(el,[['GCF of 6 and 8 = 2','6 ÷ 2 = 3 and 8 ÷ 2 = 4'],['LCM of 6 and 8 = 24','24 ÷ 6 = 4 and 24 ÷ 8 = 3']])},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const [a,b]=pick([[4,6],[6,8],[4,10],[6,9],[8,12],[6,10],[9,12],[10,15],[3,4],[3,5],[4,5],[2,7],[5,6],[3,8]]);return{q:`Least common multiple of ${a} and ${b}?`,ans:lcmOf(a,b),walk:lcmWalk(a,b)}}}]},
+ fractions:{title:'Fraction of a number',es:'fracción de un número',powers:['frac','frac2'],screens:[
+  {h:'What does ¾ mean?',text:'The bottom number (<b>denominator</b>) says how many equal parts. The top number (<b>numerator</b>) says how many parts you take.',say:'What does three quarters mean? The bottom number, the denominator, says how many equal parts. The top number, the numerator, says how many parts you take. So three quarters means split into 4 equal parts and take 3.',draw:el=>lbar(el,4,3,null,null,'¾ = take <b>3</b> of <b>4</b> equal parts'),replay:1},
+  {h:'Fraction of a number',text:'<b>Divide by the bottom, then multiply by the top.</b>',say:'To find a fraction of a number: divide by the bottom, then multiply by the top. Three quarters of 20: 20 divided by 4 is 5, so each part is 5. Take 3 parts: 5 times 3 is 15.',draw:el=>lbar(el,4,3,[5,5,5,5],[['20 ÷ 4 = 5','each part is 5'],['5 × 3 = 15','take 3 parts']],'¾ of 20 = <b>15</b>'),replay:1},
+  {h:'Does it divide evenly?',text:'Fraction Bite only works if the bottom number divides the HP evenly.',say:'Does it divide evenly? Fraction Bite only works if the bottom number divides the HP evenly. Three fifths of 40 works, because 40 divided by 5 is 8. Three fifths of 42 does not, because 42 divided by 5 leaves 2.',draw:el=>lrows(el,[['⅗ of 40','40 ÷ 5 = 8 → 8 × 3 = 24',1],['⅗ of 42','42 ÷ 5 leaves 2',0]])},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const [a,b]=pick([[1,2],[1,3],[1,4],[2,3],[3,4],[2,5],[3,5],[4,5],[5,6],[3,8],[5,8]]),k=2+rnd(10),n=b*k;return{q:`What is ${fu(a,b)} of ${n}?`,say:`What is ${fracWords(a,b)} of ${n}?`,ans:a*k,walk:`Divide by the bottom: ${n} ÷ ${b} = ${k}. Multiply by the top: ${k} × ${a} = ${a*k}.`}}}]},
+ simplify:{title:'Simplifying and comparing fractions',es:'amplificar, simplificar y comparar fracciones',powers:['simplify','compare'],screens:[
+  {h:'Same amount, different numbers',text:'Multiply the top <b>and</b> the bottom by the same number and the fraction keeps its size. In Spanish class this is <b>amplificar</b>.',say:'Same amount, different numbers. Multiply the top and the bottom by the same number and the fraction keeps its size. One half is the same as two quarters, and three sixths. In Spanish class this is called amplificar.',draw:el=>lrows(el,[['1/2','× 2 → 2/4'],['1/2','× 3 → 3/6'],['3/4','× 5 → 15/20']],'Equivalent fractions: <b>fracciones equivalentes</b>'),replay:1},
+  {h:'Simplify with prime factors',text:'Going the other way is <b>simplificar</b>: divide the top and bottom by the same number. Break both into primes and find the ones they <b>share</b>.',say:'Simplify with prime factors. Going the other way is called simplificar: divide the top and the bottom by the same number. Break both into primes. 48 is 2 times 2 times 2 times 2 times 3. 84 is 2 times 2 times 3 times 7. They share 2, 2 and 3. Multiply those: 12. 48 divided by 12 is 4, and 84 divided by 12 is 7. So 48 over 84 is 4 over 7.',draw:el=>lchips(el,[{label:'48 =',vals:[2,2,2,2,3],instant:1,on:(v,i)=>i<2||i==4},{label:'84 =',vals:[2,2,3,7],instant:1,on:(v,i)=>i<3}],'Shared: 2 × 2 × 3 = 12 → <b>48/84 = 4/7</b>'),replay:1},
+  {h:'The two rules',text:'Write the primes with exponents, then pick the rule you need.',say:'The two rules. For the m.c.d., used to simplify, take only the primes they share, with the smallest exponent. For the m.c.m., used to find a common denominator, take every prime, with the biggest exponent. 72 is 2 cubed times 3 squared. 108 is 2 squared times 3 cubed. The m.c.d. is 2 squared times 3 squared, which is 36. So 72 over 108 is 2 over 3.',draw:el=>lrows(el,[['m.c.d. (simplify)','shared primes, smallest exponent'],['m.c.m. (common denominator)','every prime, biggest exponent'],['72 = 2³ × 3²','108 = 2² × 3³'],['m.c.d. = 2² × 3² = 36','72/108 = 2/3',1]]),replay:1},
+  {h:'Compare: same bottom first',text:'To compare fractions, change them to the <b>same denominator</b> using the m.c.m. Then just compare the tops.',say:'To compare fractions, change them to the same denominator using the m.c.m. Then just compare the tops. Two thirds or five eighths? The m.c.m. of 3 and 8 is 24. Two thirds is 16 twenty-fourths. Five eighths is 15 twenty-fourths. 16 is bigger than 15, so two thirds is bigger.',draw:el=>lrows(el,[['m.c.m. of 3 and 8','24'],['2/3','= 16/24'],['5/8','= 15/24'],['16 &gt; 15','so 2/3 &gt; 5/8',1]],'Same bottom, compare the tops'),replay:1},
+  {h:'Putting fractions in order',text:'Same trick for a whole list: one common denominator for all of them.',say:'Putting fractions in order. Use one common denominator for all of them. For 2 thirds, 1 quarter, 5 sixths, 1 half and 7 twelfths, the m.c.m. of 3, 4, 6, 2 and 12 is 12. That gives 8, 3, 10, 6 and 7 twelfths. In order: 1 quarter, 1 half, 7 twelfths, 2 thirds, 5 sixths.',draw:el=>lrows(el,[['1/4','= 3/12'],['1/2','= 6/12'],['7/12','= 7/12'],['2/3','= 8/12'],['5/6','= 10/12']],'<b>1/4 &lt; 1/2 &lt; 7/12 &lt; 2/3 &lt; 5/6</b>','m.c.m. of 3, 4, 6, 2 and 12 = <b>12</b>'),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{if(Math.random()<.5){const [a,b]=pick(SIMP),g=gcd(a,b);return{q:`To simplify ${a}/${b}: m.c.d. of ${a} and ${b}?`,say:`To simplify ${a} over ${b}, what is the m.c.d. of ${a} and ${b}?`,ans:g,why:`${a}/${b} = ${a/g}/${b/g}`,walk:mcdHint(a,b)+`<br>m.c.d. = ${g}, so ${a}/${b} = ${a/g}/${b/g}.`}}
+   const [a,b,c,d]=cmpPair(),L=b*d/gcd(b,d),A=a*L/b,C=c*L/d;return{q:`Is ${a}/${b} bigger than ${c}/${d}?`,say:`Is ${a} over ${b} bigger than ${c} over ${d}?`,kind:'yn',ans:A>C,walk:`m.c.m. of ${b} and ${d} = ${L}. ${a}/${b} = ${A}/${L} and ${c}/${d} = ${C}/${L}. ${A>C?`${A} is bigger than ${C}, so yes.`:A==C?'They are equal, so no, not bigger.':`${A} is smaller than ${C}, so no.`}`}}}]},
+ roman:{title:'Roman numerals',es:'números romanos',powers:['roman','roman2','rocket'],screens:[
+  {h:'The Roman letters',text:'Romans wrote numbers with 7 letters.',say:'The Roman letters. I is 1. V is 5. X is 10. L is 50. C is 100, like a century. D is 500. M is 1000, like a millennium.',draw:el=>lrows(el,[['I','1'],['V','5'],['X','10'],['L','50'],['C','100 (century)'],['D','500'],['M','1000 (millennium)']])},
+  {h:'Add them up',text:'Letters go from biggest to smallest. Just add them up.',say:'Letters go from biggest to smallest, and you add them up. L X X V I I is 50 plus 10 plus 10 plus 5 plus 1 plus 1, which is 77.',draw:el=>lchips(el,[{label:'LXXVII',vals:['L = 50','X = 10','X = 10','V = 5','I = 1','I = 1']}],'50 + 10 + 10 + 5 + 1 + 1 = <b>77</b>'),replay:1},
+  {h:'The subtract rule',text:'A smaller letter right <b>before</b> a bigger one means subtract. There are only six of these pairs.',say:'The subtract rule. A smaller letter right before a bigger one means subtract. I V is 4. I X is 9. X L is 40. X C is 90. C D is 400. C M is 900.',draw:el=>lrows(el,[['IV','5 − 1 = 4'],['IX','10 − 1 = 9'],['XL','50 − 10 = 40'],['XC','100 − 10 = 90'],['CD','500 − 100 = 400'],['CM','1000 − 100 = 900']])},
+  {h:'Put it together',text:'Split the numeral into chunks, then add the chunks.',say:'Put it together. Split the numeral into chunks. X L I X is X L, which is 40, plus I X, which is 9. That makes 49. C X L is C, 100, plus X L, 40. That makes 140.',draw:el=>lrows(el,[['XLIX','XL (40) + IX (9) = 49'],['CXL','C (100) + XL (40) = 140'],['XCIX','XC (90) + IX (9) = 99']]),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const n=4+rnd(170),r=toRoman(n),p=romanParts(n);return{q:`What number is ${r}?`,say:`What number is the Roman numeral ${r.split('').join(' ')}?`,ans:n,walk:`${p.map(x=>`${x[0]} = ${x[1]}`).join(', ')}. Add them: ${p.map(x=>x[1]).join(' + ')} = ${n}.`}}}]},
+ pemdas:{title:'Order of operations',es:'jerarquía de operaciones',powers:['pemdas','pemdas2'],screens:[
+  {h:'Do things in the right order',text:'When a problem has more than one step, always use this order.',say:'Order of operations. When a problem has more than one step, always use this order. First, brackets. Second, exponents. Third, multiply and divide, from left to right. Last, add and subtract, from left to right.',draw:el=>lrows(el,[['1. Brackets','( ) first'],['2. Exponents','like 4²'],['3. × and ÷','left to right'],['4. + and −','left to right']]),replay:1},
+  {h:'Why order matters',text:'The same numbers can give different answers. Brackets change the order.',say:'Why order matters. 3 plus 4 times 5: multiply first, 4 times 5 is 20, then 3 plus 20 is 23. If you go left to right instead, you get 35, which is wrong. But with brackets, 3 plus 4 in brackets, times 5: brackets first, 7 times 5 is 35.',draw:el=>lrows(el,[['3 + 4 × 5','× first: 3 + 20 = 23',1],['3 + 4 × 5','left to right: 7 × 5 = 35',0],['(3 + 4) × 5','brackets first: 7 × 5 = 35',1]]),replay:1},
+  {h:'Step by step (Pemdasdrake)',text:'With brackets inside brackets, start in the middle and work out.',say:'Step by step. 2 times, open bracket, 3 plus 4 squared, close bracket. Inside the brackets, the exponent goes first: 4 squared is 16. Then 3 plus 16 is 19. Now multiply: 2 times 19 is 38.',draw:el=>lrows(el,[['2 × (3 + 4²)',''],['Inside: exponent first','4² = 16'],['Still inside: add','3 + 16 = 19'],['Now multiply','2 × 19 = 38']],'2 × (3 + 4²) = <b>38</b>'),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const a=2+rnd(8),b=2+rnd(8),c=2+rnd(6),d=2+rnd(5),c2=Math.min(c,a*b-1);return pick([
+   {q:`${a} + ${b} × ${c} = ?`,ans:a+b*c,walk:`× before +: ${b} × ${c} = ${b*c}. Then ${a} + ${b*c} = ${a+b*c}.`},
+   {q:`(${a} + ${b}) × ${c} = ?`,say:`Open bracket ${a} + ${b} close bracket, times ${c}, equals what?`,ans:(a+b)*c,walk:`Brackets first: ${a} + ${b} = ${a+b}. Then ${a+b} × ${c} = ${(a+b)*c}.`},
+   {q:`${a} × ${b} − ${c2} = ?`,ans:a*b-c2,walk:`× first: ${a} × ${b} = ${a*b}. Then ${a*b} − ${c2} = ${a*b-c2}.`},
+   {q:`${d}² + ${b} = ?`,ans:d*d+b,walk:`Exponent first: ${d}² = ${d*d}. Then ${d*d} + ${b} = ${d*d+b}.`},
+   {q:`${c} × ${a} + ${d} × ${b} = ?`,ans:c*a+d*b,walk:`Both × first: ${c} × ${a} = ${c*a} and ${d} × ${b} = ${d*b}. Then ${c*a} + ${d*b} = ${c*a+d*b}.`}])}}]},
+ times:{title:'Times tables tricks',es:'tablas de multiplicar',powers:['times','tonic'],screens:[
+  {h:'Tricks for the hard tables',text:'You can build the hard tables from easy ones.',say:'Tricks for the hard tables. Times 2: double it. Times 4: double, then double again. Times 8: double three times. Times 5: times 10, then half. Times 9: times 10, then take one away. Times 6: times 5, then add one more.',draw:el=>lrows(el,[['× 2','double it'],['× 4','double, then double again'],['× 8','double three times'],['× 5','× 10, then half'],['× 9','× 10, then take one away'],['× 6','× 5, then add one more']])},
+  {h:'The ×9 trick',text:'In the 9 times table, the digits always add up to 9. The tens digit is one less than the number you multiply by.',say:'The times 9 trick. In the 9 times table, the digits always add up to 9. And the tens digit is one less than the number you multiply by. 9 times 7: the tens digit is 6, and 6 plus 3 is 9, so it is 63.',draw:el=>lrows(el,[['9 × 3 = 27','2 + 7 = 9'],['9 × 7 = 63','6 + 3 = 9'],['9 × 8 = 72','7 + 2 = 9']]),replay:1},
+  {h:'Build from what you know',text:'Stuck? Start from a fact you know and adjust.',say:'Build from what you know. 7 times 8: 7 times 4 is 28, and double that is 56. 6 times 7: 5 times 7 is 35, add one more 7 to get 42.',draw:el=>lrows(el,[['7 × 8','7 × 4 = 28, doubled = 56'],['6 × 7','5 × 7 = 35, + 7 = 42'],['9 × 6','10 × 6 = 60, − 6 = 54']]),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const a=3+rnd(7),b=pick([4,5,6,7,8,9]);return{q:`${a} × ${b} = ?`,ans:a*b,walk:timesWalk(a,b)}}}]},
+ bigtimes:{title:'Two-digit times one-digit',es:'multiplicación',powers:['times2'],screens:[
+  {h:'Split the big number',text:'Break the two-digit number into <b>tens</b> and <b>ones</b>. Multiply each part, then add.',say:'Split the big number. Break 23 into 20 and 3. 20 times 4 is 80. 3 times 4 is 12. Add them: 80 plus 12 is 92.',draw:el=>larea(el,23,4),replay:1},
+  {h:'Tens are easy',text:'To do 20 × 4, do 2 × 4 = 8, then put the zero back on: 80.',say:'Tens are easy. To do 20 times 4, do 2 times 4, which is 8, then put the zero back on: 80.',draw:el=>lrows(el,[['20 × 4','2 × 4 = 8 → 80'],['30 × 6','3 × 6 = 18 → 180'],['50 × 3','5 × 3 = 15 → 150']])},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const a=11+rnd(19),b=3+rnd(5),t=a-a%10,o=a%10;return{q:`${a} × ${b} = ?`,ans:a*b,walk:`${a} = ${t} + ${o}. ${t} × ${b} = ${t*b}. ${o} × ${b} = ${o*b}. Add: ${t*b} + ${o*b} = ${a*b}.`}}}]}
+};
+const lessonFor=k=>Object.keys(LESSONS).find(x=>LESSONS[x].powers.includes(k));
+const lessonUsers=k=>{const P=LESSONS[k].powers;return [...REZ.filter(r=>P.includes(r.special)).map(r=>r.name),...Object.values(EVO).filter(e=>P.includes(e.special)).map(e=>e.name),...AS.filter(a=>P.includes(a.id)).map(a=>a.name)]};
+
+let LS=null,lkeys=null;
+const lov=()=>$('#lesson');
+function openLesson(key){const L=LESSONS[key];if(!L)return;LS={key,i:0,val:'',pair:null};if(lkeys===null)lkeys=window.onkeydown||0;
+ window.onkeydown=e=>{if(!LS||!LS.pair||LS.pair.kind=='yn')return;if(/^[0-9]$/.test(e.key)&&LS.val.length<4){LS.val+=e.key;lupd()}else if(e.key=='Backspace'){LS.val=LS.val.slice(0,-1);lupd()}else if(e.key=='Enter')lcheck()};
+ lov().hidden=false;lshow()}
+function closeLesson(){lclear();LS=null;lov().hidden=true;window.onkeydown=lkeys||null;lkeys=null;try{speechSynthesis.cancel()}catch(e){}}
+function lshow(){lclear();LS.pair=null;const L=LESSONS[LS.key],s=L.screens[LS.i],n=L.screens.length;
+ lov().innerHTML=`<div class="lwrap"><div class="ltop"><span class="lt">Lesson · ${L.title}</span><span class="dots">${L.screens.map((_,j)=>`<i class="${j<LS.i?'done':j==LS.i?'now':''}"></i>`).join('')}</span><button class="ghost lx" data-l="close">Back to ${S&&!S.over?'battle':'game'}</button></div>
+ <div class="qrow"><h2>${s.h}</h2><button class="say" data-l="say" aria-label="Read aloud">${SPK}</button></div><p class="ltext">${s.text}</p>${LS.i==0?`<p class="es">En español: ${L.es}</p>`:''}
+ <div class="viz" id="viz"></div>${s.replay?'<button class="ghost" data-l="replay">Play it again</button>':''}
+ <div class="lnav"><button class="ghost" data-l="prev" ${LS.i?'':'disabled'}>Back</button><button class="go" data-l="${LS.i<n-1?'next':'close'}">${LS.i<n-1?'Next':'Done!'}</button></div></div>`;
+ const v=$('#viz');if(s.practice)lpractice(v);else if(s.draw)s.draw(v);
+ lov().scrollTop=0;if(auto)speak(s.say+(LS.pair?' '+(LS.pair.say||LS.pair.q):''))}
+function lpractice(v){const P=LESSONS[LS.key].screens[LS.i].practice();P.kind=P.kind||'num';P.t0=Date.now();LS.pair=P;LS.val='';
+ v.innerHTML=`<h3 class="lq">${P.q}</h3>${P.kind=='yn'?`<div class="yn"><button class="yes" data-lyn="1">Yes</button><button class="no" data-lyn="0">No</button></div>`:`<div class="ans" id="lans">&nbsp;</div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Delete">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">Go</button></div>`}<div class="fb" id="lfb"></div><div class="hint" id="lwalk" hidden></div><button class="ghost" data-l="another">Another one</button>`}
+const lupd=()=>{const a=$('#lans');if(a)a.textContent=LS.val||' '};
+function lcheck(yn){const P=LS&&LS.pair;if(!P)return;let ok;if(P.kind=='yn'){if(yn===undefined)return;ok=yn===P.ans}else{if(LS.val==='')return;ok=+LS.val===P.ans}
+ const fb=$('#lfb'),w=$('#lwalk');
+ if(!P.logged){P.logged=1;rec({src:'lesson',qid:++QID,topic:LS.key,title:'Lesson',q:P.q,ans:P.kind=='yn'?(P.ans?'yes':'no'):P.ans,a:P.kind=='yn'?(yn?'yes':'no'):LS.val,ok:ok?1:0,ms:Date.now()-P.t0,hint:0,tries:1,rev:0,step:1,of:1})}
+ if(ok){fb.className='fb good';fb.innerHTML=`Yes! ${P.why&&P.kind!='yn'?P.why:''}`;w.innerHTML=P.kind=='yn'?P.walk:'';w.hidden=P.kind!='yn';if(auto)speak('Yes! That is right.')}
+ else{fb.className='fb bad';fb.textContent=P.kind=='yn'?`Not quite. The answer is ${P.ans?'yes':'no'}.`:`Not quite. Here's how:`;w.innerHTML=P.walk;w.hidden=false;if(auto)speak(fb.textContent+' '+w.textContent)}
+ LS.val='';lupd()}
+function lessonList(){LS=null;if(lkeys===null)lkeys=window.onkeydown||0;lov().hidden=false;
+ lov().innerHTML=`<div class="lwrap"><div class="ltop"><span class="lt">Lessons</span><span></span><button class="ghost lx" data-l="close">Back to ${S&&!S.over?'battle':'game'}</button></div><h2>Pick a lesson</h2><div class="pick">${Object.keys(LESSONS).map(k=>`<button class="tile lpick" data-lopen="${k}"><b>${LESSONS[k].title}</b><span>${LESSONS[k].es} · used by ${lessonUsers(k).join(', ')}</span></button>`).join('')}</div></div>`;lov().scrollTop=0}
+document.addEventListener('click',e=>{const b=e.target.closest('#lesson button');if(!b)return;const l=b.dataset.l,k=b.dataset.k;
+ if(b.dataset.lopen)return openLesson(b.dataset.lopen);
+ if(l=='close')return closeLesson();if(l=='next'){LS.i++;return lshow()}if(l=='prev'){LS.i--;return lshow()}
+ if(l=='say'){const s=LESSONS[LS.key].screens[LS.i];return speak(s.say+(LS.pair?' '+(LS.pair.say||LS.pair.q):''))}
+ if(l=='replay')return lshow();if(l=='another'){lclear();lpractice($('#viz'));if(auto)speak(LS.pair.say||LS.pair.q);return}
+ if(b.dataset.lyn!==undefined)return lcheck(b.dataset.lyn=='1');
+ if(k!==undefined&&LS&&LS.pair){if(k=='ok')lcheck();else if(k=='del'){LS.val=LS.val.slice(0,-1);lupd()}else if(LS.val.length<4){LS.val+=k;lupd()}}});
+
+/* ---------- Grown-up report (data stays in this browser) ---------- */
+let RD=7,RCLR=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const strip=s=>String(s??'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+const med=a=>{const s=a.filter(x=>x!=null).sort((x,y)=>x-y);if(!s.length)return null;const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const secs=ms=>ms==null?'–':(ms/1000).toFixed(1)+' s';
+const pc=(k,n)=>n?Math.round(100*k/n)+'%':'–';
+const st=a=>({n:a.length,ok:a.filter(r=>r.ok).length,ms:med(a.map(r=>r.ms)),h:a.filter(r=>r.hint).length});
+const tname=k=>LESSONS[k]?LESSONS[k].title:(k||'Other');
+const FACT=/^(\d+) × (\d+) = \?$/;
+const factOf=r=>{const m=FACT.exec(strip(r.q));if(!m)return null;const a=+m[1],b=+m[2];if(a<2||b<2||a>12||b>12||a==10||b==10)return null;return [Math.min(a,b),Math.max(a,b)]};
+const row=cells=>`<tr>${cells.map((c,i)=>`<td${i?' class="n"':''}>${esc(c)}</td>`).join('')}</tr>`;
+const tbl=(head,rows)=>rows.length?`<div class="scroll"><table class="rt"><thead><tr>${head.map((h,i)=>`<th${i?' class="n"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<p class="rnote">Not enough data yet.</p>';
+function openReport(){RCLR=false;$('#rep').hidden=false;drawReport()}
+function drawReport(){const now=Date.now(),L=LOG.filter(r=>!RD||now-r.t<RD*864e5),P=L.filter(r=>r.src!='check'),B=L.filter(r=>r.src=='battle'),C=L.filter(r=>r.src=='check'),all=st(P);
+ const days=new Set(L.map(r=>new Date(r.t).toDateString())).size,games=new Set(B.map(r=>r.g)).size,tts=pc(P.filter(r=>r.tts).length,P.length);
+ const byT={};P.forEach(r=>(byT[r.topic]=byT[r.topic]||[]).push(r));
+ const tRows=Object.entries(byT).map(([k,a])=>[k,st(a)]).sort((x,y)=>y[1].n-x[1].n).map(([k,s])=>row([tname(k),s.n,pc(s.ok,s.n),secs(s.ms),pc(s.h,s.n)]));
+ const byQ={};B.forEach(r=>(byQ[r.qid]=byQ[r.qid]||[]).push(r));const Q=Object.values(byQ),one=Q.filter(a=>a[0].of==1),many=Q.filter(a=>a[0].of>1&&a.length==a[0].of);
+ const allOk=a=>a.every(r=>r.ok&&!r.hint);
+ const s1=B.filter(r=>r.of>1&&r.step==1),s2=B.filter(r=>r.of>1&&r.step>1);
+ const mRows=[row(['One-step problems',one.length,pc(one.filter(allOk).length,one.length),'']),row(['Multi-step problems, every step right with no hint',many.length,pc(many.filter(allOk).length,many.length),'']),row(['↳ First step of a multi-step problem',s1.length,pc(s1.filter(r=>r.ok).length,s1.length),secs(med(s1.map(r=>r.ms)))]),row(['↳ Later steps',s2.length,pc(s2.filter(r=>r.ok).length,s2.length),secs(med(s2.map(r=>r.ms)))])];
+ const F={};P.forEach(r=>{const f=factOf(r);if(f){const k=f.join('x');(F[k]=F[k]||{f,a:[]}).a.push(r)}});const FL=Object.values(F);
+ const grp=t=>{const s=st(FL.filter(x=>t(x.f)).flatMap(x=>x.a));return [s.n,pc(s.ok,s.n),secs(s.ms)]};
+ const fgRows=[row(['Smaller number 2–5 (like 8 × 3)',...grp(f=>f[0]<=5)]),row(['Both numbers 6 or more (like 7 × 8)',...grp(f=>f[0]>=6)])];
+ const worst=FL.map(x=>({k:`${x.f[0]} × ${x.f[1]}`,s:st(x.a),wr:[...new Set(x.a.filter(r=>!r.ok&&r.a!=='').map(r=>r.a))].slice(0,4).join(', ')})).sort((x,y)=>(x.s.ok/x.s.n)-(y.s.ok/y.s.n)||(y.s.ms||0)-(x.s.ms||0)).slice(0,12).map(x=>row([x.k,x.s.n,pc(x.s.ok,x.s.n),secs(x.s.ms),x.wr||'–']));
+ const ord={},fb=[[],[],[],[]];B.slice().sort((a,b)=>a.t-b.t).forEach(r=>{const o=ord[r.g]=(ord[r.g]||0)+1;fb[o<=10?0:o<=20?1:o<=30?2:3].push(r)});
+ const fRows=['Questions 1–10','Questions 11–20','Questions 21–30','Question 31 and later'].map((l,i)=>{const s=st(fb[i]);return s.n?row([l,s.n,pc(s.ok,s.n),secs(s.ms)]):''}).filter(Boolean);
+ const fibs=C.filter(r=>r.ans=='wrong'),tru=C.filter(r=>r.ans=='right');
+ const cRows=[row(['Robot fibbed: he caught it',fibs.length,pc(fibs.filter(r=>r.ok).length,fibs.length),secs(med(fibs.map(r=>r.ms)))]),row(['Robot was right: he agreed',tru.length,pc(tru.filter(r=>r.ok).length,tru.length),secs(med(tru.map(r=>r.ms)))])];
+ const rng=[[7,'Last 7 days'],[30,'Last 30 days'],[0,'Everything']];
+ $('#rep').innerHTML=`<div class="lwrap"><div class="ltop"><span class="lt">Grown-up report</span><span></span><button class="ghost lx" data-r="close">Back to game</button></div>
+ <h2>Practice report</h2><p class="rnote">Saved only in this browser on this computer. Nothing is sent anywhere.</p>
+ <div class="rbar">${rng.map(([d,l])=>`<button class="ghost lx${RD==d?' on':''}" data-rd="${d}" aria-pressed="${RD==d}">${l}</button>`).join('')}</div>
+ <div id="rbody"><div class="rsum"><div><b>${all.n}</b><span>questions answered</span></div><div><b>${pc(all.ok,all.n)}</b><span>right on the first try</span></div><div><b>${secs(all.ms)}</b><span>typical answer time</span></div><div><b>${pc(all.h,all.n)}</b><span>hint opened before answering</span></div><div><b>${games}</b><span>games, on ${days} day${days==1?'':'s'}</span></div><div><b>${tts}</b><span>with Auto-read on</span></div></div>
+ <h3>By topic</h3>${tbl(['Topic','Questions','First try','Typical time','Hint first'],tRows)}
+ <h3>One step or several</h3>${tbl(['','Count','Right','Typical time'],B.length?mRows:[])}
+ <h3>Times-table facts</h3>${tbl(['Group','Questions','First try','Typical time'],FL.length?fgRows:[])}
+ ${worst.length?`<p class="rnote">Hardest facts first. Wrong answers are what he entered first.</p>${tbl(['Fact','Seen','First try','Typical time','Wrong answers'],worst)}`:''}
+ <h3>Over the course of a game</h3>${tbl(['','Questions','First try','Typical time'],fRows)}
+ <h3>Checking Robo-Rival's math</h3>${tbl(['','Times','Correct call','Typical time'],C.length?cRows:[])}
+ <p class="rnote">Typical time is the median time from when a question appears to his first answer. With Auto-read on, it includes the time spent reading the question aloud. This is informal practice data, not a standardised test.</p></div>
+ <div class="rbar"><button class="go" data-r="copy">Copy summary</button><button class="ghost" data-r="csv">Copy raw data (CSV)</button><button class="ghost" data-r="clear">${RCLR?'Tap again to delete all data':'Delete all data'}</button></div><div id="rout"></div></div>`;$('#rep').scrollTop=0}
+function csv(){const h=['date','time','game','source','topic','question','correct_answer','first_answer','first_try_right','seconds','hint_before_answer','attempts','answer_shown','step','of_steps','auto_read'],q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ return [h.join(','),...LOG.map(r=>{const d=new Date(r.t);return [d.toISOString().slice(0,10),d.toTimeString().slice(0,8),r.g,r.src,tname(r.topic),strip(r.q),r.ans,r.a,r.ok,(r.ms/1000).toFixed(1),r.hint,r.tries,r.rev,r.step,r.of,r.tts].map(q).join(',')})].join('\n')}
+async function copyOut(text,label){const o=$('#rout');try{await navigator.clipboard.writeText(text);o.innerHTML=`<p class="fb good">${esc(label)} copied. Paste it into an email or a document.</p>`}catch(e){o.innerHTML=`<p class="rnote">Couldn't copy automatically. Select all the text below and copy it.</p><textarea class="rcopy" readonly>${esc(text)}</textarea>`;const t=o.querySelector('textarea');t.focus();t.select()}}
+document.addEventListener('click',e=>{const b=e.target.closest('#rep button');if(!b)return;const r=b.dataset.r;
+ if(b.dataset.rd!==undefined){RD=+b.dataset.rd;RCLR=false;return drawReport()}
+ if(r=='close'){$('#rep').hidden=true;return}
+ if(r=='copy')return copyOut(`Rey Raíz practice report (${new Date().toLocaleDateString()}, ${RD?'last '+RD+' days':'all data'})\n\n`+$('#rbody').innerText,'Summary');
+ if(r=='csv')return copyOut(csv(),'Raw data');
+ if(r=='clear'){if(!RCLR){RCLR=true;return drawReport()}LOG=[];saveLog();RCLR=false;return drawReport()}});
+
+const HOW=['You and Robo-Rival each get 3 Raizinators. Knock out all 3 of theirs to win.','On your turn, pick an attack. Quick attacks need no math. Math attacks hit harder: work out the answer step by step.','Before you attack, you can play one Assistinator card from your hand, and also attach one Gear card.','Gear stays on your Raizinator. Two Gear and it evolves: more HP, bigger attacks and harder math! Robo-Rival gets Gear every other turn, so watch out.','Stuck? Tap Show hint. Get every step right on the first try, with no hint, to earn a Brain Star.','Robo-Rival sometimes fibs about its math. Tap Wrong! to catch it and block the attack.','There is no timer. Take your time. Tap a speaker button to hear anything read out loud.'];
+function intro(){panel.innerHTML=`<div class="qrow"><h2>How to play Rey Raíz</h2><button class="say" id="hsay" aria-label="Read the rules aloud">${SPK}</button></div><ol class="how">${HOW.map(h=>`<li>${h.replace(/(Raizinators|Math attacks|Assistinator|Two Gear|Show hint|Brain Star|Wrong!)/,'<b>$1</b>')}</li>`).join('')}</ol><button class="go" id="startb">Start a new game</button>${S&&!S.over?'<button class="ghost" id="backb">Back to game</button>':''}`;open();
+ panel.onclick=e=>{const id=e.target.closest('button')?.id;if(id=='hsay')speak(HOW.join(' '));if(id=='startb'){close();newGame()}if(id=='backb')close()}}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||modal.contains(b))return;
+ if(b.dataset.atk)return attack(b.dataset.atk);
+ if(b.dataset.play!==undefined)return playA(+b.dataset.play);
+ if(b.dataset.say)return speak(cardSay(b.dataset.say=='P'?me():foe()));
+ if(b.dataset.asay){const a=ASB[b.dataset.asay];return speak(`${a.name}. ${a.text}`)}
+ if(b.id=='logSay')return speak($('#log').textContent);
+ if(b.id=='auto'){auto=!auto;b.setAttribute('aria-pressed',auto);try{localStorage.setItem('rr-auto',auto?'1':'0')}catch(e){}if(auto)speak('Auto read is on.');return}
+ if(b.dataset.learn)return openLesson(b.dataset.learn);
+ if(b.id=='lessons')return lessonList();
+ if(b.id=='help')return intro();
+ if(b.id=='report')return openReport()});
+
+$('#logSay').innerHTML=SPK;$('#auto').setAttribute('aria-pressed',auto);$('#starN').textContent=total;
+intro();
+}
+</script>
+<a href="./" class="rr-home" style="display:block;width:max-content;margin:18px auto 28px;padding:11px 18px;border-radius:999px;background:#1a3fb2;color:#fff;font:700 16px/1.2 system-ui,sans-serif;text-decoration:none;position:relative;z-index:5"><svg viewBox="0 0 48 42" width="22" height="19" aria-hidden="true" style="vertical-align:-3px;margin-right:8px"><path d="M5 32 L3 8 L15 20 L24 4 L33 20 L45 8 L43 32Z" fill="#ffd23f" stroke="#141a33" stroke-width="3" stroke-linejoin="round"/><rect x="5" y="32" width="38" height="7" rx="2" fill="#ffd23f" stroke="#141a33" stroke-width="3"/></svg>All Rey Raíz games</a>
+</body>
+</html>
