@@ -155,6 +155,17 @@ footer{color:#fff;opacity:.75;text-align:center;font-size:14px;padding:0 16px 24
 @media(max-width:600px){.lrow{grid-template-columns:minmax(0,1fr)}.drow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:16px;padding:8px 12px}.drow span:first-child{font-weight:700}.drow .mk{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.hurt,.dmg{animation:none}.bar i{transition:none}}
 @media(max-width:640px){.side{grid-template-columns:minmax(0,1fr)}.bench{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{grid-template-columns:48px minmax(0,1fr)}.tile .tart svg{width:48px;height:44px}.art{height:120px}.art svg{height:112px}}
+.ws{margin-top:12px;border:3px dashed var(--line);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,var(--gold) 8%,var(--card))}
+.ws h3{margin:0 0 4px;font-size:18px}.ws .wsn{color:var(--soft);font-size:14px;margin:0 0 8px}
+.wsrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px;margin:6px 0}
+.wsrow input{font:inherit;width:4.2em;text-align:center;padding:6px;border:3px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.wsrow button{min-height:44px;border:0;border-radius:12px;padding:6px 14px;font:600 18px Fredoka,Nunito,system-ui,sans-serif;cursor:pointer}
+.wsy{background:var(--ok);color:#fff}.wsn2{background:var(--bad);color:#fff}.wsg{background:var(--gold);color:#141a33}.wsc{background:var(--line);color:var(--ink)}
+.wspairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin:8px 0}
+.wspairs span{background:var(--card);border:2px solid var(--ok);border-radius:10px;padding:4px 8px;text-align:center;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:18px}
+.wsmsg{min-height:22px;font-weight:800;font-size:15px}.wsmsg.bad{color:var(--bad)}.wsmsg.good{color:var(--ok)}
+.wsfac{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wsfac b{display:inline-grid;place-items:center;min-width:42px;height:38px;padding:0 8px;border-radius:999px;background:var(--gold);color:#141a33;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:18px}
+.wscan{width:100%;height:240px;border-radius:12px;border:2px solid var(--line);touch-action:none;background-color:var(--card);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:22px 22px;display:block}
 </style>
 </head>
 <body>
@@ -437,7 +448,7 @@ function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,
   :s.kind=='pick'?`<div class="chips">${s.opts.map(o=>`<button data-p="${o[0]}">${o[1]}</button>`).join('')}</div>`
   :`<div class="chips">${s.opts.map(o=>`<button data-m="${o}" aria-pressed="false">÷ ${o}</button>`).join('')}</div><button class="go" data-k="ok">Check</button>`;
  const show=()=>{const s=steps[i];tries=0;val='';sel=new Set();done=false;t0=Date.now();fOk=null;hb=false;
-  panel.innerHTML=`<div class="qhead"><span>${title}</span><span class="dots">${steps.map((_,j)=>`<i class="${j<i?'done':j==i?'now':''}"></i>`).join('')}</span></div><div class="qrow"><h2>${s.q}</h2><button class="say" id="qsay" aria-label="Read question aloud">${SPK}</button></div>${s.es?`<p class="es">En español: ${s.es}</p>`:''}${inp(s)}<div id="fb" class="fb" aria-live="polite"></div><div id="hint" class="hint" hidden>${s.hint||''}</div><button class="ghost" id="hbtn">Show hint</button>${lk?`<button class="ghost" id="lbtn">ⓘ Lesson</button>`:''}`;
+  panel.innerHTML=`<div class="qhead"><span>${title}</span><span class="dots">${steps.map((_,j)=>`<i class="${j<i?'done':j==i?'now':''}"></i>`).join('')}</span></div><div class="qrow"><h2>${s.q}</h2><button class="say" id="qsay" aria-label="Read question aloud">${SPK}</button></div>${s.es?`<p class="es">En español: ${s.es}</p>`:''}${inp(s)}<div id="fb" class="fb" aria-live="polite"></div><div id="hint" class="hint" hidden>${s.hint||''}</div><button class="ghost" id="hbtn">Show hint</button>${s.kind=='num'?'<button class="ghost" id="wbtn">Worksheet</button>':''}${lk?`<button class="ghost" id="lbtn">ⓘ Lesson</button>`:''}<div id="ws" class="ws" hidden></div>`;
   open();if(auto)speak(s.say||s.q)};
  const upd=()=>{const a=$('#ans');if(a)a.textContent=val||' '};
  const next=()=>{i++;if(i<steps.length)show();else{window.onkeydown=null;res(q)}};
@@ -451,6 +462,8 @@ function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,
   if(tries==1){if(q=='star')q='hint';fb.className='fb bad';fb.textContent="Not quite. Here's a hint, try again.";$('#hint').hidden=false;val='';upd();return}
   q='reveal';lg(1);done=true;fb.className='fb bad';fb.innerHTML=`The answer is <b>${fmt(s)}</b>. <button class="go sm" id="nx">Next</button>`;$('#hint').hidden=false};
  panel.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id=='wbtn'){const w=$('#ws');if(w.hidden){w.hidden=false;if(!w.dataset.on){w.dataset.on=1;worksheet(w,steps[i])}w.scrollIntoView({behavior:'smooth',block:'nearest'})}else w.hidden=true;return}
+  if(t.closest('#ws'))return;
   if(t.id=='nx')return next();
   if(t.id=='lbtn'){if(q=='star')q='hint';if(fOk===null)hb=true;return openLesson(lk)}
   if(t.id=='hbtn'){$('#hint').hidden=false;if(q=='star')q='hint';if(fOk===null)hb=true;return}
@@ -461,8 +474,37 @@ function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,
   if(t.dataset.yn!==undefined)return judge(t.dataset.yn=='1');
   if(t.dataset.p!==undefined)return judge(t.dataset.p);
   if(t.dataset.m!==undefined){const m=+t.dataset.m;sel.has(m)?sel.delete(m):sel.add(m);t.setAttribute('aria-pressed',sel.has(m))}};
- window.onkeydown=e=>{const s=steps[i];if(!s||s.kind!='num'||done)return;if(/^[0-9]$/.test(e.key)&&val.length<4){val+=e.key;upd()}else if(e.key=='Backspace'){val=val.slice(0,-1);upd()}else if(e.key=='Enter')judge()};
+ window.onkeydown=e=>{const s=steps[i];if(!s||s.kind!='num'||done||e.target.tagName=='INPUT')return;if(/^[0-9]$/.test(e.key)&&val.length<4){val+=e.key;upd()}else if(e.key=='Backspace'){val=val.slice(0,-1);upd()}else if(e.key=='Enter')judge()};
  show()})}
+
+/* ---------- Worksheet: a scratch area that never costs a Brain Star ---------- */
+function worksheet(w,s){const m=/How many factors does (\d+) have/.exec(s.q);if(m)return factorSheet(w,+m[1]);drawSheet(w)}
+function drawSheet(w){w.innerHTML=`<h3>Scratch paper</h3><p class="wsn">Draw or write with your finger. Using it never costs a Brain Star.</p><canvas class="wscan"></canvas><div class="wsrow"><button class="wsc" data-w="clr">Clear</button></div>`;
+ const c=w.querySelector('canvas'),x=c.getContext('2d');const fit=()=>{const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;x.setTransform(d,0,0,d,0,0);x.lineWidth=3;x.lineCap='round';x.lineJoin='round';x.strokeStyle=getComputedStyle(c).color||'#141a33'};fit();
+ let dn=false;const pt=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ c.onpointerdown=e=>{dn=true;c.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.beginPath();x.moveTo(a,b)};
+ c.onpointermove=e=>{if(!dn)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke()};
+ c.onpointerup=c.onpointercancel=()=>{dn=false};
+ w.querySelector('[data-w=clr]').onclick=()=>x.clearRect(0,0,c.width,c.height)}
+function factorSheet(w,N){let k=1,pairs=[],msg='',cls='',phase='ask';
+ const done=()=>{const f=[...new Set(pairs.flat())].sort((a,b)=>a-b);return `<p class="wsmsg good">The pairs met in the middle, so you have them all. Count the gold numbers, then type how many.</p><div class="wsfac">${f.map(v=>`<b>${v}</b>`).join('')}</div>`};
+ const draw=()=>{const fin=phase=='done';
+  w.innerHTML=`<h3>Factor pairs of ${N}</h3><p class="wsn">Test 1, 2, 3… in order. Each one that fits brings a partner. Stop when the pairs meet. Using it never costs a Brain Star.</p>`+
+  (pairs.length?`<div class="wspairs">${pairs.map(p=>`<span>${p[0]} × ${p[1]}</span>`).join('')}</div>`:'')+
+  (fin?done():phase=='ask'?`<div class="wsrow">Does <b>${k}</b> go into ${N}? <button class="wsy" data-w="y">Yes</button><button class="wsn2" data-w="n">No</button></div>`
+   :`<div class="wsrow">${k} × <input id="wsp" inputmode="numeric" maxlength="4" aria-label="Partner"> = ${N} <button class="wsg" data-w="p">Check</button></div>`)+
+  `<p class="wsmsg ${cls}">${msg}</p>`;
+  const ip=w.querySelector('#wsp');if(ip){ip.focus({preventScroll:true});ip.onkeydown=e=>{if(e.key=='Enter')part()}}};
+ const met=()=>k*k>N||pairs.some(p=>p[1]==k);
+ const adv=()=>{k++;if(met()){phase='done';msg='';cls=''}else phase='ask';draw()};
+ const part=()=>{const v=+(w.querySelector('#wsp')||{}).value;if(!v)return;
+  if(k*v==N){pairs.push([k,v]);msg=k==v?`${k} × ${k} = ${N}. It pairs with itself, so count it once.`:`${k} × ${v} = ${N}. A new pair!`;cls='good';if(k==v){phase='done';draw();return}adv()}
+  else{msg=`${k} × ${v} = ${k*v}. Try again. Tip: ${N} ÷ ${k}.`;cls='bad';draw()}};
+ w.onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const a=b.dataset.w;
+  if(a=='y'){if(N%k==0){phase='part';msg=`Yes! What times ${k} makes ${N}?`;cls='good';draw()}else{msg=`${N} ÷ ${k} leaves ${N%k}, so ${k} doesn't fit.`;cls='bad';adv()}}
+  else if(a=='n'){if(N%k==0){msg=`Look again: ${k} does fit into ${N}. Try ${N} ÷ ${k}.`;cls='bad';draw()}else{msg=`Right, ${k} doesn't fit.`;cls='';adv()}}
+  else if(a=='p')part()};
+ draw()}
 
 function choose(mode){return new Promise(res=>{const opts=S.P.team.map((r,i)=>({r,i})).filter(o=>o.r.hp>0&&(mode=='start'||o.i!=S.P.act));
  panel.innerHTML=`<h2>${mode=='start'?'Pick your first Raizinator':mode=='ko'?'Who goes in next?':'Swap in which Raizinator?'}</h2><div class="pick">${opts.map(o=>tile(o.r,o.i,`data-i="${o.i}"`)).join('')}</div>`;open();
