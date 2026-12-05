@@ -90,6 +90,7 @@ footer{color:#fff;opacity:.75;text-align:center;font-size:14px;padding:0 16px 24
 .ans{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:40px;text-align:center;border:3px solid var(--line);border-radius:16px;margin:6px 0 10px;min-height:66px;line-height:56px}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pad button{height:58px;border:0;border-radius:14px;background:var(--line);color:var(--ink);font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:26px;font-weight:600}
+.pad .wide{grid-column:1/-1}
 .pad .ok,.go{background:var(--gold);color:#141a33}
 .go{border:0;border-radius:14px;padding:12px 22px;min-height:48px;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px;font-weight:600;margin-top:12px}
 .go.sm{padding:6px 14px;min-height:40px;font-size:16px;margin:0 0 0 8px}
@@ -297,11 +298,29 @@ Object.assign(SP,{
 });
 
 /* Damage caps so no attack can knock out a full-HP Raizinator in one hit */
+
+/* ---------- Decimal division (Decimeerkat / Decimeer-King) ---------- */
+const longDiv=(a,b,n)=>{let r=a,rows=[],ds='';for(let k=0;k<n;k++){r*=10;const d=Math.floor(r/b);rows.push(`${r} ÷ ${b} = ${d}, remainder ${r-d*b}`);ds+=d;r=r-d*b;if(!r)break}return{rows,ds}};
+const decHint=(a,b,n)=>{const L=longDiv(a,b,n);return `${b} does not fit into ${a}, so write <b>0.</b> and add a zero:<br>${L.rows.join('<br>')}<br>Put the digits after the point: <b>0.${L.ds}</b>`};
+function decPair(){for(;;){const b=pick([4,5,8,20,25,40,50,200,250,400,500]),t=20+Math.floor(Math.random()*61),a=t*b/100;if(Number.isInteger(a)&&a<b){const x=+(a/b).toFixed(4);if(Math.round(x*100)==t&&String(x).split('.')[1].length<=2)return{a,b,x,t}}}}
+function repPair(){for(;;){const b=pick([3,6,9,12,15,18,30,36,45,60,90]),a=1+Math.floor(Math.random()*(b-1));
+ let r=a,seen={},ds='',k=0,rep=null;while(k<12){if(r===0)break;if(seen[r]!==undefined){rep=ds.slice(seen[r]);break}seen[r]=k;r*=10;ds+=Math.floor(r/b);r%=b;k++}
+ if(!rep||rep.length!=1||rep=='0')continue;const x=a/b,r2=Math.round(x*100+1e-9)/100,t=Math.round(r2*100);if(t<20||t>95)continue;
+ const pre=ds.slice(0,seen[r]);return{a,b,rep:+rep,pre,x,r2,t}}}
+Object.assign(SP,{
+ decimal:{name:'Decimal Dive',text:"Divide a small number by a bigger one. The answer in hundredths is the damage (0.45 → 45).",plan(c){const{a,b,x,t}=decPair();return{dmg:t,explain:`${a} ÷ ${b} = ${x} → ${x} × 100 = ${t}`,steps:[
+  {q:`${a} ÷ ${b} = ?`,say:`${a} divided by ${b}. Write it as a decimal.`,es:'división con decimales',kind:'num',dec:true,ans:x,hint:decHint(a,b,3)},
+  {q:`${x} × 100 = ?`,kind:'num',ans:t,hint:`× 100 moves the decimal point two places to the right: ${x} → ${t}.`}]}}},
+ decimal2:{name:'Repeat Bar Blast',text:"A division that never ends! Find the digit that repeats, round to two decimal places, and that many hundredths is the damage.",plan(c){const{a,b,rep,pre,r2,t}=repPair();const shown=`0.${pre}${rep}\u0305`;return{dmg:t,explain:`${a} ÷ ${b} = ${shown} ≈ ${r2.toFixed(2)} → ${t}`,steps:[
+  {q:`${a} ÷ ${b} never ends. Which digit repeats forever?`,say:`${a} divided by ${b} never ends. Which digit repeats forever?`,es:'decimal periódico',kind:'num',ans:rep,hint:decHint(a,b,pre.length+3)+`<br>The same remainder keeps coming back, so the same digit repeats. Write a bar over it: <b>${shown}</b>`},
+  {q:`Round ${a} ÷ ${b} to two decimal places.`,say:`Round ${a} divided by ${b} to two decimal places.`,es:'redondear a las centésimas',kind:'num',dec:true,ans:r2,hint:`Write out three places: 0.${(pre+String(rep).repeat(4)).slice(0,3)}. Look at the third digit: 5 or more rounds up, 4 or less stays.`},
+  {q:`${r2.toFixed(2)} × 100 = ?`,kind:'num',ans:t,hint:`Move the decimal point two places to the right.`}]}}}});
+
 for(const [k,cap] of Object.entries({factorCount:80,gcf:80,frac:80,factorCount2:150,frac2:150})){const orig=SP[k].plan;SP[k].text=SP[k].text.replace(/\.$/,'')+`, up to ${cap}.`;
  SP[k].plan=c=>{const p=orig(c);if(!p.ko&&p.dmg>cap){p.explain+=` → max ${cap}`;p.dmg=cap}return p}}
 
 /* ---------- Raizinators ---------- */
-const TYPES={Leaf:'#2f9e44',Fire:'#e5452d',Ice:'#2a9fd6',Shadow:'#6b4bb8',Stone:'#8a735a',Water:'#1f6fd1',Ink:'#d6407f',Spark:'#d9a400',Royal:'#c46a12',Dragon:'#0f8f6c',Claw:'#ef7b2d'};
+const TYPES={Leaf:'#2f9e44',Fire:'#e5452d',Ice:'#2a9fd6',Shadow:'#6b4bb8',Stone:'#8a735a',Water:'#1f6fd1',Ink:'#d6407f',Spark:'#d9a400',Royal:'#c46a12',Dragon:'#0f8f6c',Claw:'#ef7b2d',Desert:'#c98a2e'};
 const REZ=[
  {name:'Factorpillar',type:'Leaf',hp:108,feat:'antennae',bio:'Chews big numbers into all their factors.',simple:['Nibble',20],special:'factorCount'},
  {name:'Primosaur',type:'Fire',hp:126,feat:'spikes',bio:'Only eats prime numbers. Spits out the rest.',simple:['Tail Swipe',30],special:'largestPrime'},
@@ -313,7 +332,8 @@ const REZ=[
  {name:'Exponox',type:'Spark',hp:116,feat:'bolts',bio:'Doubles its power again and again and again.',simple:['Charge',30],special:'pow'},
  {name:'Romanticore',type:'Royal',hp:150,feat:'mane',bio:'Counts like an ancient Roman king.',simple:['Roar',20],special:'roman'},
  {name:'Pemdragon',type:'Dragon',hp:180,feat:'wings2',bio:'Breathes fire in the right order. Brackets first!',simple:['Flame',30],special:'pemdas'},
- {name:'Multiplicat',type:'Claw',hp:96,feat:'ears',bio:'Has nine lives and knows every times table.',simple:['Scratch',20],special:'times'}];
+ {name:'Multiplicat',type:'Claw',hp:96,feat:'ears',bio:'Has nine lives and knows every times table.',simple:['Scratch',20],special:'times'},
+ {name:'Decimeerkat',type:'Desert',hp:110,feat:'meerkat',bio:'Stands on tiptoe to see past the decimal point.',simple:['Dig',20],special:'decimal'}];
 
 const shade=(hex,a)=>{const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a)));return '#'+((1<<24)|(f(n>>16)<<16)|(f(n>>8&255)<<8)|f(n&255)).toString(16).slice(1)};
 const WING='M30 56 Q4 28 2 64 Q12 57 16 70 Q22 60 30 72Z M90 56 Q116 28 118 64 Q108 57 104 70 Q98 60 90 72Z';
@@ -339,6 +359,9 @@ Object.assign(FEAT,{
  cubes:{front:(C,D,L)=>cubeShape(76,76,C,D,L)+cubeShape(28,80,C,D,L)},
  kraken:{back:(C)=>`<path d="M30 74 q-14 20 -26 14 M38 86 q-8 20 -22 22 M50 92 q-2 16 -10 18 M70 92 q2 16 10 18 M82 86 q8 20 22 22 M90 74 q14 20 26 14" stroke="${C}" stroke-width="9" stroke-linecap="round" fill="none"/>`},
  stripes:{front:()=>`<path d="M32 52 l10 4 M29 64 l12 1 M88 52 l-10 4 M91 64 l-12 1 M56 32 l2 8 M64 32 l-2 8" stroke="#1a1a2a" stroke-width="3.5" stroke-linecap="round"/>`},
+ meerkat:{back:(C,D)=>`<ellipse cx="34" cy="40" rx="7" ry="8" fill="${D}"/><ellipse cx="86" cy="40" rx="7" ry="8" fill="${D}"/>`,front:()=>`<text x="60" y="95" text-anchor="middle" font-size="10" font-weight="700" font-family="Nunito,sans-serif" fill="#1a1a2a">0.5</text>`},
+ crown:{front:()=>`<polygon points="42,34 42,18 51,27 60,13 69,27 78,18 78,34" fill="#ffd23f" stroke="#b8860b" stroke-width="2" stroke-linejoin="round"/>`},
+ repbar:{front:()=>`<line x1="62.6" y1="86.4" x2="67.6" y2="86.4" stroke="#1a1a2a" stroke-width="1.8"/>`},
  laurel:{front:()=>`<path d="M40 36 Q48 26 60 26 Q72 26 80 36" stroke="#2f9e44" stroke-width="5" fill="none" stroke-dasharray="6 3"/>`}});
 const EVO={
  Factorpillar:{name:'Butterfactor',feats:['butterfly','antennae'],bio:'Spread its wings. Now it counts the factors of really big numbers.',special:'factorCount2'},
@@ -351,6 +374,7 @@ const EVO={
  Exponox:{name:'Exponox Maximus',feats:['horns','bolts'],bio:'Powers of 2, 3, 4, 5 and 10. Maximum power!',special:'pow2'},
  Romanticore:{name:'Millicore',feats:['mane','laurel'],bio:'Rules a thousand Roman legions. Knows C, D and M.',special:'roman2'},
  Pemdragon:{name:'Pemdasdrake',feats:['wings2','spikes'],bio:'Brackets inside brackets, and exponents too.',special:'pemdas2'},
+ Decimeerkat:{name:'Decimeer-King',feats:['meerkat','crown','repbar'],bio:'King of the endless decimals. Puts a bar over every digit that repeats.',special:'decimal2'},
  Multiplicat:{name:'Multiplitiger',feats:['ears','stripes'],bio:'Grew up into a tiger. Two-digit times tables!',special:'times2'}};
 let sid=0;
 function sprite(r){const id='g'+(sid++),C=r.color,D=shade(C,-.35),L=shade(C,.5),Fs=(r.feats||[r.feat]).map(f=>FEAT[f]||{});
@@ -448,7 +472,7 @@ function render(){if(!S)return;
 /* ---------- Quiz ---------- */
 function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,val='',sel=new Set(),done=false,t0=0,fOk=null,fMs=0,fAns='',hb=false;const qid=++QID;
  const fmt=s=>s.kind=='yn'?(s.ans?'Yes':'No'):s.kind=='pick'?s.opts.find(o=>o[0]==s.ans)[1]:s.kind=='multi'?(s.ans.length?s.ans.map(x=>'÷ '+x).join(', '):'none of them'):s.ans;
- const inp=s=>s.kind=='num'?`<div class="ans" id="ans" aria-live="polite">&nbsp;</div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Delete">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">Go</button></div>`
+ const inp=s=>s.kind=='num'?`<div class="ans" id="ans" aria-live="polite">&nbsp;</div>${padKeys(s.dec)}`
   :s.kind=='yn'?`<div class="yn"><button data-yn="1" class="yes">Yes</button><button data-yn="0" class="no">No</button></div>`
   :s.kind=='pick'?`<div class="chips">${s.opts.map(o=>`<button data-p="${o[0]}">${o[1]}</button>`).join('')}</div>`
   :`<div class="chips">${s.opts.map(o=>`<button data-m="${o}" aria-pressed="false">÷ ${o}</button>`).join('')}</div><button class="go" data-k="ok">Check</button>`;
@@ -458,7 +482,7 @@ function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,
  const upd=()=>{const a=$('#ans');if(a)a.textContent=val||' '};
  const next=()=>{i++;if(i<steps.length)show();else{window.onkeydown=null;res(q)}};
  const judge=v=>{if(done)return;const s=steps[i];let ok;
-  if(s.kind=='num'){if(val==='')return;ok=+val===s.ans}else if(s.kind=='yn'||s.kind=='pick')ok=v===s.ans;else ok=s.ans.length==sel.size&&s.ans.every(x=>sel.has(x));
+  if(s.kind=='num'){if(val==='')return;ok=sameNum(val,s.ans)}else if(s.kind=='yn'||s.kind=='pick')ok=v===s.ans;else ok=s.ans.length==sel.size&&s.ans.every(x=>sel.has(x));
   const fb=$('#fb');
   if(fOk===null){fOk=ok;fMs=Date.now()-t0;fAns=s.kind=='num'?val:s.kind=='yn'?(v?'yes':'no'):s.kind=='pick'?v:[...sel].sort((a,b)=>a-b).join('/')||'none'}
   const lg=rev=>rec({src:'battle',qid,topic:lk||'',title,q:s.q,ans:Array.isArray(s.ans)?(s.ans.join('/')||'none'):s.kind=='yn'?(s.ans?'yes':'no'):s.ans,a:fAns,ok:fOk?1:0,ms:fMs,hint:hb?1:0,tries:rev?tries:tries+1,rev:rev?1:0,step:i+1,of:steps.length});
@@ -475,13 +499,16 @@ function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,
   if(t.id=='qsay'){const s=steps[i];return speak(s.say||s.q)}
   if(done)return;
   const k=t.dataset.k;
-  if(k!==undefined){if(k=='ok')judge();else if(k=='del'){val=val.slice(0,-1);upd()}else if(val.length<4){val+=k;upd()}return}
+  if(k!==undefined){if(k=='ok')judge();else if(k=='del'){val=val.slice(0,-1);upd()}else if(okKey(val,k,steps[i].dec)){val+=k;upd()}return}
   if(t.dataset.yn!==undefined)return judge(t.dataset.yn=='1');
   if(t.dataset.p!==undefined)return judge(t.dataset.p);
   if(t.dataset.m!==undefined){const m=+t.dataset.m;sel.has(m)?sel.delete(m):sel.add(m);t.setAttribute('aria-pressed',sel.has(m))}};
- window.onkeydown=e=>{const s=steps[i];if(!s||s.kind!='num'||done||e.target.tagName=='INPUT')return;if(/^[0-9]$/.test(e.key)&&val.length<4){val+=e.key;upd()}else if(e.key=='Backspace'){val=val.slice(0,-1);upd()}else if(e.key=='Enter')judge()};
+ window.onkeydown=e=>{const s=steps[i];if(!s||s.kind!='num'||done||e.target.tagName=='INPUT')return;if(/^[0-9.]$/.test(e.key)&&okKey(val,e.key,s.dec)){val+=e.key;upd()}else if(e.key=='Backspace'){val=val.slice(0,-1);upd()}else if(e.key=='Enter')judge()};
  show()})}
 
+function padKeys(dec){return `<div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}${dec?'<button data-k="." aria-label="Decimal point">.</button>':''}<button data-k="del" aria-label="Delete">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok${dec?' wide':''}">Go</button></div>`}
+function okKey(v,k,dec){if(k=='.')return !!dec&&!v.includes('.');return v.length<(dec?6:4)}
+const sameNum=(v,a)=>v!==''&&v!=='.'&&Math.abs(+v-a)<1e-9;
 /* ---------- Worksheet: a scratch area that never costs a Brain Star ---------- */
 function worksheet(w,s){const m=/How many factors does (\d+) have/.exec(s.q);if(m)return factorSheet(w,+m[1]);drawSheet(w)}
 function drawSheet(w){w.innerHTML=`<h3>Scratch paper</h3><p class="wsn">Draw or write with your finger. Using it never costs a Brain Star.</p><canvas class="wscan"></canvas><div class="wsrow"><button class="wsc" data-w="clr">Clear</button></div>`;
@@ -635,6 +662,12 @@ const lcmOf=(a,b)=>a*b/gcd(a,b);
 function lcmWalk(a,b){const s=Math.min(a,b),L=Math.max(a,b),out=[];for(let m=L;;m+=L){out.push(`${m}: ${m} ÷ ${s} ${m%s?`leaves ${m%s} ✗`:`= ${m/s} ✓`}`);if(m%s==0)break}return `Count up by ${L}:<br>`+out.join('<br>')}
 
 const LESSONS={
+ decimals:{title:'Dividing into decimals',es:'división con decimales',powers:['decimal','decimal2'],screens:[
+  {h:'When the number is too small',text:'If the divisor does not fit, write <b>0.</b> (zero and a decimal point). Then add a zero and keep dividing, one digit at a time.',say:'When the number is too small. 45 divided by 100: 100 does not fit into 45, so write zero and a decimal point. Add a zero: 450 divided by 100 is 4, remainder 50. Add another zero: 500 divided by 100 is 5, remainder 0. So the answer is 0.45.',draw:el=>lrows(el,[['45 ÷ 100','does not fit → 0.'],['450 ÷ 100','4, remainder 50 → 0.4'],['500 ÷ 100','5, remainder 0 → 0.45',1]],'',"45 ÷ 100")},
+  {h:'From decimal to damage',text:'Decimal Dive hits for the answer in <b>hundredths</b>. Times 100 moves the point two places right: 0.45 → 45.',say:'From decimal to damage. Decimal Dive hits for the answer in hundredths. Times 100 moves the decimal point two places to the right, so 0.45 becomes 45.',draw:el=>lrows(el,[['0.45 × 10','4.5'],['0.45 × 100','45',1]],'',"Move the point")},
+  {h:'When it never stops (Decimeer-King)',text:'Sometimes the <b>same remainder</b> comes back. Then the same digit repeats forever. Write a bar over it: 0.75̅.',say:'When it never stops. 68 divided by 90. 680 divided by 90 is 7, remainder 50. 500 divided by 90 is 5, remainder 50. The same remainder again! So the 5 repeats forever. We write a bar over the 5.',draw:el=>lrows(el,[['680 ÷ 90','7, remainder 50'],['500 ÷ 90','5, remainder 50'],['500 ÷ 90','5, remainder 50 again!',1]],'',"68 ÷ 90 = 0.75̅")},
+  {h:'Rounding to two places',text:'Write three places, then look at the <b>third</b> digit. 5 or more rounds up. 4 or less stays the same.',say:'Rounding to two decimal places. Write three places, then look at the third digit. 5 or more rounds up, 4 or less stays the same. 0.755 rounds up to 0.76. 0.333 stays 0.33.',draw:el=>lrows(el,[['0.75̅ = 0.755…','third digit 5 → up → 0.76',1],['0.3̅ = 0.333…','third digit 3 → stays → 0.33',1]],'',"Look at the third digit")},
+  {h:'Your turn!',text:'No timer and no score. Use the . key for the decimal point.',say:'Your turn! No timer and no score. Use the point key for the decimal point.',practice:()=>{if(Math.random()<.35){const p=repPair();return{q:`Round ${p.a} ÷ ${p.b} to two decimal places.`,dec:true,ans:p.r2,why:`${p.a} ÷ ${p.b} = 0.${p.pre}${p.rep}̅ ≈ ${p.r2.toFixed(2)}`,walk:decHint(p.a,p.b,p.pre.length+3)}}const p=decPair();return{q:`${p.a} ÷ ${p.b} = ?`,dec:true,ans:p.x,why:`${p.a} ÷ ${p.b} = ${p.x}`,walk:decHint(p.a,p.b,3)}}}]},
  factors:{title:'Factors',es:'divisores o factores',powers:['factorCount','factorCount2'],screens:[
   {h:'What is a factor?',text:'A factor is a number that divides into another number <b>evenly</b>, with nothing left over.',say:'What is a factor? A factor is a number that divides into another number evenly, with nothing left over. 3 is a factor of 12, because 12 divided by 3 is 4. 5 is not a factor of 12, because 12 divided by 5 leaves 2 left over.',draw:el=>lrows(el,[['12 ÷ 3 = 4','nothing left over',1],['12 ÷ 5 = 2 r 2','2 left over',0]],'3 is a factor of 12. 5 is not.')},
   {h:'Find them all with factor pairs',text:'Start at 1 and go up. When a number works, its partner works too. Stop when the pairs meet in the middle.',say:'Find all the factors with factor pairs. Start at 1 and go up. When a number works, its partner works too. Stop when the pairs meet in the middle. For 36: 1 times 36, 2 times 18, 3 times 12, 4 times 9. 5 does not work. 6 times 6, and now the pairs have met.',draw:el=>{const n=36,rows=[];for(let i=1;i*i<=n;i++)rows.push(n%i?[`${i}?`,`${n} ÷ ${i} leaves ${n%i}`,0]:[`${i} × ${n/i}`,i*i==n?'the pairs meet here':`${i} and ${n/i} are factors`,1]);lrows(el,rows,'36 has 9 factors: 1, 2, 3, 4, 6, 9, 12, 18, 36.','All the factors of <b>36</b>')},replay:1},
@@ -730,7 +763,7 @@ const lessonUsers=k=>{const P=LESSONS[k].powers;return [...REZ.filter(r=>P.inclu
 let LS=null,lkeys=null;
 const lov=()=>$('#lesson');
 function openLesson(key){const L=LESSONS[key];if(!L)return;LS={key,i:0,val:'',pair:null};if(lkeys===null)lkeys=window.onkeydown||0;
- window.onkeydown=e=>{if(!LS||!LS.pair||LS.pair.kind=='yn')return;if(/^[0-9]$/.test(e.key)&&LS.val.length<4){LS.val+=e.key;lupd()}else if(e.key=='Backspace'){LS.val=LS.val.slice(0,-1);lupd()}else if(e.key=='Enter')lcheck()};
+ window.onkeydown=e=>{if(!LS||!LS.pair||LS.pair.kind=='yn')return;if(/^[0-9.]$/.test(e.key)&&okKey(LS.val,e.key,LS.pair.dec)){LS.val+=e.key;lupd()}else if(e.key=='Backspace'){LS.val=LS.val.slice(0,-1);lupd()}else if(e.key=='Enter')lcheck()};
  lov().hidden=false;lshow()}
 function closeLesson(){lclear();LS=null;lov().hidden=true;window.onkeydown=lkeys||null;lkeys=null;try{speechSynthesis.cancel()}catch(e){}}
 function lshow(){lclear();LS.pair=null;const L=LESSONS[LS.key],s=L.screens[LS.i],n=L.screens.length;
@@ -741,9 +774,9 @@ function lshow(){lclear();LS.pair=null;const L=LESSONS[LS.key],s=L.screens[LS.i]
  const v=$('#viz');if(s.practice)lpractice(v);else if(s.draw)s.draw(v);
  lov().scrollTop=0;if(auto)speak(s.say+(LS.pair?' '+(LS.pair.say||LS.pair.q):''))}
 function lpractice(v){const P=LESSONS[LS.key].screens[LS.i].practice();P.kind=P.kind||'num';P.t0=Date.now();LS.pair=P;LS.val='';
- v.innerHTML=`<h3 class="lq">${P.q}</h3>${P.kind=='yn'?`<div class="yn"><button class="yes" data-lyn="1">Yes</button><button class="no" data-lyn="0">No</button></div>`:`<div class="ans" id="lans">&nbsp;</div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Delete">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">Go</button></div>`}<div class="fb" id="lfb"></div><div class="hint" id="lwalk" hidden></div><button class="ghost" data-l="another">Another one</button>`}
+ v.innerHTML=`<h3 class="lq">${P.q}</h3>${P.kind=='yn'?`<div class="yn"><button class="yes" data-lyn="1">Yes</button><button class="no" data-lyn="0">No</button></div>`:`<div class="ans" id="lans">&nbsp;</div>${padKeys(P.dec)}`}<div class="fb" id="lfb"></div><div class="hint" id="lwalk" hidden></div><button class="ghost" data-l="another">Another one</button>`}
 const lupd=()=>{const a=$('#lans');if(a)a.textContent=LS.val||' '};
-function lcheck(yn){const P=LS&&LS.pair;if(!P)return;let ok;if(P.kind=='yn'){if(yn===undefined)return;ok=yn===P.ans}else{if(LS.val==='')return;ok=+LS.val===P.ans}
+function lcheck(yn){const P=LS&&LS.pair;if(!P)return;let ok;if(P.kind=='yn'){if(yn===undefined)return;ok=yn===P.ans}else{if(LS.val==='')return;ok=sameNum(LS.val,P.ans)}
  const fb=$('#lfb'),w=$('#lwalk');
  if(!P.logged){P.logged=1;rec({src:'lesson',qid:++QID,topic:LS.key,title:'Lesson',q:P.q,ans:P.kind=='yn'?(P.ans?'yes':'no'):P.ans,a:P.kind=='yn'?(yn?'yes':'no'):LS.val,ok:ok?1:0,ms:Date.now()-P.t0,hint:0,tries:1,rev:0,step:1,of:1})}
  if(ok){fb.className='fb good';fb.innerHTML=`Yes! ${P.why&&P.kind!='yn'?P.why:''}`;w.innerHTML=P.kind=='yn'?P.walk:'';w.hidden=P.kind!='yn';if(auto)speak('Yes! That is right.')}
@@ -757,7 +790,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#lesson button')
  if(l=='say'){const s=LESSONS[LS.key].screens[LS.i];return speak(s.say+(LS.pair?' '+(LS.pair.say||LS.pair.q):''))}
  if(l=='replay')return lshow();if(l=='another'){lclear();lpractice($('#viz'));if(auto)speak(LS.pair.say||LS.pair.q);return}
  if(b.dataset.lyn!==undefined)return lcheck(b.dataset.lyn=='1');
- if(k!==undefined&&LS&&LS.pair){if(k=='ok')lcheck();else if(k=='del'){LS.val=LS.val.slice(0,-1);lupd()}else if(LS.val.length<4){LS.val+=k;lupd()}}});
+ if(k!==undefined&&LS&&LS.pair){if(k=='ok')lcheck();else if(k=='del'){LS.val=LS.val.slice(0,-1);lupd()}else if(okKey(LS.val,k,LS.pair.dec)){LS.val+=k;lupd()}}});
 
 /* ---------- Grown-up report (data stays in this browser) ---------- */
 let RD=7,RCLR=false;
