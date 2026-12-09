@@ -61,6 +61,13 @@ h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radiu
 .score{font-weight:600;color:var(--lab)}
 .note{font-size:14px;color:var(--soft);margin-top:8px}
 .hide{display:none}
+.num .gap{display:inline-block;width:.32em}
+.num .sx{color:var(--th)}
+.num .wordnum{font-size:clamp(34px,8vw,58px);color:var(--un);letter-spacing:0}
+.mode{font-weight:700;color:var(--lab);font-size:14px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.figin{font:inherit;font-size:30px;font-weight:700;width:4.2ch;padding:4px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:right}
+.figin:focus-visible{outline:3px solid var(--lab);outline-offset:2px}
+.sfx button{font-size:21px;font-weight:700;min-width:62px}
 </style>
 </head>
 <body>
@@ -74,6 +81,7 @@ h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radiu
   </div>
 
   <div class="card target">
+    <div class="mode hide" id="mode"></div>
     <div class="num" id="num" aria-live="polite"></div>
     <div class="tip" id="tip"></div>
   </div>
@@ -91,9 +99,17 @@ h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radiu
   </section>
 
   <section class="card" id="s2">
-    <h2><span class="n">2</span>Build it</h2>
+    <h2><span class="n">2</span><span id="s2t">Build it</span></h2>
     <div class="answer" id="answer"></div>
     <div class="bucket" id="bucket"></div>
+    <div class="hide" id="figBox">
+      <div class="row">
+        <input id="figIn" class="figin" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="The number in figures">
+        <div class="row sfx" id="sfx" role="group" aria-label="Ending">
+          <button data-s="st">st</button><button data-s="nd">nd</button><button data-s="rd">rd</button><button data-s="th">th</button>
+        </div>
+      </div>
+    </div>
     <div class="row" style="margin-top:12px">
       <button class="go big" id="check">Check</button>
       <button id="clear">Clear</button>
@@ -115,10 +131,32 @@ const LEVELS=[
  {name:'2 · hundreds',gen:()=>rnd(100,999)},
  {name:'3 · thousands',gen:()=>rnd(1000,9999)},
  {name:'4 · big ones',gen:()=>rnd(10000,999999)},
- {name:'5 · zero traps',gen:zeroTrap}];
-let level=0,useAnd=true,accent='en-GB',stars=0,target=0,words=[],built=[],pool=[],sheetIdx=0,saidOk=false;
+ {name:'5 · zero traps',gen:zeroTrap},
+ {name:'6 · ordinals',ord:true}];
+const ORD_ONES=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth','fourteenth','fifteenth','sixteenth','seventeenth','eighteenth','nineteenth'];
+const ORD_TENS=['','','twentieth','thirtieth','fortieth','fiftieth','sixtieth','seventieth','eightieth','ninetieth'];
+/* The worksheet's own 2D numbers come first, in the direction the question meant. */
+const ORD_SHEET=[[12,'words'],[43,'words'],[99,'words'],[100,'words'],[26,'figures'],[71,'figures'],[88,'figures']];
+let level=0,useAnd=true,accent='en-GB',stars=0,target=0,words=[],built=[],pool=[],sheetIdx=0,saidOk=false,ordIdx=0,ordMode='',sfxPick='';
 const $=id=>document.getElementById(id);
 function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function fmt(n){return n>=1000?Math.floor(n/1000)+' '+String(n%1000).padStart(3,'0'):String(n)}
+function sfx(n){const h=n%100;if(h>=11&&h<=13)return 'th';return {1:'st',2:'nd',3:'rd'}[n%10]||'th'}
+function ordWords(n){
+  if(n===100)return [{w:'one',c:'un'},{w:'hundredth',c:'un'}];
+  if(n<20)return [{w:ORD_ONES[n],c:'un'}];
+  const t=Math.floor(n/10),o=n%10;
+  if(!o)return [{w:ORD_TENS[t],c:'un'}];
+  return [{w:TENS[t],c:'un'},{w:ORD_ONES[o],c:'un',hy:true}];
+}
+function cardOf(w){const i=ORD_ONES.indexOf(w);if(i>0)return ONES[i];const j=ORD_TENS.indexOf(w);if(j>0)return TENS[j];return w==='hundredth'?'hundred':null}
+function ordDecoys(ws){
+  const d=[],add=w=>{if(w&&!ws.includes(w)&&!d.includes(w)&&d.length<3)d.push(w)};
+  for(const w of ws){add(cardOf(w));const k=TENS.indexOf(w);if(k>1)add(ORD_TENS[k])}
+  for(const w of ws){const i=ORD_ONES.indexOf(w);if(i>=13)add(ORD_TENS[i-10]);const j=ORD_TENS.indexOf(w);if(j>=3)add(ORD_ONES[j+10]);const k=TENS.indexOf(w);if(k>=3)add(ONES[k+10])}
+  while(d.length<2){const w=ORD_ONES[rnd(1,9)];if(!ws.includes(w)&&!d.includes(w))d.push(w)}
+  return d;
+}
 function zeroTrap(){
   if(sheetIdx<SHEET.length)return SHEET[sheetIdx++];
   const d=String(rnd(100000,999999)).split('');
@@ -142,14 +180,36 @@ function phrase(arr){return arr.map((a,i)=>(i&&!a.hy?' ':a.hy?'-':'')+a.w).join(
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 function newRound(){
-  target=LEVELS[level].gen();words=toWords(target);built=[];saidOk=false;
-  const s=target.toLocaleString('en-GB');
-  const parts=s.split(',');
-  $('num').innerHTML=parts.length>1?`<span class="th">${parts[0]}</span><span class="cm">,</span><span class="un">${parts[1]}</span>`:`<span class="un">${s}</span>`;
-  $('tip').textContent=parts.length>1?'Say the pink chunk, then “thousand”, then the orange chunk.':'Read it one chunk at a time.';
-  const ws=words.map(x=>x.w),dec=[];
-  for(const w of new Set(ws)){if(CONF[w]&&!ws.includes(CONF[w])&&!dec.includes(CONF[w])&&dec.length<3)dec.push(CONF[w])}
-  while(dec.length<2){const w=ONES[rnd(1,9)];if(!dec.includes(w))dec.push(w)}
+  const L=LEVELS[level];built=[];saidOk=false;sfxPick='';
+  if(L.ord){
+    if(ordIdx<ORD_SHEET.length)[target,ordMode]=ORD_SHEET[ordIdx++];
+    else{target=Math.random()<.3?rnd(1,20):rnd(21,100);ordMode=Math.random()<.5?'words':'figures'}
+    words=ordWords(target);
+  }else{target=L.gen();words=toWords(target);ordMode=''}
+  const ws=words.map(x=>x.w);let dec=[];
+  if(ordMode==='words'){
+    $('num').innerHTML=`<span class="un">${target}</span><span class="sx">${sfx(target)}</span>`;
+    $('mode').textContent='Write it in words';
+    $('tip').textContent='“In words” means spelled out with letters, like “forty-third”.';
+  }else if(ordMode==='figures'){
+    $('num').innerHTML=`<span class="wordnum">${phrase(words)}</span>`;
+    $('mode').textContent='Write it in figures';
+    $('tip').textContent='“In figures” means with digits, like 43rd. Type the number, then pick its ending.';
+  }else{
+    const parts=fmt(target).split(' ');
+    $('num').innerHTML=parts.length>1?`<span class="th">${parts[0]}</span><span class="gap"></span><span class="un">${parts[1]}</span>`:`<span class="un">${parts[0]}</span>`;
+    $('tip').textContent=parts.length>1?'Say the pink chunk, then “thousand”, then the orange chunk.':'Read it one chunk at a time.';
+  }
+  $('mode').classList.toggle('hide',!ordMode);
+  $('s2t').textContent=ordMode==='words'?'Build it in words':ordMode==='figures'?'Write it in figures':'Build it';
+  const fig=ordMode==='figures';
+  $('answer').classList.toggle('hide',fig);$('bucket').classList.toggle('hide',fig);$('figBox').classList.toggle('hide',!fig);
+  $('figIn').value='';[...$('sfx').children].forEach(b=>b.classList.remove('on'));
+  if(ordMode)dec=ordDecoys(ws);
+  else{
+    for(const w of new Set(ws)){if(CONF[w]&&!ws.includes(CONF[w])&&!dec.includes(CONF[w])&&dec.length<3)dec.push(CONF[w])}
+    while(dec.length<2){const w=ONES[rnd(1,9)];if(!dec.includes(w))dec.push(w)}
+  }
   pool=shuffle([...ws,...dec].map((w,i)=>({w,id:i,used:false})));
   $('heard').textContent='';$('msg1').textContent='';$('msg1').className='msg';
   $('msg2').textContent='';$('msg2').className='msg';$('written').textContent='';
@@ -159,7 +219,7 @@ function newRound(){
 }
 function render(){
   $('answer').innerHTML=built.map((b,i)=>{
-    const prev=built[i-1];const hy=prev&&TENS.includes(prev.w)&&ONES.indexOf(b.w)>0&&ONES.indexOf(b.w)<10;
+    const prev=built[i-1],u=Math.max(ONES.indexOf(b.w),ORD_ONES.indexOf(b.w));const hy=prev&&TENS.includes(prev.w)&&u>0&&u<10;
     return (hy?'<span class="hy">-</span>':'')+`<button class="tile ${b.c||''} ${b.wrong?'wrong':''}" data-i="${i}">${b.w}</button>`}).join('');
   $('bucket').innerHTML=pool.map(p=>p.used?'':`<button class="tile" data-id="${p.id}">${p.w}</button>`).join('');
 }
@@ -176,23 +236,43 @@ $('answer').addEventListener('click',e=>{
   const b=built.splice(+t.dataset.i,1)[0];pool.find(x=>x.id==b.id).used=false;
   built.forEach((x,i)=>{x.wrong=false;x.c=words[i]?words[i].c:''});render();
 });
-$('clear').onclick=()=>{built=[];pool.forEach(p=>p.used=false);$('msg2').textContent='';render()};
+$('clear').onclick=()=>{built=[];pool.forEach(p=>p.used=false);$('msg2').textContent='';
+  $('figIn').value='';sfxPick='';[...$('sfx').children].forEach(b=>b.classList.remove('on'));render()};
+$('sfx').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;sfxPick=b.dataset.s;
+  [...$('sfx').children].forEach(x=>x.classList.toggle('on',x===b));$('msg2').textContent=''});
+$('figIn').addEventListener('input',()=>{$('figIn').value=$('figIn').value.replace(/\D/g,'');$('msg2').textContent=''});
+$('figIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('check').click()});
+function win(){
+  $('msg2').textContent=saidOk?'Perfect! Said it and wrote it. ★★':'Got it! ★';$('msg2').className='msg ok';
+  stars+=saidOk?2:1;$('score').textContent='Stars: '+stars;
+  $('written').textContent=ordMode==='figures'?target+sfx(target)+'  =  '+phrase(words):ordMode==='words'?target+sfx(target)+'  =  '+phrase(words):phrase(words);
+  $('s2').classList.add('done');$('check').disabled=true;$('nextRow').classList.remove('hide');$('next').focus();
+}
+function checkFigures(){
+  const raw=$('figIn').value,v=parseInt(raw,10),want=sfx(target);
+  if(v===target&&sfxPick===want)return win();
+  let hint;
+  if(!raw)hint='Type the number in digits first.';
+  else if(v!==target)hint='Not that number yet. Read the words one at a time: the tens word, then the ones word.';
+  else if(!sfxPick)hint='Good number! Now pick its ending: st, nd, rd or th.';
+  else{const h=target%100;hint=h>=11&&h<=13?'Tricky one: 11th, 12th and 13th always end in “th”.':'Listen to the last word: first → st, second → nd, third → rd, all the others → th.'}
+  $('msg2').textContent=hint;$('msg2').className='msg bad';
+}
 $('check').onclick=()=>{
+  if(ordMode==='figures')return checkFigures();
   let bad=-1;
   for(let i=0;i<Math.max(built.length,words.length);i++){if(!built[i]||!words[i]||built[i].w!==words[i].w){bad=i;break}}
-  if(bad<0){
-    $('msg2').textContent=saidOk?'Perfect! Said it and built it. ★★':'Built it! ★';$('msg2').className='msg ok';
-    stars+=saidOk?2:1;$('score').textContent='Stars: '+stars;
-    $('written').textContent=phrase(words);$('s2').classList.add('done');
-    $('check').disabled=true;$('nextRow').classList.remove('hide');$('next').focus();
-  }else{
+  if(bad<0){win()}else{
     if(built[bad])built[bad].wrong=true;
     const exp=words[bad];
     let hint=!built[bad]?'Almost. Something is missing at the end.':
       built.length>words.length&&bad>=words.length?'Too many words. Take the red one out.':
       'The red word is not right. Tap it to send it back.';
-    if(exp&&built[bad]&&CONF[built[bad].w]===exp.w)hint=`Careful: “${built[bad].w}” or “${exp.w}”? Look at the digits again.`;
-    else if(exp&&exp.w==='thousand')hint='You have reached the comma. What word goes there?';
+    const got=built[bad]&&built[bad].w;
+    if(exp&&got&&cardOf(exp.w)===got)hint=`Careful: “${got}” or “${exp.w}”? This number is a place in a line, like 1st, 2nd, 3rd, so it needs the ordinal word.`;
+    else if(exp&&got&&cardOf(got)===exp.w)hint=`Careful: “${got}” or “${exp.w}”? Only the last word changes, like forty-third.`;
+    else if(exp&&got&&CONF[got]===exp.w)hint=`Careful: “${got}” or “${exp.w}”? Look at the digits again.`;
+    else if(exp&&exp.w==='thousand')hint='You have reached the gap between the chunks. What word goes there?';
     else if(exp&&exp.w==='and')hint='Listen: there is a little word “and” here.';
     $('msg2').textContent=hint;$('msg2').className='msg bad';render();
   }
@@ -201,14 +281,16 @@ $('next').onclick=newRound;
 
 /* Speech */
 const W={zero:0,oh:0};ONES.forEach((w,i)=>{if(w)W[w]=i});TENS.forEach((w,i)=>{if(w)W[w]=i*10});
+ORD_ONES.forEach((w,i)=>{if(w)W[w]=i});ORD_TENS.forEach((w,i)=>{if(w)W[w]=i*10});
+function said(n){return ordMode?n+sfx(n):fmt(n)}
 function parse(t){
-  t=t.toLowerCase().replace(/(\d)[,.](?=\d{3}\b)/g,'$1').replace(/-/g,' ');
+  t=t.toLowerCase().replace(/(\d)[,. ](?=\d{3}\b)/g,'$1').replace(/(\d)(st|nd|rd|th)\b/g,'$1').replace(/-/g,' ');
   if(!/[a-z]/.test(t)){const d=t.replace(/\D/g,'');return d?+d:null}
   let total=0,cur=0,any=false;
   for(const k of t.split(/\s+/)){
     if(/^\d+$/.test(k)){cur+=+k;any=true}
     else if(k in W){cur+=W[k];any=true}
-    else if(k==='hundred'){cur=(cur||1)*100;any=true}
+    else if(k==='hundred'||k==='hundredth'){cur=(cur||1)*100;any=true}
     else if(k==='thousand'){total+=(cur||1)*1000;cur=0;any=true}
   }
   return any?total+cur:null;
@@ -227,11 +309,11 @@ $('mic').onclick=()=>{
     if(!r.isFinal)return;
     const vals=[...r].map(a=>parse(a.transcript));
     if(vals.includes(target)){
-      saidOk=true;$('heard').textContent='I heard: '+target.toLocaleString('en-GB');
-      $('msg1').textContent='Yes! Now build it.';$('msg1').className='msg ok';$('s1').classList.add('done');
+      saidOk=true;$('heard').textContent='I heard: '+said(target);
+      $('msg1').textContent=ordMode==='figures'?'Yes! Now write it in figures.':ordMode==='words'?'Yes! Now build it in words.':'Yes! Now build it.';$('msg1').className='msg ok';$('s1').classList.add('done');
     }else{
       const v=vals.find(x=>x!==null);
-      $('heard').textContent='I heard: '+(v!==null&&v!==undefined?v.toLocaleString('en-GB'):r[0].transcript);
+      $('heard').textContent='I heard: '+(v!==null&&v!==undefined?said(v):r[0].transcript);
       $('msg1').textContent='Not quite. Try again, one chunk at a time.';$('msg1').className='msg bad';
     }
   };
@@ -247,7 +329,8 @@ $('mic').onclick=()=>{
 $('hear').onclick=()=>{
   try{const u=new SpeechSynthesisUtterance(phrase(words));u.lang=accent;u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
 };
-$('skip').onclick=()=>{$('msg1').textContent='Skipped. Build it below.';$('msg1').className='msg';document.querySelector('#bucket .tile')?.focus()};
+$('skip').onclick=()=>{$('msg1').textContent=ordMode==='figures'?'Skipped. Write it below.':'Skipped. Build it below.';$('msg1').className='msg';
+  (ordMode==='figures'?$('figIn'):document.querySelector('#bucket .tile'))?.focus()};
 
 /* Settings */
 $('lvls').innerHTML=LEVELS.map((l,i)=>`<button data-l="${i}" class="${i===level?'on':''}">${l.name}</button>`).join('');
