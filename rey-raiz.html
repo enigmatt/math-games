@@ -172,6 +172,16 @@ footer{color:#fff;opacity:.75;text-align:center;font-size:14px;padding:0 16px 24
 .tp .tile em{font-style:normal;grid-column:2;font-size:13px;color:var(--soft)}
 .tile span.needs{grid-column:auto;position:absolute;top:-8px;right:8px;background:var(--bad);color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:1px 8px}
 .tpnote{color:var(--soft);font-size:14px;margin:0 0 4px}
+/* 10 Dec 2026 */
+.bign{display:block;font-size:1.5em;letter-spacing:1px;margin-top:6px;white-space:nowrap}
+.mic{display:block;margin:10px auto 0}.mic.live{background:var(--bad);color:#fff;animation:micp 1s ease-in-out infinite}
+@keyframes micp{50%{transform:scale(1.06)}}
+.heard{min-height:26px;text-align:center;font-weight:800;margin:8px 0}
+.sayopts{grid-template-columns:1fr!important;margin-top:8px}.sayopts[hidden]{display:none}.sayopts button{font-size:18px;text-align:left;padding:8px 14px}
+.qfig{display:block;width:100%;max-height:220px;margin:4px auto 8px;color:var(--ink)}
+.viz .qfig{max-height:200px}
+#rep .tp.rz .tile[aria-pressed=false]{opacity:.45;filter:grayscale(.8)}
+@media (prefers-reduced-motion: reduce){.mic.live{animation:none}}
 </style>
 </head>
 <body>
@@ -319,6 +329,144 @@ Object.assign(SP,{
 for(const [k,cap] of Object.entries({factorCount:80,gcf:80,frac:80,factorCount2:150,frac2:150})){const orig=SP[k].plan;SP[k].text=SP[k].text.replace(/\.$/,'')+`, up to ${cap}.`;
  SP[k].plan=c=>{const p=orig(c);if(!p.ko&&p.dmg>cap){p.explain+=` → max ${cap}`;p.dmg=cap}return p}}
 
+
+/* ---------- 10 Dec 2026 update: shared helpers ---------- */
+const fixN=x=>String(+(+x).toFixed(6));
+const spaced=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const fixSp=x=>{const [i,f]=fixN(x).split('.');return spaced(i)+(f?'.'+f:'')};
+const hops=(n,z,up)=>{const a=[fixSp(n)];for(let k=1;k<=z;k++)a.push(fixSp(up?n*10**k:n/10**k));return a.join(' → ')};
+const HOPS=[['r1','1 place →'],['r2','2 places →'],['r3','3 places →'],['l1','1 place ←'],['l2','2 places ←'],['l3','3 places ←']];
+/* a number with up to 2 decimals that hops z places and stays short */
+function hopNum(z,up){for(;;){const d=rnd(3),m=pick([1+rnd(9),10+rnd(90),100+rnd(900)]);if(m%10==0&&d)continue;const n=+fixN(m/10**d),r=+fixN(up?n*10**z:n/10**z),rs=fixN(r);
+ if(rs.length>7||(rs.split('.')[1]||'').length>4||r>=100000||r<0.001)continue;return{n,r}}}
+
+/* Zap Joey: × and ÷ by 10, 100, 1 000 */
+Object.assign(SP,{
+ shift:{name:'Point Hop',text:"× or ÷ by 10, 100 or 1 000. The decimal point hops! 20 damage + 15 for every place it hops.",plan(){const z=1+rnd(3),up=Math.random()<.5,{n,r}=hopNum(z,up),op=up?'×':'÷',P=10**z,d=20+15*z,dir=up?'right →':'left ←';
+  return{dmg:d,explain:`${fixSp(n)} ${op} ${spaced(P)} = ${fixSp(r)}: ${z} hop${z>1?'s':''} → 20 + 15 × ${z} = ${d}`,steps:[
+  {q:`${fixSp(n)} ${op} ${spaced(P)}<br>Which way does the point hop, and how far?`,say:`${fixN(n)} ${up?'times':'divided by'} ${P}. Which way does the decimal point hop, and how many places?`,es:'multiplicar y dividir por 10, 100 y 1 000',kind:'pick',cols:3,opts:HOPS,ans:(up?'r':'l')+z,hint:`${spaced(P)} = 10${sup(z)}. The exponent ${z} means <b>${z} place${z>1?'s':''}</b>.<br>× makes it bigger, so the point hops right →.<br>÷ makes it smaller, so it hops left ←.`},
+  {q:`${fixSp(n)} ${op} ${spaced(P)} = ?`,say:`${fixN(n)} ${up?'times':'divided by'} ${P} equals what?`,kind:'num',dec:true,len:7,ans:r,hint:`Hop the point ${z} place${z>1?'s':''} ${dir}, one hop at a time. Fill empty places with zeros:<br><b>${hops(n,z,up)}</b>`}]}}},
+ /* Zap Boomer: the metric staircase */
+ metric:{name:'Staircase Bound',text:"Change a measurement to another unit. Each step on the metric staircase is one hop of the point. 30 damage + 15 for every step.",plan(){const [kind,a,b]=pick(MPAIRS),S=STAIR[kind],ia=S.indexOf(a),ib=S.indexOf(b),down=Math.random()<.5,from=down?(ia<ib?a:b):(ia<ib?b:a),to=from==a?b:a,z=Math.abs(ia-ib),up=S.indexOf(to)>S.indexOf(from),{n,r}=hopNum(z,up),d=30+15*z;
+  return{dmg:d,explain:`${fixSp(n)} ${from} = ${fixSp(r)} ${to}: ${z} step${z>1?'s':''} → 30 + 15 × ${z} = ${d}`,steps:[
+  {q:`${fixSp(n)} ${from} = ? ${to}<br>Which way does the point hop, and how far?`,say:`${fixN(n)} ${UNIT[from]} equals how many ${UNIT[to]}? Which way does the decimal point hop, and how many places?`,es:'cambio de unidades',kind:'pick',cols:3,opts:HOPS,ans:(up?'r':'l')+z,hint:`${stairHint(kind,from,to)}<br>${up?'Going down to a smaller unit: the number gets bigger, so the point hops right →.':'Going up to a bigger unit: the number gets smaller, so the point hops left ←.'}`},
+  {q:`${fixSp(n)} ${from} = ? ${to}`,say:`${fixN(n)} ${UNIT[from]} equals how many ${UNIT[to]}?`,kind:'num',dec:true,len:7,ans:r,hint:`${z} step${z>1?'s':''}, so hop the point ${z} place${z>1?'s':''} ${up?'right →':'left ←'}:<br><b>${hops(n,z,up)}</b>`}]}}}});
+const STAIR={length:['km','hm','dam','m','dm','cm','mm'],capacity:['kL','hL','daL','L','dL','cL','mL'],mass:['kg','hg','dag','g','dg','cg','mg']};
+const UNIT={km:'kilometres',hm:'hectometres',dam:'decametres',m:'metres',dm:'decimetres',cm:'centimetres',mm:'millimetres',kL:'kilolitres',hL:'hectolitres',daL:'decalitres',L:'litres',dL:'decilitres',cL:'centilitres',mL:'millilitres',kg:'kilograms',hg:'hectograms',dag:'decagrams',g:'grams',dg:'decigrams',cg:'centigrams',mg:'milligrams'};
+const MPAIRS=[['length','km','m'],['length','m','cm'],['length','m','mm'],['length','cm','mm'],['length','m','dm'],['length','km','hm'],['length','dam','m'],['capacity','L','mL'],['capacity','L','cL'],['capacity','L','dL'],['capacity','dL','mL'],['mass','kg','g'],['mass','g','mg'],['mass','g','cg']];
+function stairHint(kind,a,b){const S=STAIR[kind],i=S.indexOf(a),j=S.indexOf(b),lo=Math.min(i,j),hi=Math.max(i,j);return 'The staircase: '+S.map((u,k)=>k>=lo&&k<=hi?`<b>${u}</b>`:u).join(' → ')+`<br>From ${a} to ${b} is <b>${hi-lo} step${hi-lo>1?'s':''}</b>. Each step is × 10 or ÷ 10.`}
+
+/* Manecilla Mouse and Megacilla: clocks carry at 60 */
+const ESN={1:'una',2:'dos',3:'tres',4:'cuatro',5:'cinco',6:'seis',7:'siete',8:'ocho',9:'nueve',10:'diez',11:'once',12:'doce',20:'veinte',25:'veinticinco'};
+const clk=(h,m)=>`${h}:${String(m).padStart(2,'0')}`;
+function esTime(h,m){let H=h%12||12,s;if(m==0)s='en punto';else if(m==15)s='y cuarto';else if(m==30)s='y media';else if(m<30)s='y '+ESN[m];else{H=(h+1)%12||12;s='menos '+(m==45?'cuarto':ESN[60-m])}
+ const part=h<12||h==24?'de la mañana':h<20?'de la tarde':'de la noche';return `${H==1?'la una':'las '+ESN[H]} ${s} ${m==0?'':part}`.trim()}
+const hrs=n=>`${n} hour${n>1?'s':''}`;
+Object.assign(SP,{
+ clock:{name:'Tick-Tock Trap',text:"Add minutes to a clock. Clocks carry at 60, not 10! Damage = the minutes added.",plan(){let h,m,D;do{h=7+rnd(13);m=5*(1+rnd(11));D=5*(5+rnd(14))}while((m+D<60&&Math.random()<.85)||h+Math.floor((m+D)/60)>23);
+  const sum=m+D,H=Math.floor(sum/60),m2=sum%60,h2=h+H,steps=[
+  {q:`${clk(h,m)} + ${D} minutes. Minutes first: ${m} + ${D} = ?`,say:`${clk(h,m)} plus ${D} minutes. Do the minutes first: ${m} plus ${D} equals what?`,es:`son ${esTime(h,m)}`,kind:'num',ans:sum,hint:`${m} + ${D}: add the tens, then the ones.`}];
+  if(H)steps.push({q:`${sum} minutes = ${hrs(H)} and ? minutes`,say:`${sum} minutes is ${hrs(H)} and how many minutes?`,es:'60 minutos = 1 hora',kind:'num',ans:m2,hint:`A clock carries at <b>60</b>, not 10. ${sum} − ${60*H} = ${m2}.`},
+   {q:`So the clock shows ?:${String(m2).padStart(2,'0')}. What is the hour?`,say:`The hour goes up by ${H}. What hour does the clock show now?`,es:`serán ${esTime(h2,m2)}`,kind:'num',ans:h2,hint:`It was ${h} o'clock, and you carried ${hrs(H)}: ${h} + ${H} = ${h2}.`});
+  return{dmg:D,explain:`${clk(h,m)} + ${D} min = ${clk(h2,m2)} → ${D} damage`,steps}}},
+ clock2:{name:'Mega Minute Sweep',text:"How long from one time to another on the 24-hour clock? Damage = the minutes, up to 100.",plan(){let h,m,T;do{h=8+rnd(13);m=5*(1+rnd(11));T=5*(8+rnd(13))}while(h+Math.floor((m+T)/60)>23||60-m>=T);
+  const a=60-m,b=T-a,e=m+T,h2=h+Math.floor(e/60),m2=e%60;
+  return{dmg:Math.min(T,100),explain:`${clk(h,m)} → ${h+1}:00 is ${a} min, then ${b} min to ${clk(h2,m2)}: ${a} + ${b} = ${T}${T>100?' → max 100':''}`,steps:[
+  {q:`From ${clk(h,m)} to ${clk(h2,m2)}. First, ${clk(h,m)} → ${h+1}:00 is how many minutes?`,say:`How long from ${clk(h,m)} to ${clk(h2,m2)}? First, from ${clk(h,m)} to ${h+1} o'clock is how many minutes?`,es:`de ${esTime(h,m)} a ${esTime(h2,m2)}`,kind:'num',ans:a,hint:`Count up to the next full hour: 60 − ${m} = ${a}.`},
+  {q:`${h+1}:00 → ${clk(h2,m2)} is how many minutes?`,kind:'num',ans:b,hint:h2>h+1?`${h+1}:00 → ${h2}:00 is ${60*(h2-h-1)} minutes, then ${m2} more: ${60*(h2-h-1)} + ${m2} = ${b}.`:`From the hour to :${String(m2).padStart(2,'0')} is just ${m2} minutes.`},
+  {q:`Total: ${a} + ${b} = ?`,kind:'num',ans:T,hint:`Add the two parts: ${a} + ${b}.`}]}}}});
+
+/* Howie the Howler and Howler Megaphone: big numbers and ordinals out loud */
+const N1=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+const N10=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+const O1=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth','fourteenth','fifteenth','sixteenth','seventeenth','eighteenth','nineteenth'];
+const O10=['','','twentieth','thirtieth','fortieth','fiftieth','sixtieth','seventieth','eightieth','ninetieth'];
+const w3=n=>{const h=Math.floor(n/100),r=n%100,o=[];if(h){o.push(N1[h],'hundred');if(r)o.push('and')}if(r)o.push(r<20?N1[r]:N10[Math.floor(r/10)]+(r%10?'-'+N1[r%10]:''));return o.join(' ')};
+const words=n=>{if(n<1000)return w3(n);const t=Math.floor(n/1000),r=n%1000;return w3(t)+' thousand'+(r?(r<100?' and ':' ')+w3(r):'')};
+const ordW=n=>n==100?'one hundredth':n<20?O1[n]:n%10?N10[Math.floor(n/10)]+'-'+O1[n%10]:O10[n/10];
+const sfx=n=>{const h=n%100;if(h>=11&&h<=13)return 'th';return {1:'st',2:'nd',3:'rd'}[n%10]||'th'};
+const WV={zero:0,oh:0};N1.forEach((w,i)=>{if(w)WV[w]=i});N10.forEach((w,i)=>{if(w)WV[w]=i*10});O1.forEach((w,i)=>{if(w)WV[w]=i});O10.forEach((w,i)=>{if(w)WV[w]=i*10});
+function parseSaid(t){t=String(t).toLowerCase().replace(/(\d)[,. ](?=\d{3}\b)/g,'$1').replace(/(\d)(st|nd|rd|th)\b/g,'$1').replace(/-/g,' ');
+ if(!/[a-z]/.test(t)){const d=t.replace(/\D/g,'');return d?+d:null}
+ let total=0,cur=0,any=false;for(const k of t.split(/\s+/)){if(/^\d+$/.test(k)){cur+=+k;any=true}else if(k in WV){cur+=WV[k];any=true}else if(k=='hundred'||k=='hundredth'){cur=(cur||1)*100;any=true}else if(k=='thousand'||k=='thousandth'){total+=(cur||1)*1000;cur=0;any=true}}
+ return any?total+cur:null}
+const isOrdSaid=t=>/\d(st|nd|rd|th)\b/i.test(t)||/(first|second|third|th)\b/i.test(String(t).replace(/-/g,' '));
+const TEENTY={thirteen:'thirty',thirty:'thirteen',fourteen:'forty',forty:'fourteen',fifteen:'fifty',fifty:'fifteen',sixteen:'sixty',sixty:'sixteen',seventeen:'seventy',seventy:'seventeen',eighteen:'eighty',eighty:'eighteen',nineteen:'ninety',ninety:'nineteen'};
+const SHEETN=[84306,507019,930450,701008,342608,900015];
+function bigNum(){if(Math.random()<.3)return pick(SHEETN);for(;;){const L=5+rnd(2),d=[1+rnd(9)];for(let i=1;i<L;i++)d.push(1+rnd(9));const z=1+rnd(3);for(let i=0;i<z;i++)d[1+rnd(L-1)]=0;return +d.join('')}}
+const zeros=n=>String(n).split('').filter(c=>c=='0').length;
+function numDecoys(n){const out=new Set(),w=words(n);
+ const tw=w.split(/[\s-]+/).find(x=>TEENTY[x]);if(tw){const s=w.replace(new RegExp('\\b'+tw+'\\b'),TEENTY[tw]),v=parseSaid(s);if(v!==n)out.add(s)}
+ const d=String(n).split('');for(let i=1;i<d.length;i++)if(d[i]=='0'){for(const j of [i-1,i+1]){if(j<1||j>=d.length||d[j]=='0')continue;const e=d.slice();[e[i],e[j]]=[e[j],e[i]];if(e[0]=='0')continue;const m=+e.join('');if(m!==n)out.add(words(m))}}
+ while(out.size<2){const m=n+pick([1000,-1000,100,-100,10000,-10000,90,-90]);if(m>0&&m!==n)out.add(words(m))}
+ return shuffle([...out]).slice(0,2)}
+const sayNum=n=>{const [a,b]=numDecoys(n);return{q:`Say it out loud: <span class="bign">${spaced(n)}</span>`,say:'Say the big number on the screen out loud. Tap the microphone first.',es:'leer números grandes',kind:'say',target:n,show:spaced(n),words:words(n),heard:spaced(n),opts:shuffle([['ok',words(n)],['d1',a],['d2',b]]),ans:'ok',
+ hint:n>=1000?`Split it at the space: <b>${spaced(Math.floor(n/1000))}</b> | <b>${String(n%1000).padStart(3,'0')}</b>.<br>Say "${w3(Math.floor(n/1000))}", then "thousand", then "${w3(n%1000)||'nothing'}".<br>Zeros are silent: you don't say them.`:`Say it: ${words(n)}.`}};
+const ORDS=[12,43,99,100,26,71,88,21,32,53,64,15,30,80,22,13,40,91];
+function ordDecoy(o){if(o>=13&&o<=19)return ordW(o*10-100);if(o>=30&&o<=90&&o%10==0)return ordW(o/10+10);const r=+String(o).split('').reverse().join('');return r!==o&&r>0&&r<=99&&r%10?ordW(r):ordW(o+1)}
+const sayOrd=o=>({q:`Say the ordinal out loud: <span class="bign">${o}<sup>${sfx(o)}</sup></span>`,say:'Say the ordinal number on the screen out loud. Tap the microphone first.',es:'números ordinales',kind:'say',ord:true,target:o,show:`${o}<sup>${sfx(o)}</sup>`,words:ordW(o),heard:`${o}${sfx(o)}`,opts:shuffle([['ok',ordW(o)],['d1',words(o)],['d2',ordDecoy(o)]]),ans:'ok',
+ hint:`${o>=20&&o<100&&o%10?`Say the tens like a normal number, then the ones as an ordinal: <b>${N10[Math.floor(o/10)]}</b> + <b>${O1[o%10]}</b>.`:`Say it: <b>${ordW(o)}</b>.`}<br>Not "${words(o)}": that is just the number, not its place in order.`});
+Object.assign(SP,{
+ howl:{name:'Howl of Numbers',text:"Say a big number out loud. 30 damage, +10 for every zero in it. Zeros are the tricky part!",plan(){const n=bigNum(),z=zeros(n),d=30+10*z;return{dmg:d,explain:`${spaced(n)} has ${z} zero${z==1?'':'s'} → 30 + 10 × ${z} = ${d}`,steps:[sayNum(n)]}}},
+ howl2:{name:'Megaphone Blast',text:"Write a big number in figures, then shout an ordinal. 40 damage, +10 for every zero in the number.",plan(){const n=bigNum(),z=zeros(n),d=40+10*z,o=pick(ORDS);return{dmg:d,explain:`${words(n)} = ${spaced(n)}, ${z} zero${z==1?'':'s'} → 40 + 10 × ${z} = ${d}`,steps:[
+  {q:`Write in figures: <i>${words(n)}</i>`,say:`Write in figures: ${words(n)}.`,es:'escribir números en cifras',kind:'num',len:6,ans:n,hint:`Before "thousand": <b>${w3(Math.floor(n/1000))}</b> = ${Math.floor(n/1000)}.<br>After it: <b>${w3(n%1000)||'nothing'}</b> = ${String(n%1000).padStart(3,'0')}. Always three digits after the thousands!`},
+  sayOrd(o)]}}}});
+
+/* Pi-thon and Pi-conda: circles with π = 3.14 */
+const circleFig=r=>`<svg class="qfig" viewBox="-70 -62 140 124" aria-hidden="true"><circle r="54" fill="none" stroke="currentColor" stroke-width="3"/><circle r="3" fill="currentColor"/><line x1="0" y1="0" x2="54" y2="0" stroke="#e0413a" stroke-width="3"/><text x="27" y="-8" text-anchor="middle" font-size="15" font-weight="800" fill="#e0413a">r = ${r} cm</text></svg>`;
+Object.assign(SP,{
+ circ:{name:'Coil Squeeze',text:"Coil around a circle! Damage = its circumference: 3.14 × the diameter, rounded.",plan(){const r=3+rnd(12),d=2*r,C=+fixN(3.14*d),D=Math.round(C);return{dmg:D,explain:`r = ${r} → d = ${d} → 3.14 × ${d} = ${C} ≈ ${D}`,steps:[
+  {q:`A circle has radius ${r} cm. Diameter = 2 × r = ?`,fig:circleFig(r),say:`A circle has a radius of ${r} centimetres. The diameter is 2 times the radius. What is it?`,es:'radio y diámetro',kind:'num',ans:d,hint:`The diameter goes all the way across: 2 × ${r} = ${d}.`},
+  {q:`Circumference = 3.14 × ${d} = ?`,say:`The circumference is 3.14 times ${d}. What is it?`,es:'longitud de la circunferencia (π ≈ 3,14)',kind:'num',dec:true,ans:C,hint:`Split 3.14 into 3 and 0.14:<br>3 × ${d} = ${3*d}<br>0.14 × ${d} = ${fixN(.14*d)} (14 × ${d} = ${14*d}, then hop the point 2 places left)<br>${3*d} + ${fixN(.14*d)} = <b>${C}</b>`}]}}},
+ circ2:{name:'Constrictor Area',text:"Squeeze a whole circle! Damage = its area: 3.14 × r × r, rounded.",plan(){const r=3+rnd(4),s=r*r,A=+fixN(3.14*s),D=Math.round(A);return{dmg:D,explain:`r = ${r} → r × r = ${s} → 3.14 × ${s} = ${A} ≈ ${D}`,steps:[
+  {q:`Radius ${r} cm. First: r × r = ?`,fig:circleFig(r),say:`A circle has a radius of ${r} centimetres. First, ${r} times ${r} equals what?`,es:'área del círculo',kind:'num',ans:s,hint:`${r} × ${r} = ${s}.`},
+  {q:`Area = 3.14 × ${s} = ?`,say:`The area is 3.14 times ${s}. What is it?`,es:'área = π × r × r',kind:'num',dec:true,ans:A,hint:`3 × ${s} = ${3*s}<br>0.14 × ${s} = ${fixN(.14*s)}<br>${3*s} + ${fixN(.14*s)} = <b>${A}</b> square centimetres`}]}}}});
+
+/* Angle-gator and Megagator: angles */
+const ATYPE=[['acute','Acute: less than 90°'],['right','Right: exactly 90°'],['obtuse','Obtuse: more than 90°']];
+const atype=x=>x<90?'acute':x==90?'right':'obtuse';
+const lbl=(x,y,t,c)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="17" font-weight="800" fill="${c||'currentColor'}">${t}</text>`;
+function triFig(a,b){const R=Math.PI/180,AB=200,AC=AB*Math.sin(b*R)/Math.sin((a+b)*R),P=[[0,0],[AB,0],[AC*Math.cos(a*R),-AC*Math.sin(a*R)]];
+ const inner=(i,t,c)=>{const p=P[i],q=P[(i+1)%3],s=P[(i+2)%3],u=[q[0]-p[0],q[1]-p[1]],v=[s[0]-p[0],s[1]-p[1]],nu=Math.hypot(...u),nv=Math.hypot(...v),w=[u[0]/nu+v[0]/nv,u[1]/nu+v[1]/nv],nw=Math.hypot(...w);const ang=Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/nu/nv))),dd=Math.min(58,22/Math.sin(ang/2));return lbl(p[0]+w[0]/nw*dd,p[1]+w[1]/nw*dd,t,c)};
+ const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),x0=Math.min(...xs)-24,x1=Math.max(...xs)+24,y0=Math.min(...ys)-24;
+ return `<svg class="qfig" viewBox="${x0.toFixed(0)} ${y0.toFixed(0)} ${(x1-x0).toFixed(0)} ${(24-y0).toFixed(0)}" aria-hidden="true"><polygon points="${P.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>${inner(0,a+'°')}${inner(1,b+'°')}${inner(2,'?','#e0413a')}</svg>`}
+function rayFig(angs,labs){const R=Math.PI/180,L=110,ray=t=>`<line x1="0" y1="0" x2="${(L*Math.cos(t*R)).toFixed(1)}" y2="${(-L*Math.sin(t*R)).toFixed(1)}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`;
+ const full=angs.length==3,bounds=angs.concat(full?[360]:[180]),rays=(full?angs:angs.concat([180])).map(ray).join('');
+ const t=labs.map((s,i)=>{const m=(bounds[i]+bounds[i+1])/2;return lbl(52*Math.cos(m*R),-52*Math.sin(m*R),s,s=='?'?'#e0413a':'')}).join('');
+ return `<svg class="qfig" viewBox="${-L-10} ${-L-10} ${2*L+20} ${full?2*L+20:L+30}" aria-hidden="true">${rays}<circle r="4" fill="currentColor"/>${t}</svg>`}
+Object.assign(SP,{
+ angle:{name:'Jaw Snap',text:"The three angles of a triangle add up to 180°. Damage = the missing angle.",plan(){let a,b,x;do{x=5*(5+rnd(14));a=5*(4+rnd(20));b=180-x-a}while(b<20);const s=a+b;return{dmg:x,explain:`180 − (${a} + ${b}) = 180 − ${s} = ${x}°`,steps:[
+  {q:`Two angles of the triangle: ${a}° + ${b}° = ?`,fig:triFig(a,b),say:`A triangle has angles of ${a} degrees and ${b} degrees. Add them: ${a} plus ${b} equals what?`,es:'ángulos de un triángulo',kind:'num',ans:s,hint:`${a} + ${b}: add the tens, then the ones.`},
+  {q:`All three add up to 180°. The missing angle: 180 − ${s} = ?`,fig:triFig(a,b),say:`The three angles of a triangle always add up to 180 degrees. What is 180 minus ${s}?`,es:'suman 180°',kind:'num',ans:x,hint:`Count up from ${s} to 180: ${180-s}.`},
+  {q:`A ${x}° angle is…`,say:`What kind of angle is ${x} degrees?`,es:'agudo · recto · obtuso',kind:'pick',cols:1,opts:ATYPE,ans:atype(x),hint:'Less than 90° is acute. Exactly 90° is a right angle, like the corner of a page. More than 90° is obtuse.'}]}}},
+ angle2:{name:'Death Roll',text:"Angles on a straight line add up to 180°, all the way round to 360°. Damage = the missing angle, up to 120.",plan(){if(Math.random()<.5){const x=5*(6+rnd(19)),a=180-x;return{dmg:x,explain:`180 − ${a} = ${x}°`,steps:[
+   {q:`Angles on a straight line add up to 180°. Missing angle: 180 − ${a} = ?`,fig:rayFig([0,a],[a+'°','?']),say:`Angles on a straight line add up to 180 degrees. One angle is ${a} degrees. What is 180 minus ${a}?`,es:'ángulos en línea recta (llano)',kind:'num',ans:x,hint:`Count up from ${a} to 180.`},
+   {q:`A ${x}° angle is…`,say:`What kind of angle is ${x} degrees?`,es:'agudo · recto · obtuso',kind:'pick',cols:1,opts:ATYPE,ans:atype(x),hint:'Less than 90° is acute. Exactly 90° is right. More than 90° is obtuse.'}]}}
+  let a,b,x;do{x=5*(8+rnd(17));a=5*(16+rnd(30));b=360-x-a}while(b<60||b>200);const s=a+b;return{dmg:Math.min(x,120),explain:`360 − (${a} + ${b}) = 360 − ${s} = ${x}°`,steps:[
+   {q:`All the way round is 360°. First: ${a}° + ${b}° = ?`,fig:rayFig([0,a,a+b],[a+'°',b+'°','?']),say:`Angles all the way round a point add up to 360 degrees. First, ${a} plus ${b} equals what?`,es:'ángulos alrededor de un punto (360°)',kind:'num',ans:s,hint:`${a} + ${b}: hundreds, then tens, then ones.`},
+   {q:`Missing angle: 360 − ${s} = ?`,fig:rayFig([0,a,a+b],[a+'°',b+'°','?']),say:`What is 360 minus ${s}?`,kind:'num',ans:x,hint:`Count up from ${s} to 360: to the next hundred, then the rest.`},
+   {q:`A ${x}° angle is…`,say:`What kind of angle is ${x} degrees?`,es:'agudo · recto · obtuso',kind:'pick',cols:1,opts:ATYPE,ans:atype(x),hint:'Less than 90° is acute. Exactly 90° is right. More than 90° is obtuse.'}]}}}});
+
+/* Exponent Surge and Maximum Power: sometimes a power of ten that hops the point */
+function tenPow(big){const z=1+rnd(3),t=big?30+rnd(91):20+rnd(71),div=big&&Math.random()<.5,n=div?t*10**z:+fixN(t/10**z),op=div?'÷':'×';
+ return{dmg:t,explain:`${fixSp(n)} ${op} 10${sup(z)} = ${t}`,steps:[
+ {q:`${fixSp(n)} ${op} 10${sup(z)}: how many places does the point hop?`,say:`${fixN(n)} ${div?'divided by':'times'} 10 to the power of ${z}. How many places does the decimal point hop?`,es:'potencias de 10',kind:'num',ans:z,hint:`10${sup(z)} = ${spaced(10**z)}: 1 followed by ${z} zero${z>1?'s':''}. The exponent tells you: <b>${z} place${z>1?'s':''}</b>.`},
+ {q:`${fixSp(n)} ${op} 10${sup(z)} = ?`,say:`${fixN(n)} ${div?'divided by':'times'} 10 to the power of ${z} equals what?`,kind:'num',dec:true,len:7,ans:t,hint:`Hop the point ${z} place${z>1?'s':''} ${div?'left ←':'right →'}:<br><b>${hops(n,z,!div)}</b>`}]}}
+{const p1=SP.pow.plan,p2=SP.pow2.plan;
+ SP.pow.text="A random power like 2⁴ or 3³, or a power of ten that hops the decimal point. Each knocked-out teammate makes it stronger. The comeback move!";SP.pow.plan=c=>Math.random()<.4?tenPow(false):p1(c);
+ SP.pow2.text="A big power: 2, 3, 5 or 10 to a power, or a power of ten that hops the point.";SP.pow2.plan=c=>Math.random()<.4?tenPow(true):p2(c)}
+
+/* Order Blast: × and ÷ are a team, worked left to right */
+SP.pemdas.text="Damage = a math blast. Brackets first, then × and ÷ left to right, then + and −.";
+SP.pemdas.plan=()=>{let e,v,w;do{const a=2+rnd(8),b=2+rnd(8),c=2+rnd(6),d=2+rnd(9),q=2+rnd(5),k=2+rnd(9),p=q*k,r=2+rnd(4);
+ [e,v,w]=pick([[`(${a} + ${b}) × ${c}`,(a+b)*c],[`${a} + ${b} × ${c}`,a+b*c],[`${a} × ${b} − ${d}`,a*b-d],[`(${a} + ${c}) × ${b} − ${d}`,(a+c)*b-d],[`${d} × ${c} + ${a} × ${b}`,d*c+a*b],
+  [`${p} ÷ ${q} × ${r}`,k*r,`× and ÷ are a team: go <b>left to right</b>. ${p} ÷ ${q} comes first = ${k}. Then ${k} × ${r} = ${k*r}.`],
+  [`${a} + ${p} ÷ ${q} × ${r}`,a+k*r,`× and ÷ first, <b>left to right</b>: ${p} ÷ ${q} = ${k}, then ${k} × ${r} = ${k*r}. Last, ${a} + ${k*r} = ${a+k*r}.`],
+  [`${p} ÷ ${q} × ${r} − ${a}`,k*r-a,`Left to right for × and ÷: ${p} ÷ ${q} = ${k}, then × ${r} = ${k*r}. Then − ${a} = ${k*r-a}.`]])}while(v<20||v>90);
+ return{dmg:v,explain:`${e} = ${v}`,steps:[{q:`Solve: ${e}`,say:'Solve: '+e.replace(/\(/g,'open bracket, ').replace(/\)/g,', close bracket'),es:'jerarquía de operaciones',kind:'num',ans:v,hint:w||'Brackets first. Then × and ÷, left to right. Then + and −, left to right.'}]}};
+{const p2=SP.pemdas2.plan;SP.pemdas2.plan=()=>{if(Math.random()<.35){let e,v,h;do{const a=2+rnd(5),q=2+rnd(5),k=3+rnd(10),p=q*k,r=2+rnd(5);e=`${p} ÷ ${q} × ${r} + ${a}²`;v=k*r+a*a;h=`Exponent first: ${a}² = ${a*a}. Then × and ÷ left to right: ${p} ÷ ${q} = ${k}, × ${r} = ${k*r}. Last: ${k*r} + ${a*a} = ${v}.`}while(v<30||v>150);
+ return{dmg:v,explain:`${e} = ${v}`,steps:[{q:`Solve: ${e}`,es:'jerarquía de operaciones',kind:'num',ans:v,hint:h}]}}return p2()}}
+
 /* ---------- Raizinators ---------- */
 const TYPES={Leaf:'#2f9e44',Fire:'#e5452d',Ice:'#2a9fd6',Shadow:'#6b4bb8',Stone:'#8a735a',Water:'#1f6fd1',Ink:'#d6407f',Spark:'#d9a400',Royal:'#c46a12',Dragon:'#0f8f6c',Claw:'#ef7b2d',Desert:'#c98a2e'};
 const REZ=[
@@ -376,6 +524,38 @@ const EVO={
  Pemdragon:{name:'Pemdasdrake',feats:['wings2','spikes'],bio:'Brackets inside brackets, and exponents too.',special:'pemdas2'},
  Decimeerkat:{name:'Decimeer-King',feats:['meerkat','crown','repbar'],bio:'King of the endless decimals. Puts a bar over every digit that repeats.',special:'decimal2'},
  Multiplicat:{name:'Multiplitiger',feats:['ears','stripes'],bio:'Grew up into a tiger. Two-digit times tables!',special:'times2'}};
+
+/* ---------- 10 Dec 2026: new Raizinators (names by Rez) ---------- */
+Object.assign(TYPES,{Bounce:'#c9622b',Tick:'#6a7895',Jungle:'#9a5a2e',Circle:'#7aa81c',Swamp:'#4f7a46'});
+Object.assign(FEAT,{
+ joey:{back:(C,D)=>`<path d="M40 40 L31 2 L52 30Z M80 40 L89 2 L68 30Z" fill="${C}" stroke="${D}" stroke-width="2"/><path d="M41 32 L36 12 L48 28Z M79 32 L84 12 L72 28Z" fill="#ffc2cf"/><path d="M88 86 Q118 96 116 66" stroke="${D}" stroke-width="10" fill="none" stroke-linecap="round"/>`,front:(C,D,L)=>`<path d="M44 82 Q60 100 76 82" fill="${L}" stroke="${D}" stroke-width="2"/><circle cx="60" cy="88" r="3.2" fill="#ffd23f" stroke="#141a33" stroke-width="1"/><path d="M50 90 Q56 82 60 85" stroke="#141a33" stroke-width="1.4" fill="none" stroke-dasharray="2 2"/>`},
+ gloves:{front:()=>`<circle cx="24" cy="74" r="11" fill="#e0413a" stroke="#7a1022" stroke-width="2"/><circle cx="96" cy="74" r="11" fill="#e0413a" stroke="#7a1022" stroke-width="2"/><path d="M18 70 q6 -4 12 0 M90 70 q6 -4 12 0" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>`},
+ mouse:{back:(C,D)=>`<circle cx="32" cy="30" r="19" fill="${C}" stroke="${D}" stroke-width="2"/><circle cx="88" cy="30" r="19" fill="${C}" stroke="${D}" stroke-width="2"/><circle cx="32" cy="30" r="11" fill="#ffc2cf"/><circle cx="88" cy="30" r="11" fill="#ffc2cf"/><path d="M92 90 Q118 98 112 70 Q108 58 116 50" stroke="${D}" stroke-width="3" fill="none" stroke-linecap="round"/>`,front:()=>`<circle cx="60" cy="69" r="3.5" fill="#ff8fa8"/><path d="M44 70 L16 64 M44 74 L16 78 M76 70 L104 64 M76 74 L104 78" stroke="#141a33" stroke-width="1.6" stroke-linecap="round"/><circle cx="60" cy="90" r="8" fill="#fff" stroke="#141a33" stroke-width="1.6"/><path d="M60 90 V84.5 M60 90 L64 92" stroke="#141a33" stroke-width="1.6" stroke-linecap="round"/>`},
+ clockring:{back:()=>`<circle cx="60" cy="60" r="55" fill="none" stroke="#ffd23f" stroke-width="5" stroke-dasharray="3 25.8"/><circle cx="60" cy="60" r="55" fill="none" stroke="#b8860b" stroke-width="1.5" opacity=".6"/>`},
+ howler:{back:(C,D)=>`<circle cx="27" cy="54" r="9" fill="${D}"/><circle cx="93" cy="54" r="9" fill="${D}"/><path d="M42 34 Q48 18 56 30 Q60 16 66 30 Q74 18 78 34" fill="${D}"/><path d="M30 92 Q2 98 8 70 Q12 56 2 50" stroke="${D}" stroke-width="5" fill="none" stroke-linecap="round"/>`,front:(C,D)=>`<ellipse cx="60" cy="80" rx="7" ry="8" fill="#5a1020"/><path d="M98 70 q7 -9 0 -18 M106 76 q13 -15 0 -30" stroke="#141a33" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>`},
+ megaphone:{front:()=>`<path d="M64 78 L110 62 L110 98 Z" fill="#ffd23f" stroke="#141a33" stroke-width="2" stroke-linejoin="round"/><rect x="58" y="74" width="9" height="9" rx="2" fill="#e0413a" stroke="#141a33" stroke-width="1.5"/>`},
+ snake:{back:(C,D)=>`<path d="M28 88 Q4 92 8 74 Q12 60 26 66 M92 88 Q116 92 112 74 Q108 60 94 66" stroke="${D}" stroke-width="9" fill="none" stroke-linecap="round"/>`,front:()=>`<path d="M60 79 v8 l-3 4 M60 87 l3 4" stroke="#e0413a" stroke-width="1.8" fill="none" stroke-linecap="round"/><text x="60" y="45" text-anchor="middle" font-size="14" font-weight="800" font-family="Nunito,sans-serif" fill="#141a33">π</text>`},
+ coils:{back:(C,D)=>`<ellipse cx="60" cy="94" rx="52" ry="12" fill="none" stroke="${C}" stroke-width="10"/><ellipse cx="60" cy="94" rx="52" ry="12" fill="none" stroke="${D}" stroke-width="2" stroke-dasharray="6 6"/>`},
+ gator:{back:(C,D)=>`<path d="M40 36 l4 -10 l6 8 l6 -12 l6 12 l6 -10 l6 12" fill="${D}"/>`,front:(C,D,L)=>`<path d="M66 72 L116 56 L116 63 L72 76 Z" fill="${C}" stroke="${D}" stroke-width="2" stroke-linejoin="round"/><path d="M66 78 L116 90 L116 84 L72 74 Z" fill="${L}" stroke="${D}" stroke-width="2" stroke-linejoin="round"/><path d="M80 70 l3 5 l3 -6 M92 66 l3 5 l3 -6 M104 62 l3 5 l3 -6" fill="#fff" stroke="${D}" stroke-width="1"/><path d="M84 68 A18 18 0 0 1 85 82" stroke="#e0413a" stroke-width="2" fill="none"/>`}});
+REZ.push(
+ {name:'Zap Joey',type:'Bounce',hp:112,feat:'joey',bio:'Hops the decimal point. Times 10? One hop right!',simple:['Hop Kick',20],special:'shift'},
+ {name:'Manecilla Mouse',type:'Tick',hp:104,feat:'mouse',bio:'Ran up the clock and learned its secret: clocks carry at 60, not 10.',simple:['Whisker Flick',20],special:'clock'},
+ {name:'Howie the Howler',type:'Jungle',hp:118,feat:'howler',bio:'The loudest Raizinator in the jungle. Its attack is a big number said out loud.',simple:['Howl',20],special:'howl'},
+ {name:'Pi-thon',type:'Circle',hp:128,feat:'snake',bio:'Coils around circles. Knows that π is about 3.14.',simple:['Hiss',20],special:'circ',off:true},
+ {name:'Angle-gator',type:'Swamp',hp:132,feat:'gator',bio:'Its jaws open to any angle. A triangle\'s three angles always make 180°.',simple:['Chomp',30],special:'angle',off:true});
+Object.assign(EVO,{
+ 'Zap Joey':{name:'Zap Boomer',feats:['joey','gloves'],bio:'A big boomer kangaroo. Bounds up and down the metric staircase: km, m, cm, mm.',special:'metric'},
+ 'Manecilla Mouse':{name:'Megacilla',feats:['clockring','mouse'],bio:'A giant clock-hand mouse. Times anything on the 24-hour clock.',special:'clock2'},
+ 'Howie the Howler':{name:'Howler Megaphone',feats:['howler','megaphone'],bio:'Shouts numbers into the hundred thousands, and ordinals too.',special:'howl2'},
+ 'Pi-thon':{name:'Pi-conda',feats:['coils','snake'],bio:'Squeezes whole circles. Knows their area: π × r × r.',special:'circ2'},
+ 'Angle-gator':{name:'Megagator',feats:['gator','spikes'],bio:'Rolls all the way round: 360°.',special:'angle2'}});
+
+/* Grown-ups can switch Raizinators on and off (for topics the class hasn't reached yet) */
+let RZON={};try{RZON=JSON.parse(localStorage.getItem('rr-on')||'{}')||{}}catch(e){RZON={}}
+const isOn=r=>RZON[r.name]!==undefined?RZON[r.name]:!r.off;
+const live=()=>REZ.filter(isOn);
+const saveOn=()=>{try{localStorage.setItem('rr-on',JSON.stringify(RZON))}catch(e){}};
+
 let sid=0;
 function sprite(r){const id='g'+(sid++),C=r.color,D=shade(C,-.35),L=shade(C,.5),Fs=(r.feats||[r.feat]).map(f=>FEAT[f]||{});
  return `<svg viewBox="0 0 120 110" aria-hidden="true"><defs><radialGradient id="${id}" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="${L}"/><stop offset=".55" stop-color="${C}"/><stop offset="1" stop-color="${D}"/></radialGradient></defs>${r.evo?`<polygon points="${starPts(60,58,57,42,16)}" fill="#ffd23f" opacity=".45"/>`:''}<ellipse cx="60" cy="101" rx="36" ry="6" fill="#000" opacity=".18"/>${Fs.map(F=>F.back?F.back(C,D,L):'').join('')}<ellipse cx="60" cy="62" rx="34" ry="32" fill="url(#${id})"/><ellipse cx="60" cy="75" rx="19" ry="14" fill="${L}" opacity=".55"/><ellipse cx="48" cy="56" rx="8" ry="9" fill="#fff"/><ellipse cx="72" cy="56" rx="8" ry="9" fill="#fff"/><circle cx="50" cy="58" r="4.5" fill="#1a1a2a"/><circle cx="74" cy="58" r="4.5" fill="#1a1a2a"/><circle cx="51.6" cy="56" r="1.6" fill="#fff"/><circle cx="75.6" cy="56" r="1.6" fill="#fff"/><path d="M52 76 Q60 83 68 76" stroke="#1a1a2a" stroke-width="3" fill="none" stroke-linecap="round"/>${Fs.map(F=>F.front?F.front(C,D,L):'').join('')}${r.evo?'<path d="M39 44 L55 50 M81 44 L65 50" stroke="#1a1a2a" stroke-width="3.5" stroke-linecap="round"/>':''}</svg>`}
@@ -447,7 +627,7 @@ const bench=s=>S[s].team.filter((r,i)=>i!=S[s].act&&r.hp>0);
 const ko=s=>S[s].team.filter(r=>r.hp<=0).length;
 const modal=$('#modal'),panel=$('#panel');
 const open=()=>{modal.hidden=false},close=()=>{modal.hidden=true;window.onkeydown=null};
-function speak(t,queue){try{const s=window.speechSynthesis;if(!queue)s.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,' ').replace(/= \?/g,'equals what?').replace(/×/g,' times ').replace(/÷/g,' divided by ').replace(/−/g,' minus ').replace(/⅗/g,'three fifths').replace(/½/g,'one half').replace(/¾/g,'three quarters').replace(/⅝/g,'five eighths').replace(/⅔/g,'two thirds').replace(/⅘/g,'four fifths').replace(/⅚/g,'five sixths').replace(/²/g,' squared').replace(/³/g,' cubed').replace(/∛/g,'cube root of ').replace(/√/g,'square root of ').replace(/²/g,' squared').replace(/³/g,' cubed').replace(/\bHP\b/g,'H P').replace(/Raíz/g,'Rah-eess'));u.lang='en-US';u.rate=.92;s.speak(u)}catch(e){}}
+function speak(t,queue){try{const s=window.speechSynthesis;if(!queue)s.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,' ').replace(/= \?/g,'equals what?').replace(/×/g,' times ').replace(/÷/g,' divided by ').replace(/−/g,' minus ').replace(/⅗/g,'three fifths').replace(/½/g,'one half').replace(/¾/g,'three quarters').replace(/⅝/g,'five eighths').replace(/⅔/g,'two thirds').replace(/⅘/g,'four fifths').replace(/⅚/g,'five sixths').replace(/²/g,' squared').replace(/³/g,' cubed').replace(/∛/g,'cube root of ').replace(/√/g,'square root of ').replace(/²/g,' squared').replace(/³/g,' cubed').replace(/(\d) (?=\d{3}\b)/g,'$1').replace(/°/g,' degrees').replace(/π/g,'pie').replace(/→/g,' ').replace(/←/g,' ').replace(/\bHP\b/g,'H P').replace(/Raíz/g,'Rah-eess'));u.lang='en-US';u.rate=.92;s.speak(u)}catch(e){}}
 function say(m){$('#log').textContent=m;if(auto)speak(m,true)}
 function star(){S.stars++;total++;try{localStorage.setItem('rr-stars',total)}catch(e){}$('#starN').textContent=total}
 function draw(n){for(let i=0;i<n;i++){if(!S.P.deck.length)S.P.deck=makeDeck();if(S.P.hand.length<6)S.P.hand.push(S.P.deck.pop())}}
@@ -469,23 +649,38 @@ function render(){if(!S)return;
  $('#hand').innerHTML=S.P.hand.length?S.P.hand.map((id,i)=>{const a=ASB[id],ok=can&&!(a.gear?S.usedG:S.usedA)&&(!a.need||a.need());return `<article class="acard"><h3>${a.name}</h3><p>${a.text}</p><div class="arow"><button class="say" data-asay="${id}" aria-label="Read card aloud">${SPK}</button><button class="play" data-play="${i}" ${ok?'':'disabled'}>${a.gear?'Attach':'Play'}</button></div></article>`}).join(''):'<p class="empty">No cards right now. You draw one each turn.</p>';
  $('#turn').textContent=S.over?'Game over':S.turn=='P'?'Your turn':"Robo-Rival's turn";$('#starN').textContent=total}
 
+/* ---------- Microphone for Howie's attacks (same idea as Say It, Build It) ---------- */
+const SRX=window.SpeechRecognition||window.webkitSpeechRecognition;let REC=null;
+const sayUI=s=>`${SRX?`<button class="go mic" data-mic="1">🎤 Tap, then say it</button><p class="heard" id="heard" aria-live="polite"></p><button class="ghost" data-nomic="1">No microphone? Pick the words</button>`:`<p class="heard">This browser can't listen, so pick the right words.</p>`}<div class="chips sayopts" id="sayopts"${SRX?' hidden':''}>${s.opts.map(o=>`<button data-p="${o[0]}">${o[1]}</button>`).join('')}</div>`;
+function stopMic(){if(REC){try{REC.abort()}catch(e){}REC=null}}
+function listen(s,cb){const h=$('#heard'),b=panel.querySelector('[data-mic]'),opts=()=>{const o=$('#sayopts');if(o)o.hidden=false};if(REC){try{REC.stop()}catch(e){}return}
+ try{speechSynthesis.cancel()}catch(e){}
+ const r=new SRX();REC=r;r.lang='en-GB';r.interimResults=true;r.maxAlternatives=5;if(b)b.classList.add('live');if(h)h.textContent='Listening…';
+ r.onresult=e=>{const R=e.results[e.results.length-1];if(h)h.textContent='I heard: '+R[0].transcript;if(!R.isFinal)return;
+  const alts=[...R].map(a=>a.transcript),hit=alts.some(t=>parseSaid(t)===s.target&&(!s.ord||isOrdSaid(t)));
+  if(hit){if(h)h.textContent='I heard: '+s.heard;cb(s.ans)}else{const v=alts.map(parseSaid).find(x=>x!=null);if(h)h.textContent='I heard: '+(v!=null?(s.ord?alts[0]:spaced(v)):alts[0]);cb('said: '+alts[0])}};
+ r.onerror=e=>{if(!h)return;if(e.error=='aborted')return;h.textContent=e.error=='not-allowed'||e.error=='service-not-allowed'?'The microphone is blocked. Allow it next to the address bar, or pick the words below.':e.error=='no-speech'?"I didn't hear anything. Tap the microphone and speak up.":'Speech problem: '+e.error;if(e.error!='no-speech')opts()};
+ r.onend=()=>{if(REC===r)REC=null;if(b)b.classList.remove('live');if(h&&h.textContent=='Listening…')h.textContent=''};
+ try{r.start()}catch(e){REC=null;if(b)b.classList.remove('live');if(h)h.textContent='The microphone could not start here. Pick the words below.';opts()}}
+
 /* ---------- Quiz ---------- */
 function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,val='',sel=new Set(),done=false,t0=0,fOk=null,fMs=0,fAns='',hb=false;const qid=++QID;
- const fmt=s=>s.kind=='yn'?(s.ans?'Yes':'No'):s.kind=='pick'?s.opts.find(o=>o[0]==s.ans)[1]:s.kind=='multi'?(s.ans.length?s.ans.map(x=>'÷ '+x).join(', '):'none of them'):s.ans;
+ const fmt=s=>s.kind=='say'?s.words:s.kind=='yn'?(s.ans?'Yes':'No'):s.kind=='pick'?s.opts.find(o=>o[0]==s.ans)[1]:s.kind=='multi'?(s.ans.length?s.ans.map(x=>'÷ '+x).join(', '):'none of them'):s.ans;
  const inp=s=>s.kind=='num'?`<div class="ans" id="ans" aria-live="polite">&nbsp;</div>${padKeys(s.dec)}`
   :s.kind=='yn'?`<div class="yn"><button data-yn="1" class="yes">Yes</button><button data-yn="0" class="no">No</button></div>`
-  :s.kind=='pick'?`<div class="chips">${s.opts.map(o=>`<button data-p="${o[0]}">${o[1]}</button>`).join('')}</div>`
+  :s.kind=='say'?sayUI(s)
+  :s.kind=='pick'?`<div class="chips"${s.cols?` style="grid-template-columns:repeat(${s.cols},minmax(0,1fr))"`:''}>${s.opts.map(o=>`<button data-p="${o[0]}">${o[1]}</button>`).join('')}</div>`
   :`<div class="chips">${s.opts.map(o=>`<button data-m="${o}" aria-pressed="false">÷ ${o}</button>`).join('')}</div><button class="go" data-k="ok">Check</button>`;
  const show=()=>{const s=steps[i];tries=0;val='';sel=new Set();done=false;t0=Date.now();fOk=null;hb=false;
-  panel.innerHTML=`<div class="qhead"><span>${title}</span><span class="dots">${steps.map((_,j)=>`<i class="${j<i?'done':j==i?'now':''}"></i>`).join('')}</span></div><div class="qrow"><h2>${s.q}</h2><button class="say" id="qsay" aria-label="Read question aloud">${SPK}</button></div>${s.es?`<p class="es">En español: ${s.es}</p>`:''}${inp(s)}<div id="fb" class="fb" aria-live="polite"></div><div id="hint" class="hint" hidden>${s.hint||''}</div><button class="ghost" id="hbtn">Show hint</button>${s.kind=='num'?'<button class="ghost" id="wbtn">Worksheet</button>':''}${lk?`<button class="ghost" id="lbtn">ⓘ Lesson</button>`:''}<div id="ws" class="ws" hidden></div>`;
+  panel.innerHTML=`<div class="qhead"><span>${title}</span><span class="dots">${steps.map((_,j)=>`<i class="${j<i?'done':j==i?'now':''}"></i>`).join('')}</span></div><div class="qrow"><h2>${s.q}</h2><button class="say" id="qsay" aria-label="Read question aloud">${SPK}</button></div>${s.fig||''}${s.es?`<p class="es">En español: ${s.es}</p>`:''}${inp(s)}<div id="fb" class="fb" aria-live="polite"></div><div id="hint" class="hint" hidden>${s.hint||''}</div><button class="ghost" id="hbtn">Show hint</button>${s.kind=='num'?'<button class="ghost" id="wbtn">Worksheet</button>':''}${lk?`<button class="ghost" id="lbtn">ⓘ Lesson</button>`:''}<div id="ws" class="ws" hidden></div>`;
   open();if(auto)speak(s.say||s.q)};
  const upd=()=>{const a=$('#ans');if(a)a.textContent=val||' '};
- const next=()=>{i++;if(i<steps.length)show();else{window.onkeydown=null;res(q)}};
+ const next=()=>{stopMic();i++;if(i<steps.length)show();else{window.onkeydown=null;res(q)}};
  const judge=v=>{if(done)return;const s=steps[i];let ok;
-  if(s.kind=='num'){if(val==='')return;ok=sameNum(val,s.ans)}else if(s.kind=='yn'||s.kind=='pick')ok=v===s.ans;else ok=s.ans.length==sel.size&&s.ans.every(x=>sel.has(x));
+  if(s.kind=='num'){if(val==='')return;ok=sameNum(val,s.ans)}else if(s.kind=='yn'||s.kind=='pick'||s.kind=='say')ok=v===s.ans;else ok=s.ans.length==sel.size&&s.ans.every(x=>sel.has(x));
   const fb=$('#fb');
-  if(fOk===null){fOk=ok;fMs=Date.now()-t0;fAns=s.kind=='num'?val:s.kind=='yn'?(v?'yes':'no'):s.kind=='pick'?v:[...sel].sort((a,b)=>a-b).join('/')||'none'}
-  const lg=rev=>rec({src:'battle',qid,topic:lk||'',title,q:s.q,ans:Array.isArray(s.ans)?(s.ans.join('/')||'none'):s.kind=='yn'?(s.ans?'yes':'no'):s.ans,a:fAns,ok:fOk?1:0,ms:fMs,hint:hb?1:0,tries:rev?tries:tries+1,rev:rev?1:0,step:i+1,of:steps.length});
+  if(fOk===null){fOk=ok;fMs=Date.now()-t0;fAns=s.kind=='num'?val:s.kind=='yn'?(v?'yes':'no'):s.kind=='pick'?v:s.kind=='say'?(v===s.ans?s.words:String(v)):[...sel].sort((a,b)=>a-b).join('/')||'none'}
+  const lg=rev=>rec({src:'battle',qid,topic:lk||'',title,q:s.q,ans:Array.isArray(s.ans)?(s.ans.join('/')||'none'):s.kind=='say'?s.words:s.kind=='yn'?(s.ans?'yes':'no'):s.ans,a:fAns,ok:fOk?1:0,ms:fMs,hint:hb?1:0,tries:rev?tries:tries+1,rev:rev?1:0,step:i+1,of:steps.length});
   if(ok){lg(0);done=true;fb.className='fb good';fb.textContent=pick(['Yes! Nailed it.','Correct!','Exactly right!','You got it!']);setTimeout(next,850);return}
   tries++;
   if(tries==1){if(q=='star')q='hint';fb.className='fb bad';fb.textContent="Not quite. Here's a hint, try again.";$('#hint').hidden=false;val='';upd();return}
@@ -498,16 +693,18 @@ function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,
   if(t.id=='hbtn'){$('#hint').hidden=false;if(q=='star')q='hint';if(fOk===null)hb=true;return}
   if(t.id=='qsay'){const s=steps[i];return speak(s.say||s.q)}
   if(done)return;
+  if(t.dataset.mic)return listen(steps[i],judge);
+  if(t.dataset.nomic){const o=$('#sayopts');if(o)o.hidden=false;t.hidden=true;return}
   const k=t.dataset.k;
-  if(k!==undefined){if(k=='ok')judge();else if(k=='del'){val=val.slice(0,-1);upd()}else if(okKey(val,k,steps[i].dec)){val+=k;upd()}return}
+  if(k!==undefined){if(k=='ok')judge();else if(k=='del'){val=val.slice(0,-1);upd()}else if(okKey(val,k,steps[i].dec,steps[i].len)){val+=k;upd()}return}
   if(t.dataset.yn!==undefined)return judge(t.dataset.yn=='1');
   if(t.dataset.p!==undefined)return judge(t.dataset.p);
   if(t.dataset.m!==undefined){const m=+t.dataset.m;sel.has(m)?sel.delete(m):sel.add(m);t.setAttribute('aria-pressed',sel.has(m))}};
- window.onkeydown=e=>{const s=steps[i];if(!s||s.kind!='num'||done||e.target.tagName=='INPUT')return;if(/^[0-9.]$/.test(e.key)&&okKey(val,e.key,s.dec)){val+=e.key;upd()}else if(e.key=='Backspace'){val=val.slice(0,-1);upd()}else if(e.key=='Enter')judge()};
+ window.onkeydown=e=>{const s=steps[i];if(!s||s.kind!='num'||done||e.target.tagName=='INPUT')return;if(/^[0-9.]$/.test(e.key)&&okKey(val,e.key,s.dec,s.len)){val+=e.key;upd()}else if(e.key=='Backspace'){val=val.slice(0,-1);upd()}else if(e.key=='Enter')judge()};
  show()})}
 
 function padKeys(dec){return `<div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}${dec?'<button data-k="." aria-label="Decimal point">.</button>':''}<button data-k="del" aria-label="Delete">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok${dec?' wide':''}">Go</button></div>`}
-function okKey(v,k,dec){if(k=='.')return !!dec&&!v.includes('.');return v.length<(dec?6:4)}
+function okKey(v,k,dec,len){if(k=='.')return !!dec&&!v.includes('.');return v.length<(len||(dec?6:4))}
 const sameNum=(v,a)=>v!==''&&v!=='.'&&Math.abs(+v-a)<1e-9;
 /* ---------- Worksheet: a scratch area that never costs a Brain Star ---------- */
 function worksheet(w,s){const m=/How many factors does (\d+) have/.exec(s.q);if(m)return factorSheet(w,+m[1]);drawSheet(w)}
@@ -578,19 +775,36 @@ function check(f,sp,text){return new Promise(res=>{panel.innerHTML=`<div class="
  panel.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='clearn')return openLesson(lessonFor(f.special));if(b.id=='csay')return speak(`${sp.text}. Robo-Rival says: ${text}. Is the robot right?`);if(b.dataset.v!==undefined)res(b.dataset.v=='1')}})}
 function outcome(html){return new Promise(res=>{$('#chk').innerHTML=`<div class="fb">${html}</div><button class="go" id="okb">OK</button>`;if(auto)speak(html);panel.onclick=e=>{if(e.target.id=='okb')res()}})}
 
+
+/* ---------- Robo-Rival's decimal boast: longer is not bigger ---------- */
+const DPAIRS=[['0.45','0.5'],['0.7','0.65'],['0.125','0.13'],['2.5','2.45'],['0.09','0.1'],['3.06','3.6'],['0.8','0.75'],['1.2','1.15'],['0.3','0.25'],['4.05','4.5'],['0.6','0.599'],['7.1','7.09'],['0.25','0.3'],['5.5','5.45'],['0.04','0.4']];
+const padD=(x,y)=>{const a=(x.split('.')[1]||'').length,b=(y.split('.')[1]||'').length;return b>a?x+'0'.repeat(b-a):x};
+function boast(f){return new Promise(res=>{const [p,q]=shuffle(pick(DPAIRS).slice()),big=+p>+q?p:q,small=big==p?q:p,lie=Math.random()<.6,A=lie?small:big,B=lie?big:small;
+ const text=`${A} is bigger than ${B}, so my next attack gets +20!`,ct=Date.now();
+ panel.innerHTML=`<div class="qhead"><span>Robo-Rival's turn</span></div><div class="qrow"><h2>Robo-Rival boasts!</h2><button class="say" id="bsay" aria-label="Read aloud">${SPK}</button></div><div class="robo"><span>Robo-Rival says:</span><b>${text}</b></div><p><b>Is the robot right?</b> Catch a fib to stop the power-up.</p><div id="chk"><div class="yn"><button class="yes" data-v="1">Right</button><button class="no" data-v="0">Wrong!</button></div><button class="ghost" id="blearn">ⓘ Lesson: Comparing decimals</button></div>`;open();
+ if(auto)speak(`Robo-Rival boasts: ${text} Is the robot right?`);
+ panel.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='blearn')return openLesson('cmpdec');if(b.id=='bsay')return speak(`Robo-Rival says: ${text} Is the robot right?`);if(b.dataset.v===undefined)return;
+  const right=b.dataset.v=='1',pad=`${padD(A,B)} and ${padD(B,A)}`;rec({src:'check',topic:'cmpdec',title:'Decimal boast',q:`${A} > ${B}?`,ans:lie?'wrong':'right',a:right?'right':'wrong',ok:(lie?!right:right)?1:0,ms:Date.now()-ct,hint:0,tries:1,rev:0,step:1,of:1});
+  let boost=20,msg;if(lie&&!right){star();boost=0;msg=`You caught the robot! Make them the same length: ${pad}. ${big} is bigger. No power-up. ★ Brain Star!`}
+  else if(lie)msg=`The robot fibbed! Make them the same length: ${pad}. ${big} is bigger. Longer is not bigger! It gets +20 anyway.`;
+  else if(right)msg=`Right: ${pad}, so ${big} is bigger. Good checking! The robot gets its +20.`;
+  else msg=`Actually the robot was right this time: ${pad}, so ${big} is bigger. It gets +20.`;
+  await outcome(msg);close();res(boost)}})}
+
 async function oppTurn(){if(S.over)return;S.turn='O';S.busy=true;render();const f=foe();
  S.oTurns++;
  if(cnt(f,'ring')&&f.hp<f.max){const h=Math.min(f.max-f.hp,10*cnt(f,'ring'));f.hp+=h;render();say(`Remainder Ring heals ${f.name} ${h} HP.`);await wait(1100)}
  if(f.locked){f.locked=false;say(`${f.name} is locked and skips its turn!`);render();await wait(1700);return startP()}
  say("Robo-Rival's turn…");await wait(1000);
+ let boost=0;if(Math.random()<.2){boost=await boast(f);render()}
  if(S.oTurns%2==0&&f.gear.length<3)await attach('O',pick(Object.keys(GEAR)));
  const sp=SP[f.special],pl=sp.plan({h:me().hp,m:f.hp,ko:ko('O')});
  const useSp=pl.dmg>=f.simple[1]?Math.random()<.85:Math.random()<.25;
- if(!useSp){const sd=f.simple[1]+20*cnt(f,'claws');say(`${f.name} uses ${f.simple[0]} for ${sd} damage.`);await wait(700);if(await hit('P',sd))return;return startP()}
+ if(!useSp){const sd=f.simple[1]+20*cnt(f,'claws')+boost;say(`${f.name} uses ${f.simple[0]} for ${sd} damage.`);await wait(700);if(await hit('P',sd))return;return startP()}
  const fib=!pl.noFib&&Math.random()<.3;let claimed=pl.dmg;
  if(fib){claimed=pl.dmg+pick([10,-10,5,-5,20]);if(claimed<=0)claimed=pl.dmg+10}
  const text=fib?pl.explain.replace(/\d+(?!.*\d)/,claimed):pl.explain;
- const ct=Date.now(),right=await check(f,sp,text);rec({src:'check',topic:lessonFor(f.special)||'',title:sp.name,q:text,ans:fib?'wrong':'right',a:right?'right':'wrong',ok:(fib?!right:right)?1:0,ms:Date.now()-ct,hint:0,tries:1,rev:0,step:1,of:1});let d=pl.dmg+10*cnt(f,'helmet'),msg;
+ const ct=Date.now(),right=await check(f,sp,text);rec({src:'check',topic:lessonFor(f.special)||'',title:sp.name,q:text,ans:fib?'wrong':'right',a:right?'right':'wrong',ok:(fib?!right:right)?1:0,ms:Date.now()-ct,hint:0,tries:1,rev:0,step:1,of:1});let d=pl.dmg+10*cnt(f,'helmet')+boost,msg;
  if(fib&&!right){star();d=0;msg=`You caught the robot! The real answer was ${pl.dmg}. ${sp.name} fizzles. ★ Brain Star!`}
  else if(fib)msg=`The robot fibbed! It said ${claimed}, but the real answer is ${pl.dmg}. Always double-check!`;
  else if(right)msg='Right. Good checking!';
@@ -608,7 +822,7 @@ async function startP(){if(S.over)return;S.turn='P';S.usedA=false;S.usedG=false;
 
 function end(w){S.over=true;S.busy=true;render();setTimeout(()=>{panel.innerHTML=`<h2>${w=='P'?'Rey Raíz crowns you a Math Champion!':'Robo-Rival wins this time'}</h2><p>${w=='P'?'Your team knocked out all three Raizinators.':'Every battle makes your math stronger. Try again!'}</p><p class="stars" style="color:var(--ink)">★ ${S.stars} Brain Star${S.stars==1?'':'s'} this game</p><button class="go" id="again">Play again</button> <button class="ghost" id="again2">Choose my team</button>`;open();panel.onclick=e=>{if(e.target.id=='again'){close();newGame()}if(e.target.id=='again2')teamPick().then(t=>newGame(t||undefined))};say(w=='P'?'You win!':'Robo-Rival wins. Rematch?')},800)}
 
-async function newGame(mine){GID=Date.now();GN=0;GT0=Date.now();const pool=mine?[...mine,...shuffle(REZ.filter(r=>!mine.includes(r))).slice(0,3)].map(mk):shuffle(REZ.slice()).slice(0,6).map(mk);
+async function newGame(mine){GID=Date.now();GN=0;GT0=Date.now();const pool=mine?[...mine,...shuffle(live().filter(r=>!mine.includes(r))).slice(0,3)].map(mk):shuffle(live()).slice(0,6).map(mk);
  S={P:{team:pool.slice(0,3),act:0,hand:[],deck:makeDeck()},O:{team:pool.slice(3),act:0},turn:'P',usedA:false,usedG:false,oTurns:0,busy:true,stars:0,over:false};
  draw(4);render();say('Pick the Raizinator you want to start with.');await choose('start');S.busy=false;render();
  say(`Go, ${me().name}! Your turn: play an Assistinator if you like, then pick an attack.`)}
@@ -757,13 +971,62 @@ const LESSONS={
   {h:'Tens are easy',text:'To do 20 × 4, do 2 × 4 = 8, then put the zero back on: 80.',say:'Tens are easy. To do 20 times 4, do 2 times 4, which is 8, then put the zero back on: 80.',draw:el=>lrows(el,[['20 × 4','2 × 4 = 8 → 80'],['30 × 6','3 × 6 = 18 → 180'],['50 × 3','5 × 3 = 15 → 150']])},
   {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const a=11+rnd(19),b=3+rnd(5),t=a-a%10,o=a%10;return{q:`${a} × ${b} = ?`,ans:a*b,walk:`${a} = ${t} + ${o}. ${t} × ${b} = ${t*b}. ${o} × ${b} = ${o*b}. Add: ${t*b} + ${o*b} = ${a*b}.`}}}]}
 };
+
+/* ---------- 10 Dec 2026 lessons ---------- */
+Object.assign(LESSONS,{
+ shift:{title:'Hopping the decimal point',es:'multiplicar y dividir por 10, 100 y 1 000',powers:['shift'],screens:[
+  {h:'Times 10, 100 and 1 000',text:'Multiplying by 10, 100 or 1 000 makes a number <b>bigger</b>. The decimal point hops one place <b>right</b> for every zero.',say:'Times 10, 100 and 1000. Multiplying makes a number bigger. The decimal point hops one place to the right for every zero. 4.7 times 10 is 47. Times 100 is 470. Times 1000 is 4700. When there are no digits left, fill the empty places with zeros.',draw:el=>lrows(el,[['4.7 × 10','47'],['4.7 × 100','470'],['4.7 × 1 000','4 700',1]],'Out of digits? Fill the empty places with <b>zeros</b>.','One hop right for every zero'),replay:1},
+  {h:'Divided by 10, 100 and 1 000',text:'Dividing makes a number <b>smaller</b>. The point hops <b>left</b>, one place for every zero.',say:'Divided by 10, 100 and 1000. Dividing makes a number smaller, so the point hops left, one place for every zero. 267 divided by 10 is 26.7. 95 divided by 100 is 0.95. 3 divided by 1000 is 0.003.',draw:el=>lrows(el,[['267 ÷ 10','26.7'],['95 ÷ 100','0.95'],['3 ÷ 1 000','0.003',1]],'A whole number has a hidden point at the end: 3 = 3.0','One hop left for every zero'),replay:1},
+  {h:'The exponent tells you how far',text:'10 = 10¹, 100 = 10², 1 000 = 10³. The little number, the <b>exponent</b>, is how many places the point hops.',say:'The exponent tells you how far. 10 is 10 to the power of 1. 100 is 10 squared. 1000 is 10 cubed. The little number, the exponent, is exactly how many places the decimal point hops.',draw:el=>lrows(el,[['× 10¹ = × 10','1 place →'],['× 10² = × 100','2 places →'],['÷ 10³ = ÷ 1 000','3 places ←',1]],'Exponent = number of zeros = number of hops'),replay:1},
+  {h:"Zap Joey's attack",text:'Point Hop does 20 damage, plus 15 for every place the point hops. Three hops = 65!',say:'Zap Joey uses Point Hop. It does 20 damage, plus 15 for every place the point hops. Three hops is 20 plus 45, which is 65.',draw:el=>lrows(el,[['1 hop','20 + 15 = 35'],['2 hops','20 + 30 = 50'],['3 hops','20 + 45 = 65',1]])},
+  {h:'Your turn!',text:'No timer and no score. Use the . key for the decimal point.',say:'Your turn! No timer and no score. Use the point key for the decimal point.',practice:()=>{const z=1+rnd(3),up=Math.random()<.5,{n,r}=hopNum(z,up),P=10**z;return{q:`${fixSp(n)} ${up?'×':'÷'} ${spaced(P)} = ?`,say:`${fixN(n)} ${up?'times':'divided by'} ${P} equals what?`,dec:true,len:7,ans:r,why:hops(n,z,up),walk:`${z} place${z>1?'s':''} ${up?'right →':'left ←'}: ${hops(n,z,up)}`}}}]},
+ metric:{title:'The metric staircase',es:'cambio de unidades',powers:['metric'],screens:[
+  {h:'The staircase',text:'Metric units go up and down in steps of 10. <b>kilo</b> = 1 000, <b>hecto</b> = 100, <b>deca</b> = 10, <b>deci</b> = a tenth, <b>centi</b> = a hundredth, <b>milli</b> = a thousandth.',say:'The metric staircase. Kilometre, hectometre, decametre, metre, decimetre, centimetre, millimetre. Each step is 10 times the next one.',draw:el=>lrows(el,[['km','kilometre = 1 000 m'],['hm','hectometre = 100 m'],['dam','decametre = 10 m'],['m','metre'],['dm','decimetre = 0.1 m'],['cm','centimetre = 0.01 m'],['mm','millimetre = 0.001 m']],'','Each step is × 10'),replay:1},
+  {h:'Going down: hop right',text:'To a <b>smaller</b> unit you need <b>more</b> of them, so multiply: the point hops right, one place per step.',say:'Going down the staircase to a smaller unit, you need more of them, so you multiply. The point hops right, one place for every step. 3.5 kilometres is 3 steps down to metres: 3500 metres.',draw:el=>lrows(el,[['3.5 km → m','3 steps down'],['3.5 → 35 → 350 → 3 500','hop, hop, hop →'],['3.5 km','= 3 500 m',1]]),replay:1},
+  {h:'Going up: hop left',text:'To a <b>bigger</b> unit you need <b>fewer</b>, so divide: the point hops left.',say:'Going up the staircase to a bigger unit, you need fewer of them, so you divide. The point hops left. 450 centimetres is 2 steps up to metres: 4.5 metres.',draw:el=>lrows(el,[['450 cm → m','2 steps up'],['450 → 45 → 4.5','← hop, hop'],['450 cm','= 4.5 m',1]]),replay:1},
+  {h:'Litres and grams too',text:'Capacity and mass use the same staircase: kL hL daL <b>L</b> dL cL mL, and kg hg dag <b>g</b> dg cg mg.',say:'Litres and grams use the same staircase. 2.5 litres is 3 steps down to millilitres: 2500 millilitres. 750 grams is 3 steps up to kilograms: 0.75 kilograms.',draw:el=>lrows(el,[['2.5 L → mL','3 steps down: 2 500 mL',1],['750 g → kg','3 steps up: 0.75 kg',1]]),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const [kind,a,b]=pick(MPAIRS),S=STAIR[kind],down=Math.random()<.5,from=down?(S.indexOf(a)<S.indexOf(b)?a:b):(S.indexOf(a)<S.indexOf(b)?b:a),to=from==a?b:a,z=Math.abs(S.indexOf(a)-S.indexOf(b)),up=S.indexOf(to)>S.indexOf(from),{n,r}=hopNum(z,up);return{q:`${fixSp(n)} ${from} = ? ${to}`,say:`${fixN(n)} ${UNIT[from]} equals how many ${UNIT[to]}?`,dec:true,len:7,ans:r,why:`${z} step${z>1?'s':''}: ${hops(n,z,up)}`,walk:`${stairHint(kind,from,to)}<br>${hops(n,z,up)}`}}}]},
+ time:{title:'Adding time',es:'la hora',powers:['clock','clock2'],screens:[
+  {h:'Clocks carry at 60',text:'When you add normally, 10 ones make a ten. On a clock, <b>60 minutes make an hour</b>. It is just a different place to carry!',say:'Clocks carry at 60. When you add normally, 10 ones make a ten and you carry. On a clock, 60 minutes make an hour, so you carry at 60 instead. 45 minutes plus 35 minutes is 80 minutes, which is 1 hour and 20 minutes.',draw:el=>lrows(el,[['8 + 5 = 13','carry at 10: 1 ten and 3'],['45 + 35 = 80 min','carry at 60: 1 hour and 20 min',1]],'Same idea, different carry'),replay:1},
+  {h:'Add the minutes first',text:'Add the minutes. If you reach 60 or more, take away 60 and add 1 to the hour.',say:'Add the minutes first. 10:45 plus 35 minutes. 45 plus 35 is 80. 80 is more than 60, so take away 60: 20 minutes, and carry 1 hour. 10 plus 1 is 11. The answer is 11:20.',draw:el=>lrows(el,[['10:45 + 35 min',''],['45 + 35','80 minutes'],['80 − 60','20, carry 1 hour'],['10 + 1','11:20',1]]),replay:1},
+  {h:'How long from one time to another?',text:'Jump to the next full hour first, then count the rest.',say:'How long from 14:50 to 16:15? Jump to the next full hour first: 14:50 to 15:00 is 10 minutes. Then 15:00 to 16:15 is 75 minutes. 10 plus 75 is 85 minutes.',draw:el=>lrows(el,[['14:50 → 15:00','10 min'],['15:00 → 16:15','75 min'],['10 + 75','85 minutes',1]]),replay:1},
+  {h:'The 24-hour clock',text:'After 12 noon, the hours keep counting: 13, 14, 15… Take away 12 to get the afternoon time.',say:'The 24-hour clock. After 12 noon, the hours keep counting: 13, 14, 15. Take away 12 to get the afternoon time. 14:50 is 2:50 in the afternoon. 20:15 is 8:15 at night.',draw:el=>lrows(el,[['09:05','9:05 in the morning'],['14:50','14 − 12 = 2:50 in the afternoon'],['20:15','8:15 at night']])},
+  {h:'Telling the time in Spanish',text:'Spanish says the hour first. After half past, it counts down to the <b>next</b> hour with <b>menos</b>.',say:'Telling the time in Spanish. Son las tres en punto. Las tres y cuarto. Las tres y media. After half past, count down to the next hour with menos: las cuatro menos cuarto is a quarter to four. And for one o\'clock, it is la una.',draw:el=>lrows(el,[['3:00','las tres en punto'],['3:15','las tres y cuarto'],['3:30','las tres y media'],['3:45','las cuatro menos cuarto'],['3:50','las cuatro menos diez'],['1:20','la una y veinte']],'<i>Son las…</i>, but <i>es la una</i>'),replay:1},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const h=8+rnd(12),m=5*(1+rnd(11)),D=5*(5+rnd(14)),s=m+D,H=Math.floor(s/60);return Math.random()<.5?{q:`${clk(h,m)} + ${D} minutes. How many minutes past the hour on the new clock?`,ans:s%60,why:`${m} + ${D} = ${s}${H?` → ${s} − ${60*H} = ${s%60}`:''}. New time ${clk(h+H,s%60)}`,walk:`${m} + ${D} = ${s} minutes.${H?` That is ${hrs(H)} and ${s%60} minutes, so the clock shows ${clk(h+H,s%60)}.`:''}`}:{q:`How many minutes from ${clk(h,m)} to ${clk(h+H,s%60)}?`,ans:D,why:`${60-m} min to ${h+1}:00${H?`, then ${D-(60-m)} more`:''}`,walk:H?`${clk(h,m)} → ${h+1}:00 is ${60-m} minutes. Then to ${clk(h+H,s%60)} is ${D-(60-m)} more. ${60-m} + ${D-(60-m)} = ${D}.`:`${s%60} − ${m} = ${D}.`}}}]},
+ speak:{title:'Saying big numbers',es:'leer y escribir números grandes',powers:['howl','howl2'],screens:[
+  {h:'Split it at the space',text:'Big numbers have a space after the thousands. Say the left part, then "thousand", then the right part.',say:'Split it at the space. 507 019. Say the left part: five hundred and seven. Then say thousand. Then the right part: nineteen. Five hundred and seven thousand and nineteen.',draw:el=>lrows(el,[['507 019','507 | 019'],['507','five hundred and seven'],['thousand',''],['019','and nineteen',1]],'five hundred and seven thousand and nineteen'),replay:1},
+  {h:'Zeros are silent',text:'You never say "zero" inside a big number. But in figures, the zeros must still be written!',say:'Zeros are silent. 930 450 is nine hundred and thirty thousand, four hundred and fifty. 900 015 is nine hundred thousand and fifteen. You never say zero, but when you write it in figures, the zeros must be there.',draw:el=>lrows(el,[['930 450','nine hundred and thirty thousand, four hundred and fifty'],['701 008','seven hundred and one thousand and eight'],['900 015','nine hundred thousand and fifteen',1]],'After the space there are always <b>three</b> digits: 015'),replay:1},
+  {h:'-teen or -ty?',text:'Fourteen and forty sound alike. Say the end clearly: four<b>TEEN</b> is 14, <b>FOR</b>ty is 40.',say:'Teen or ty? Fourteen and forty sound alike. Say the end clearly. Four-teen is 14. For-ty is 40. Fifteen is 15. Fifty is 50.',draw:el=>lrows(el,[['14','four-TEEN'],['40','FOR-ty'],['15','fif-TEEN'],['50','FIF-ty']]),replay:1},
+  {h:'Ordinals',text:'Ordinals say the <b>order</b>: 1st, 2nd, 3rd… Say the tens normally, then only the last part changes.',say:'Ordinals say the order. 12th is twelfth. 43rd is forty-third. 99th is ninety-ninth. 100th is one hundredth. 26th is twenty-sixth. 71st is seventy-first.',draw:el=>lrows(el,[['12th','twelfth'],['43rd','forty-third'],['99th','ninety-ninth'],['100th','one hundredth'],['71st','seventy-first']])},
+  {h:'In Spanish',text:'Spanish works the same way, without "and": <i>mil</i> is thousand.',say:'In Spanish it works the same way, but without and. 507 019 is quinientos siete mil diecinueve. 900 015 is novecientos mil quince.',draw:el=>lrows(el,[['1 000','mil'],['507 019','quinientos siete mil diecinueve'],['900 015','novecientos mil quince']])},
+  {h:'Your turn!',text:'No timer and no score. Type the number in figures.',say:'Your turn! No timer and no score. Write the number in figures.',practice:()=>{const n=bigNum();return{q:`Write in figures: ${words(n)}`,len:6,ans:n,why:spaced(n),walk:`Before "thousand": ${Math.floor(n/1000)}. After it, always three digits: ${String(n%1000).padStart(3,'0')}. So ${spaced(n)}.`}}}]},
+ circles:{title:'Circles and π',es:'la circunferencia y el círculo',powers:['circ','circ2'],screens:[
+  {h:'Radius and diameter',text:'The <b>radius</b> goes from the centre to the edge. The <b>diameter</b> goes all the way across, through the centre: 2 × r.',say:'Radius and diameter. The radius goes from the centre to the edge. The diameter goes all the way across, through the centre. It is 2 times the radius. If the radius is 5 centimetres, the diameter is 10.',draw:el=>{el.innerHTML=circleFig(5)+CAP;lrun([lcap(el,'r = 5 cm → d = 2 × 5 = <b>10 cm</b>')])}},
+  {h:'π is about 3.14',text:'The edge of every circle (the <b>circumference</b>) is about 3.14 times its diameter. That number is <b>π</b>, "pi".',say:'Pi is about 3.14. The edge of every circle, called the circumference, is about 3.14 times as long as its diameter. That number is pi. A circle 10 centimetres across has an edge about 31.4 centimetres long.',draw:el=>lrows(el,[['d = 10 cm','circumference = 3.14 × 10'],['3.14 × 10','31.4 cm',1]],'3.14 × 10: the point hops one place right')},
+  {h:'Multiplying by 3.14',text:'Split 3.14 into 3 and 0.14, or multiply by 314 and hop the point 2 places left.',say:'Multiplying by 3.14. Split it into 3 and 0.14. 3 times 12 is 36. 0.14 times 12 is 1.68. 36 plus 1.68 is 37.68.',draw:el=>lrows(el,[['3 × 12','36'],['0.14 × 12','1.68'],['36 + 1.68','37.68',1]],'3.14 × 12 = <b>37.68</b>'),replay:1},
+  {h:'Area (Pi-conda)',text:'The space inside a circle is its <b>area</b> = 3.14 × r × r.',say:'Area, for Pi-conda. The space inside a circle is 3.14 times the radius times the radius. With a radius of 5: 5 times 5 is 25, and 3.14 times 25 is 78.5 square centimetres.',draw:el=>lrows(el,[['r = 5 cm','5 × 5 = 25'],['3.14 × 25','78.5 cm²',1]])},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{const r=2+rnd(9),d=2*r;return Math.random()<.5?{q:`Radius ${r} cm. Diameter = ?`,ans:d,why:`2 × ${r} = ${d}`,walk:`The diameter is 2 × the radius: 2 × ${r} = ${d}.`}:{q:`Circumference = 3.14 × ${d} = ?`,dec:true,ans:+fixN(3.14*d),why:`3 × ${d} + 0.14 × ${d}`,walk:`3 × ${d} = ${3*d}<br>0.14 × ${d} = ${fixN(.14*d)}<br>Together: ${fixN(3.14*d)}`}}}]},
+ angles:{title:'Angles',es:'ángulos',powers:['angle','angle2'],screens:[
+  {h:'Kinds of angles',text:'Angles are measured in degrees (°). A square corner is exactly 90°.',say:'Kinds of angles. Less than 90 degrees is acute. Exactly 90 degrees is a right angle, like the corner of a page. More than 90 is obtuse. A straight line is 180 degrees.',draw:el=>lrows(el,[['less than 90°','acute (agudo)'],['exactly 90°','right (recto)'],['more than 90°','obtuse (obtuso)'],['180°','straight (llano)']])},
+  {h:'A triangle makes 180°',text:'The three angles of any triangle add up to <b>180°</b>. Know two? Take them away from 180.',say:'A triangle makes 180 degrees. The three angles of any triangle add up to 180. If two angles are 60 and 70, add them: 130. Then 180 minus 130 is 50 degrees.',draw:el=>{el.innerHTML=triFig(60,70)+'<div id="lr"></div>';lrows(el.querySelector('#lr'),[['60° + 70°','130°'],['180 − 130','50°',1]])},replay:1},
+  {h:'Straight line and all the way round',text:'Angles on a <b>straight line</b> make 180°. All the way <b>round a point</b> makes 360°.',say:'Angles on a straight line add up to 180 degrees. All the way round a point adds up to 360 degrees.',draw:el=>{el.innerHTML=rayFig([0,130],['130°','?'])+'<div id="lr"></div>';lrows(el.querySelector('#lr'),[['straight line','180 − 130 = 50°',1],['round a point','360°']])}},
+  {h:'Your turn!',text:'No timer and no score.',say:'Your turn! No timer and no score.',practice:()=>{let a,b,x;do{x=5*(5+rnd(14));a=5*(4+rnd(20));b=180-x-a}while(b<20);return{q:`A triangle has angles of ${a}° and ${b}°. What is the third angle?`,ans:x,why:`180 − (${a} + ${b}) = ${x}`,walk:`${a} + ${b} = ${a+b}. 180 − ${a+b} = ${x}.`}}}]},
+ cmpdec:{title:'Comparing decimals',es:'comparar números decimales',powers:['boast'],by:'Robo-Rival',screens:[
+  {h:'Longer is not bigger',text:'0.45 has more digits than 0.5, but 0.5 is <b>bigger</b>! Give them the same number of decimal places by adding zeros.',say:'Longer is not bigger. 0.45 has more digits than 0.5, but 0.5 is bigger. Add a zero to make them the same length: 0.5 is the same as 0.50. 50 hundredths is more than 45 hundredths.',draw:el=>lrows(el,[['0.45 vs 0.5','0.45 looks longer…'],['0.5 = 0.50','a zero on the end changes nothing'],['0.50 > 0.45','0.5 is bigger!',1]]),replay:1},
+  {h:'Line up the points',text:'Write one number under the other, points lined up. Fill gaps with zeros. Compare digit by digit, from the left.',say:'Line up the decimal points. 3.06 and 3.6. Fill the gap: 3.60. The ones are the same, 3 and 3. The tenths: 0 and 6. 6 is bigger, so 3.6 is bigger.',draw:el=>lrows(el,[['3.06','3.06'],['3.6','3.60'],['tenths: 0 < 6','3.6 is bigger',1]]),replay:1},
+  {h:'Your turn!',text:'No timer and no score. Watch out for Robo-Rival\'s tricks!',say:'Your turn! No timer and no score.',practice:()=>{const [x,y]=pick(DPAIRS);return{q:`Is ${x} bigger than ${y}?`,kind:'yn',ans:+x>+y,walk:`${padD(x,y)} and ${padD(y,x)}: same length now. ${+x>+y?x:y} is bigger.`}}}]}});
+/* new screens in the exponent and order-of-operations lessons */
+{const E=LESSONS.exponents.screens;E.splice(E.length-1,0,{h:'Powers of ten hop the point',text:'10² = 100 and 10³ = 1 000. So × 10³ means × 1 000: the exponent is how many places the decimal point hops.',say:'Powers of ten hop the decimal point. 10 squared is 100 and 10 cubed is 1000. So times 10 cubed is the same as times 1000. The exponent tells you how many places the point hops. 0.045 times 10 cubed: 3 hops right, 45.',draw:el=>lrows(el,[['4.7 × 10²','2 hops → 470'],['0.045 × 10³','3 hops → 45',1],['4 500 ÷ 10²','2 hops ← 45',1]],'Exponent = zeros = hops'),replay:1});
+ const P=LESSONS.pemdas.screens;P.splice(2,0,{h:'× and ÷ are a team',text:'Multiplying and dividing are <b>equal partners</b>. Neither goes first: work them <b>left to right</b>. The same goes for + and −.',say:'Times and divide are a team. Neither one goes first: you work them left to right, whichever comes first. 36 divided by 6 times 2: left to right, 36 divided by 6 is 6, then 6 times 2 is 12. Doing the times first gives 3, which is wrong. So 7 plus 36 divided by 6 times 2 is 7 plus 12, which is 19.',draw:el=>lrows(el,[['36 ÷ 6 × 2','left to right: 6 × 2 = 12',1],['36 ÷ 6 × 2','× first: 36 ÷ 12 = 3',0],['7 + 36 ÷ 6 × 2','7 + 12 = 19',1]],'P, E, then [× ÷], then [+ −], each team left to right'),replay:1});
+ const pp=P[P.length-1].practice;P[P.length-1].practice=()=>{if(Math.random()<.35){const q=2+rnd(5),k=2+rnd(9),p=q*k,r=2+rnd(4),a=2+rnd(8);return Math.random()<.5?{q:`${p} ÷ ${q} × ${r} = ?`,ans:k*r,walk:`× and ÷ left to right: ${p} ÷ ${q} = ${k}, then ${k} × ${r} = ${k*r}.`}:{q:`${a} + ${p} ÷ ${q} × ${r} = ?`,ans:a+k*r,walk:`× and ÷ first, left to right: ${p} ÷ ${q} = ${k}, × ${r} = ${k*r}. Then ${a} + ${k*r} = ${a+k*r}.`}}return pp()}}
+
 const lessonFor=k=>Object.keys(LESSONS).find(x=>LESSONS[x].powers.includes(k));
-const lessonUsers=k=>{const P=LESSONS[k].powers;return [...REZ.filter(r=>P.includes(r.special)).map(r=>r.name),...Object.values(EVO).filter(e=>P.includes(e.special)).map(e=>e.name),...AS.filter(a=>P.includes(a.id)).map(a=>a.name)]};
+const lessonUsers=k=>{const P=LESSONS[k].powers;return [...REZ.filter(r=>P.includes(r.special)).map(r=>r.name),...Object.values(EVO).filter(e=>P.includes(e.special)).map(e=>e.name),...AS.filter(a=>P.includes(a.id)).map(a=>a.name),...(LESSONS[k].by?[LESSONS[k].by]:[])]};
 
 let LS=null,lkeys=null;
 const lov=()=>$('#lesson');
 function openLesson(key){const L=LESSONS[key];if(!L)return;LS={key,i:0,val:'',pair:null};if(lkeys===null)lkeys=window.onkeydown||0;
- window.onkeydown=e=>{if(!LS||!LS.pair||LS.pair.kind=='yn')return;if(/^[0-9.]$/.test(e.key)&&okKey(LS.val,e.key,LS.pair.dec)){LS.val+=e.key;lupd()}else if(e.key=='Backspace'){LS.val=LS.val.slice(0,-1);lupd()}else if(e.key=='Enter')lcheck()};
+ window.onkeydown=e=>{if(!LS||!LS.pair||LS.pair.kind=='yn')return;if(/^[0-9.]$/.test(e.key)&&okKey(LS.val,e.key,LS.pair.dec,LS.pair.len)){LS.val+=e.key;lupd()}else if(e.key=='Backspace'){LS.val=LS.val.slice(0,-1);lupd()}else if(e.key=='Enter')lcheck()};
  lov().hidden=false;lshow()}
 function closeLesson(){lclear();LS=null;lov().hidden=true;window.onkeydown=lkeys||null;lkeys=null;try{speechSynthesis.cancel()}catch(e){}}
 function lshow(){lclear();LS.pair=null;const L=LESSONS[LS.key],s=L.screens[LS.i],n=L.screens.length;
@@ -790,7 +1053,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#lesson button')
  if(l=='say'){const s=LESSONS[LS.key].screens[LS.i];return speak(s.say+(LS.pair?' '+(LS.pair.say||LS.pair.q):''))}
  if(l=='replay')return lshow();if(l=='another'){lclear();lpractice($('#viz'));if(auto)speak(LS.pair.say||LS.pair.q);return}
  if(b.dataset.lyn!==undefined)return lcheck(b.dataset.lyn=='1');
- if(k!==undefined&&LS&&LS.pair){if(k=='ok')lcheck();else if(k=='del'){LS.val=LS.val.slice(0,-1);lupd()}else if(okKey(LS.val,k,LS.pair.dec)){LS.val+=k;lupd()}}});
+ if(k!==undefined&&LS&&LS.pair){if(k=='ok')lcheck();else if(k=='del'){LS.val=LS.val.slice(0,-1);lupd()}else if(okKey(LS.val,k,LS.pair.dec,LS.pair.len)){LS.val+=k;lupd()}}});
 
 /* ---------- Grown-up report (data stays in this browser) ---------- */
 let RD=7,RCLR=false;
@@ -834,28 +1097,30 @@ function drawReport(){const now=Date.now(),L=LOG.filter(r=>!RD||now-r.t<RD*864e5
  <h3>Over the course of a game</h3>${tbl(['','Questions','First try','Typical time'],fRows)}
  <h3>Checking Robo-Rival's math</h3>${tbl(['','Times','Correct call','Typical time'],C.length?cRows:[])}
  <p class="rnote">Typical time is the median time from when a question appears to his first answer. With Auto-read on, it includes the time spent reading the question aloud. This is informal practice data, not a standardised test.</p></div>
+ <h3>Raizinators in the game</h3><p class="rnote">Tap to switch a Raizinator on or off, for example while the class hasn't reached its topic yet. At least 6 stay on. Saved in this browser.</p><div class="tp rz">${REZ.map(r=>{const o=mk(r),lk=lessonFor(r.special);return `<button class="tile" data-rz="${esc(r.name)}" aria-pressed="${isOn(r)}" style="--c:${o.color}"><div class="tart">${o.svg}</div><b>${r.name}</b><span>${isOn(r)?'On':'Off'}${lk?' · '+LESSONS[lk].title:''}</span></button>`}).join('')}</div><p class="rnote" id="rzmsg" aria-live="polite"></p>
  <div class="rbar"><button class="go" data-r="copy">Copy summary</button><button class="ghost" data-r="csv">Copy raw data (CSV)</button><button class="ghost" data-r="clear">${RCLR?'Tap again to delete all data':'Delete all data'}</button></div><div id="rout"></div></div>`;$('#rep').scrollTop=0}
 function csv(){const h=['date','time','game','source','topic','question','correct_answer','first_answer','first_try_right','seconds','hint_before_answer','attempts','answer_shown','step','of_steps','auto_read'],q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
  return [h.join(','),...LOG.map(r=>{const d=new Date(r.t);return [d.toISOString().slice(0,10),d.toTimeString().slice(0,8),r.g,r.src,tname(r.topic),strip(r.q),r.ans,r.a,r.ok,(r.ms/1000).toFixed(1),r.hint,r.tries,r.rev,r.step,r.of,r.tts].map(q).join(',')})].join('\n')}
 async function copyOut(text,label){const o=$('#rout');try{await navigator.clipboard.writeText(text);o.innerHTML=`<p class="fb good">${esc(label)} copied. Paste it into an email or a document.</p>`}catch(e){o.innerHTML=`<p class="rnote">Couldn't copy automatically. Select all the text below and copy it.</p><textarea class="rcopy" readonly>${esc(text)}</textarea>`;const t=o.querySelector('textarea');t.focus();t.select()}}
 document.addEventListener('click',e=>{const b=e.target.closest('#rep button');if(!b)return;const r=b.dataset.r;
+ if(b.dataset.rz){const z=REZ.find(x=>x.name==b.dataset.rz);if(isOn(z)&&live().length<=6){$('#rzmsg').textContent='At least 6 Raizinators must stay on: 3 for each team.';return}RZON[z.name]=!isOn(z);saveOn();const sc=$('#rep').scrollTop;drawReport();$('#rep').scrollTop=sc;return}
  if(b.dataset.rd!==undefined){RD=+b.dataset.rd;RCLR=false;return drawReport()}
  if(r=='close'){$('#rep').hidden=true;return}
  if(r=='copy')return copyOut(`Rey Raíz practice report (${new Date().toLocaleDateString()}, ${RD?'last '+RD+' days':'all data'})\n\n`+$('#rbody').innerText,'Summary');
  if(r=='csv')return copyOut(csv(),'Raw data');
  if(r=='clear'){if(!RCLR){RCLR=true;return drawReport()}LOG=[];saveLog();RCLR=false;return drawReport()}});
 
-const HOW=['You and Robo-Rival each get 3 Raizinators. Knock out all 3 of theirs to win.','On your turn, pick an attack. Quick attacks need no math. Math attacks hit harder: work out the answer step by step.','Before you attack, you can play one Assistinator card from your hand, and also attach one Gear card.','Gear stays on your Raizinator. Two Gear and it evolves: more HP, bigger attacks and harder math! Robo-Rival gets Gear every other turn, so watch out.','Stuck? Tap Show hint. Get every step right on the first try, with no hint, to earn a Brain Star.','Robo-Rival sometimes fibs about its math. Tap Wrong! to catch it and block the attack.','There is no timer. Take your time. Tap a speaker button to hear anything read out loud.'];
+const HOW=['You and Robo-Rival each get 3 Raizinators. Knock out all 3 of theirs to win.','On your turn, pick an attack. Quick attacks need no math. Math attacks hit harder: work out the answer step by step.','Before you attack, you can play one Assistinator card from your hand, and also attach one Gear card.','Gear stays on your Raizinator. Two Gear and it evolves: more HP, bigger attacks and harder math! Robo-Rival gets Gear every other turn, so watch out.','Stuck? Tap Show hint. Get every step right on the first try, with no hint, to earn a Brain Star.','Robo-Rival sometimes fibs about its math, or boasts about decimals. Tap Wrong! to catch it and block the attack.','There is no timer. Take your time. Tap a speaker button to hear anything read out loud.'];
 /* ---------- Choose your team, with a "practice this" flag from his own results ---------- */
 function topicStats(){const by={};for(const e of LOG){if(e.src!='battle'||!e.topic)continue;(by[e.topic]=by[e.topic]||[]).push(e.ok&&!e.hint?1:0)}
  const out={};for(const k in by){const a=by[k].slice(-10);out[k]={n:a.length,pct:Math.round(100*a.reduce((x,y)=>x+y,0)/a.length)}}return out}
 function teamPick(){return new Promise(res=>{const st=topicStats(),sel=new Set();
- const cards=REZ.map((r,i)=>{const o=mk(r),lk=lessonFor(r.special),t=st[lk],weak=t&&t.n>=3&&t.pct<60;
+ const LV=live(),cards=LV.map((r,i)=>{const o=mk(r),lk=lessonFor(r.special),t=st[lk],weak=t&&t.n>=3&&t.pct<60;
   return `<button class="tile" data-tp="${i}" aria-pressed="false" style="--c:${o.color}">${weak?'<span class="needs">Practice this</span>':''}<div class="tart">${o.svg}</div><b>${r.name}</b><span>${lk?LESSONS[lk].title:''}</span>${t?`<em>Right first time: ${t.pct}% (last ${t.n})</em>`:''}</button>`}).join('');
  panel.innerHTML=`<h2>Choose your team</h2><p class="tpnote">Pick any 3. Each Raizinator practises a different kind of math. Red tags show the ones that have been tricky lately.</p><div class="tp">${cards}</div><button class="go" id="tpgo" disabled>Pick 3 to start</button> <button class="ghost" id="tprnd">Surprise me</button>`;open();
  panel.onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id=='tprnd'){close();return res(null)}
-  if(b.id=='tpgo'){if(sel.size==3){close();res([...sel].map(i=>REZ[i]))}return}
+  if(b.id=='tpgo'){if(sel.size==3){close();res([...sel].map(i=>LV[i]))}return}
   if(b.dataset.tp!==undefined){const i=+b.dataset.tp;if(sel.has(i))sel.delete(i);else if(sel.size<3)sel.add(i);
    panel.querySelectorAll('[data-tp]').forEach(x=>x.setAttribute('aria-pressed',sel.has(+x.dataset.tp)));
    const g=$('#tpgo');g.disabled=sel.size!=3;g.textContent=sel.size==3?'Start with this team':`Pick ${3-sel.size} more`}}})}
@@ -875,6 +1140,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(b.id=='help')return intro();
  if(b.id=='report')return openReport()});
 
+if(/[?&]rrtest\b/.test(location.search))window.__rr={sprite,boast,SP,REZ,EVO,LESSONS,quiz,openLesson,closeLesson,live,isOn,RZON,teamPick,newGame,mk,openReport,lessonFor,parseSaid,words,ordW,triFig,rayFig};
 $('#logSay').innerHTML=SPK;$('#auto').setAttribute('aria-pressed',auto);$('#starN').textContent=total;
 intro();
 }
