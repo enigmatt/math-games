@@ -81,6 +81,14 @@ button.move:disabled{opacity:.55;cursor:default}
 footer{color:#fff;opacity:.75;text-align:center;font-size:14px;padding:0 16px 24px}
 .modal{position:fixed;inset:0;background:rgba(6,12,40,.62);display:grid;place-items:center;padding:12px;z-index:10}
 .modal[hidden]{display:none}
+.panel.spect button,.panel.spect canvas,.panel.spect input{pointer-events:none}
+.spectbar{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--gold);color:#141a33;border-radius:12px;padding:6px 12px;margin:-6px 0 12px;font-weight:800}
+.panel.spect .spectbar button{pointer-events:auto;background:#141a33;color:#fff;border:0;border-radius:999px;padding:6px 12px;min-height:36px;font-weight:800}
+.peek{position:fixed;right:14px;bottom:14px;z-index:9;background:var(--gold);color:#141a33;border:0;border-radius:999px;padding:12px 18px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.netf{display:grid;gap:10px;margin:12px 0}.netf label{font-weight:800}.netf input{font:inherit;font-size:20px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.netf input.code{text-transform:uppercase;letter-spacing:.3em;font-family:Fredoka,Nunito,sans-serif;font-size:28px;text-align:center}
+.bigcode{font-family:Fredoka,Nunito,sans-serif;font-size:56px;letter-spacing:.25em;text-align:center;margin:8px 0;color:var(--ink)}
+.netmsg{min-height:1.5em;font-weight:700}.netmsg.bad{color:var(--bad)}
 .panel{background:var(--card);color:var(--ink);border-radius:24px;padding:20px clamp(16px,4vw,28px) 24px;width:min(560px,100%);max-height:94vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.45)}
 .panel h2{font-size:clamp(23px,4vw,30px);line-height:1.12;margin:4px 0 10px;text-wrap:balance}
 .qhead{display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:800;color:var(--soft);font-size:14px}
@@ -199,7 +207,7 @@ footer{color:#fff;opacity:.75;text-align:center;font-size:14px;padding:0 16px 24
   </div>
 </header>
 <main>
-  <section class="side"><h2 class="lbl">Robo-Rival</h2><div id="oAct"></div><div class="bench" id="oBench"></div></section>
+  <section class="side"><h2 class="lbl" id="oLbl">Robo-Rival</h2><div id="oAct"></div><div class="bench" id="oBench"></div></section>
   <div class="log"><p id="log" aria-live="polite">Welcome to Rey Raíz!</p><button class="say" id="logSay" aria-label="Read this aloud"></button></div>
   <section class="side"><h2 class="lbl">Your team</h2><div id="pAct"></div><div class="bench" id="pBench"></div></section>
   <section><h2 class="lbl">Assistinators <small>· each turn: attach one Gear and play one other card, before you attack</small></h2><div class="hand" id="hand"></div></section>
@@ -615,7 +623,7 @@ function evolve(r){return new Promise(res=>{const e=EVO[r.name],old=r.svg,oldNam
  panel.onclick=ev=>{if(ev.target.id=='evlearn')return openLesson(lessonFor(e.special));if(ev.target.id=='evok'){close();render();say(`${e.name} is ready!`);res()}}})}
 
 /* ---------- State ---------- */
-let S=null,total=0,auto=false;
+let S=null,total=0,auto=false,NET=null;
 try{total=+localStorage.getItem('rr-stars')||0;auto=localStorage.getItem('rr-auto')=='1'}catch(e){}
 let LOG=[],GID=0,GN=0,GT0=0,QID=0;
 try{LOG=JSON.parse(localStorage.getItem('rr-log')||'[]');if(!Array.isArray(LOG))LOG=[]}catch(e){LOG=[]}
@@ -628,7 +636,7 @@ const ko=s=>S[s].team.filter(r=>r.hp<=0).length;
 const modal=$('#modal'),panel=$('#panel');
 const open=()=>{modal.hidden=false},close=()=>{modal.hidden=true;window.onkeydown=null};
 function speak(t,queue){try{const s=window.speechSynthesis;if(!queue)s.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,' ').replace(/= \?/g,'equals what?').replace(/×/g,' times ').replace(/÷/g,' divided by ').replace(/−/g,' minus ').replace(/⅗/g,'three fifths').replace(/½/g,'one half').replace(/¾/g,'three quarters').replace(/⅝/g,'five eighths').replace(/⅔/g,'two thirds').replace(/⅘/g,'four fifths').replace(/⅚/g,'five sixths').replace(/²/g,' squared').replace(/³/g,' cubed').replace(/∛/g,'cube root of ').replace(/√/g,'square root of ').replace(/²/g,' squared').replace(/³/g,' cubed').replace(/(\d) (?=\d{3}\b)/g,'$1').replace(/°/g,' degrees').replace(/π/g,'pie').replace(/→/g,' ').replace(/←/g,' ').replace(/\bHP\b/g,'H P').replace(/Raíz/g,'Rah-eess'));u.lang='en-US';u.rate=.92;s.speak(u)}catch(e){}}
-function say(m){$('#log').textContent=m;if(auto)speak(m,true)}
+function say(m,local){$('#log').textContent=m;if(auto)speak(m,true);if(NET&&!local&&S&&S.turn=='P'&&!S.setup)netSend({t:'say',m})}
 function star(){S.stars++;total++;try{localStorage.setItem('rr-stars',total)}catch(e){}$('#starN').textContent=total}
 function draw(n){for(let i=0;i<n;i++){if(!S.P.deck.length)S.P.deck=makeDeck();if(S.P.hand.length<6)S.P.hand.push(S.P.deck.pop())}}
 const mk=r=>{const o={...r,max:r.hp,color:TYPES[r.type],gear:[],feats:[r.feat]};o.svg=sprite(o);return o};
@@ -641,13 +649,13 @@ function cardHTML(r,side){const pct=Math.round(r.hp/r.max*100),sp=SP[r.special],
  const mv=(k,n,t,d,math)=>side=='P'?`<button class="move" data-atk="${k}" ${can?'':'disabled'}><span class="mn">${n}${math?'<em>math</em>':''}</span><span class="mt">${t}</span><span class="md">${d}</span></button>`:`<div class="move"><span class="mn">${n}${math?'<em>math</em>':''}</span><span class="mt">${t}</span><span class="md">${d}</span></div>`;
  return `<article class="card ${r.evo?'evo':''}" style="--c:${r.color}"><div class="ctop"><h3>${r.name}</h3><span class="hp">HP <b>${r.hp}</b><small>/${r.max}</small></span></div><div class="art">${r.svg}</div><div class="bar ${pct<34?'low':''}"><i style="width:${pct}%"></i></div><div class="meta"><span class="type">${r.type} type</span>${badges}<button class="say" data-say="${side}" aria-label="Read card aloud">${SPK}</button></div><p class="bio">${r.bio}</p><div class="atk">${mv('simple',r.simple[0],'Quick attack, no math.',r.simple[1])}${mv('special',sp.name,sp.text,'?',1)}${lessonFor(r.special)?`<button class="learn" data-learn="${lessonFor(r.special)}">ⓘ Learn how: ${LESSONS[lessonFor(r.special)].title}</button>`:''}</div></article>`}
 const tile=(r,i,attr='')=>`<${attr?'button':'div'} class="tile ${r.hp<=0?'ko':''}" style="--c:${r.color}" ${attr}><div class="tart">${r.svg}</div><b>${r.name}</b><span>${r.hp<=0?'Knocked out':`HP ${r.hp}/${r.max}`}</span></${attr?'button':'div'}>`;
-function render(){if(!S)return;
- $('#oAct').innerHTML=cardHTML(foe(),'O');$('#pAct').innerHTML=cardHTML(me(),'P');
+function render(){if(!S)return;const OPP=NET?NET.opp:'Robo-Rival';$('#oLbl').textContent=OPP;
+ $('#oAct').innerHTML=S.O.team.length?cardHTML(foe(),'O'):`<p class="empty">Waiting for ${esc(OPP)} to pick a team…</p>`;$('#pAct').innerHTML=cardHTML(me(),'P');
  $('#oBench').innerHTML=S.O.team.map((r,i)=>i==S.O.act?'':tile(r,i)).join('');
  $('#pBench').innerHTML=S.P.team.map((r,i)=>i==S.P.act?'':tile(r,i)).join('');
  const can=S.turn=='P'&&!S.busy&&!S.over;
  $('#hand').innerHTML=S.P.hand.length?S.P.hand.map((id,i)=>{const a=ASB[id],ok=can&&!(a.gear?S.usedG:S.usedA)&&(!a.need||a.need());return `<article class="acard"><h3>${a.name}</h3><p>${a.text}</p><div class="arow"><button class="say" data-asay="${id}" aria-label="Read card aloud">${SPK}</button><button class="play" data-play="${i}" ${ok?'':'disabled'}>${a.gear?'Attach':'Play'}</button></div></article>`}).join(''):'<p class="empty">No cards right now. You draw one each turn.</p>';
- $('#turn').textContent=S.over?'Game over':S.turn=='P'?'Your turn':"Robo-Rival's turn";$('#starN').textContent=total}
+ $('#turn').textContent=S.over?'Game over':S.setup?'Getting ready':S.turn=='P'?'Your turn':`${OPP}'s turn`;$('#starN').textContent=total;if(NET&&S.turn=='P'&&!S.setup)netState()}
 
 /* ---------- Microphone for Howie's attacks (same idea as Say It, Build It) ---------- */
 const SRX=window.SpeechRecognition||window.webkitSpeechRecognition;let REC=null;
@@ -757,11 +765,12 @@ async function hit(side,d,pierce){const t=S[side].team[S[side].act];
  if(pierce)d=t.hp;else if(t.shield){d=Math.ceil(d/2);t.shield=false;say(`Square Shield cuts it in half: ${d} damage.`)}
  if(!pierce&&cnt(t,'armor')&&d>0){d=Math.max(0,d-10*cnt(t,'armor'));say(`Square Armor blocks some: ${d} damage.`)}
  t.hp=Math.max(0,t.hp-d);render();
- const el=$(side=='O'?'#oAct .card':'#pAct .card');if(el&&d>0){el.classList.add('hurt');el.insertAdjacentHTML('beforeend',`<span class="dmg">−${d}</span>`)}
+ const el=$(side=='O'?'#oAct .card':'#pAct .card');if(el&&d>0){el.classList.add('hurt');el.insertAdjacentHTML('beforeend',`<span class="dmg">−${d}</span>`)}if(NET&&S.turn=='P')netSend({t:'fx',side,d,r:NET.round})
  await wait(1100);if(t.hp>0)return false;
  say(`${t.name} is knocked out!`);await wait(1200);
  if(!bench(side).length){end(side=='O'?'P':'O');return true}
- if(side=='O'){const n=pick(bench('O'));S.O.act=S.O.team.indexOf(n);render();say(`Robo-Rival sends in ${n.name}!`);await wait(1200)}
+ if(side=='O'&&NET){say(`${NET.opp} is choosing who goes in next…`);const i=await netAsk({t:'ko'});S.O.act=i;render();say(`${NET.opp} sends in ${foe().name}!`);await wait(900)}
+ else if(side=='O'){const n=pick(bench('O'));S.O.act=S.O.team.indexOf(n);render();say(`Robo-Rival sends in ${n.name}!`);await wait(1200)}
  else await choose('ko');
  return false}
 
@@ -775,7 +784,7 @@ async function attack(kind){if(S.turn!='P'||S.busy||S.over)return;S.busy=true;re
  say(`${a.name} uses ${label}: ${d} damage${extra}!`);
  const t=foe(),over=await hit('O',d,pierce);if(over)return;
  if(lock&&t.hp>0){t.locked=true;say(`${t.name} is locked and will skip its next turn!`);render();await wait(1300)}
- await wait(400);oppTurn()}
+ await wait(400);NET?netPass():oppTurn()}
 
 async function playA(i){if(S.turn!='P'||S.busy||S.over)return;const a=ASB[S.P.hand[i]];if((a.gear?S.usedG:S.usedA)||(a.need&&!a.need()))return;
  S.busy=true;render();const pl=a.plan({h:foe().hp,m:me().hp,ko:ko('P')});
@@ -830,10 +839,10 @@ async function oppTurn(){if(S.over)return;S.turn='O';S.busy=true;render();const 
 
 async function startP(){if(S.over)return;S.turn='P';S.usedA=false;S.usedG=false;S.busy=false;draw(1);const a=me();
  if(cnt(a,'ring')&&a.hp<a.max){const h=Math.min(a.max-a.hp,10*cnt(a,'ring'));a.hp+=h;render();say(`Remainder Ring heals ${a.name} ${h} HP.`);await wait(1100)}
- if(a.locked){a.locked=false;S.busy=true;render();say(`${a.name} is locked by Divisibility Lock and skips this turn.`);await wait(1800);S.busy=false;return oppTurn()}
- render();say('Your turn! Play an Assistinator if you like, then pick an attack.')}
+ if(a.locked){a.locked=false;S.busy=true;render();say(`${a.name} is locked by Divisibility Lock and skips this turn.`);await wait(1800);S.busy=false;return NET?netPass():oppTurn()}
+ render();say('Your turn! Play an Assistinator if you like, then pick an attack.',1)}
 
-function end(w){S.over=true;S.busy=true;render();setTimeout(()=>{panel.innerHTML=`<h2>${w=='P'?'Rey Raíz crowns you a Math Champion!':'Robo-Rival wins this time'}</h2><p>${w=='P'?'Your team knocked out all three Raizinators.':'Every battle makes your math stronger. Try again!'}</p><p class="stars" style="color:var(--ink)">★ ${S.stars} Brain Star${S.stars==1?'':'s'} this game</p><button class="go" id="again">Play again</button> <button class="ghost" id="again2">Choose my team</button>`;open();panel.onclick=e=>{if(e.target.id=='again'){close();newGame()}if(e.target.id=='again2')teamPick().then(t=>newGame(t||undefined))};say(w=='P'?'You win!':'Robo-Rival wins. Rematch?')},800)}
+function end(w){if(NET)return netEnd(w);S.over=true;S.busy=true;render();setTimeout(()=>{panel.innerHTML=`<h2>${w=='P'?'Rey Raíz crowns you a Math Champion!':'Robo-Rival wins this time'}</h2><p>${w=='P'?'Your team knocked out all three Raizinators.':'Every battle makes your math stronger. Try again!'}</p><p class="stars" style="color:var(--ink)">★ ${S.stars} Brain Star${S.stars==1?'':'s'} this game</p><button class="go" id="again">Play again</button> <button class="ghost" id="again2">Choose my team</button>`;open();panel.onclick=e=>{if(e.target.id=='again'){close();newGame()}if(e.target.id=='again2')teamPick().then(t=>newGame(t||undefined))};say(w=='P'?'You win!':'Robo-Rival wins. Rematch?')},800)}
 
 async function newGame(mine){GID=Date.now();GN=0;GT0=Date.now();const pool=mine?[...mine,...shuffle(live().filter(r=>!mine.includes(r))).slice(0,3)].map(mk):shuffle(live()).slice(0,6).map(mk);
  S={P:{team:pool.slice(0,3),act:0,hand:[],deck:makeDeck()},O:{team:pool.slice(3),act:0},turn:'P',usedA:false,usedG:false,oTurns:0,busy:true,stars:0,over:false};
@@ -1123,7 +1132,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#rep button');if
  if(r=='csv')return copyOut(csv(),'Raw data');
  if(r=='clear'){if(!RCLR){RCLR=true;return drawReport()}LOG=[];saveLog();RCLR=false;return drawReport()}});
 
-const HOW=['You and Robo-Rival each get 3 Raizinators. Knock out all 3 of theirs to win.','On your turn, pick an attack. Quick attacks need no math. Math attacks hit harder: work out the answer step by step.','Before you attack, you can play one Assistinator card from your hand, and also attach one Gear card.','Gear stays on your Raizinator. Two Gear and it evolves: more HP, bigger attacks and harder math! Robo-Rival gets Gear every other turn, so watch out.','Stuck? Tap Show hint. Get every step right on the first try, with no hint, to earn a Brain Star.','Robo-Rival sometimes fibs about its math, or boasts about decimals. Tap Wrong! to catch it and block the attack.','There is no timer. Take your time. Tap a speaker button to hear anything read out loud.'];
+const HOW=['You and Robo-Rival each get 3 Raizinators. Knock out all 3 of theirs to win.','On your turn, pick an attack. Quick attacks need no math. Math attacks hit harder: work out the answer step by step.','Before you attack, you can play one Assistinator card from your hand, and also attach one Gear card.','Gear stays on your Raizinator. Two Gear and it evolves: more HP, bigger attacks and harder math! Robo-Rival gets Gear every other turn, so watch out.','Stuck? Tap Show hint. Get every step right on the first try, with no hint, to earn a Brain Star.','Robo-Rival sometimes fibs about its math, or boasts about decimals. Tap Wrong! to catch it and block the attack.','There is no timer. Take your time. Tap a speaker button to hear anything read out loud.','Want a human rival? Tap 🤝 Play a friend to battle someone on another phone or tablet, taking turns.'];
 /* ---------- Choose your team, with a "practice this" flag from his own results ---------- */
 function topicStats(){const by={};for(const e of LOG){if(e.src!='battle'||!e.topic)continue;(by[e.topic]=by[e.topic]||[]).push(e.ok&&!e.hint?1:0)}
  const out={};for(const k in by){const a=by[k].slice(-10);out[k]={n:a.length,pct:Math.round(100*a.reduce((x,y)=>x+y,0)/a.length)}}return out}
@@ -1138,8 +1147,8 @@ function teamPick(){return new Promise(res=>{const st=topicStats(),sel=new Set()
    panel.querySelectorAll('[data-tp]').forEach(x=>x.setAttribute('aria-pressed',sel.has(+x.dataset.tp)));
    const g=$('#tpgo');g.disabled=sel.size!=3;g.textContent=sel.size==3?'Start with this team':`Pick ${3-sel.size} more`}}})}
 
-function intro(){panel.innerHTML=`<div class="qrow"><h2>How to play Rey Raíz</h2><button class="say" id="hsay" aria-label="Read the rules aloud">${SPK}</button></div><ol class="how">${HOW.map(h=>`<li>${h.replace(/(Raizinators|Math attacks|Assistinator|Two Gear|Show hint|Brain Star|Wrong!)/,'<b>$1</b>')}</li>`).join('')}</ol><button class="go" id="startb">Start a new game</button><button class="ghost" id="teamb">Choose my team</button>${S&&!S.over?'<button class="ghost" id="backb">Back to game</button>':''}`;open();
- panel.onclick=e=>{const id=e.target.closest('button')?.id;if(id=='hsay')speak(HOW.join(' '));if(id=='startb'){close();newGame()}if(id=='teamb'){teamPick().then(t=>newGame(t||undefined))}if(id=='backb')close()}}
+function intro(){panel.innerHTML=`<div class="qrow"><h2>How to play Rey Raíz</h2><button class="say" id="hsay" aria-label="Read the rules aloud">${SPK}</button></div><ol class="how">${HOW.map(h=>`<li>${h.replace(/(Raizinators|Math attacks|Assistinator|Two Gear|Show hint|Brain Star|Wrong!)/,'<b>$1</b>')}</li>`).join('')}</ol>${NET?`<button class="go" id="backb">Back to the game</button><button class="ghost" id="netq2">Stop playing with ${esc(NET.opp)}</button>`:`<button class="go" id="startb">Start a new game</button><button class="ghost" id="teamb">Choose my team</button><button class="ghost" id="netb">🤝 Play a friend</button>${S&&!S.over?'<button class="ghost" id="backb">Back to game</button>':''}`}`;open();
+ panel.onclick=e=>{const id=e.target.closest('button')?.id;if(id=='hsay')speak(HOW.join(' '));if(id=='startb'){close();newGame()}if(id=='teamb'){teamPick().then(t=>newGame(t||undefined))}if(id=='backb')close();if(id=='netb')netMenu();if(id=='netq2')netQuit()}}
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||modal.contains(b))return;
  if(b.dataset.atk)return attack(b.dataset.atk);
@@ -1152,6 +1161,104 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(b.id=='lessons')return lessonList();
  if(b.id=='help')return intro();
  if(b.id=='report')return openReport()});
+
+/* ---------- Play a friend: two devices take turns over the home network ----------
+   PeerJS (WebRTC) finds the other device with a 4-letter code; after that the game data
+   goes straight between the two devices over your Wi-Fi. Whoever's turn it is runs their own
+   math on their own device; the other device watches the questions live.
+   Test mode without internet: add ?rrnet=bc and open two tabs in the same browser. */
+const NETBC=/[?&]rrnet=bc\b/.test(location.search);
+const CODEABC='ABCDEFGHJKMNPQRSTUVWXYZ';
+let WAKE=null;
+const wakeOn=async()=>{try{if(navigator.wakeLock&&document.visibilityState=='visible')WAKE=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(NET&&NET.live)wakeOn()});
+function loadPeer(){if(window.Peer)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)})}
+function netSend(o){try{if(NET&&NET.live)NET.tx(o)}catch(e){}}
+const svgCache={};
+function reSvg(r){const k=r.name+'|'+r.color+'|'+(r.feats||[]).join(',');return svgCache[k]||(svgCache[k]=sprite(r))}
+const pack=t=>t.map(r=>{const o={...r};delete o.svg;return o});
+const unpack=t=>t.map(r=>(r.svg=reSvg(r),r));
+function netState(){if(!S||!S.O.team.length)return;netSend({t:'state',r:NET.round,P:pack(S.P.team),pa:S.P.act,O:pack(S.O.team),oa:S.O.act})}
+function netAsk(o){return new Promise(res=>{NET.ans=res;netSend(o)})}
+function netPass(){netState();stopMirror();netSend({t:'turn',r:NET.round});S.turn='O';S.busy=true;render();say(`${NET.opp}'s turn. Watch their math!`,1)}
+function netEnd(w){if(S.turn=='P')netSend({t:'end',w:w=='P'?'O':'P',r:NET.round});stopMirror();S.over=true;S.busy=true;render();
+ setTimeout(()=>{panel.classList.remove('spect');panel.innerHTML=`<h2>${w=='P'?'Rey Raíz crowns you a Math Champion!':`${esc(NET.opp)} wins this time`}</h2><p>${w=='P'?`Your team knocked out all three of ${esc(NET.opp)}'s Raizinators.`:'Every battle makes your math stronger. Ask for a rematch!'}</p><p class="stars" style="color:var(--ink)">★ ${S.stars} Brain Star${S.stars==1?'':'s'} this game</p><button class="go" id="rem">Rematch</button> <button class="ghost" id="netq">Stop playing together</button>`;open();
+  panel.onclick=e=>{if(e.target.id=='rem')netGame();if(e.target.id=='netq')netQuit()};say(w=='P'?'You win!':`${NET.opp} wins. Rematch?`,1)},800)}
+
+/* Mirror my question panel to the other device while it's my turn */
+let MO=null,mirT=0;
+function mirror(){clearTimeout(mirT);mirT=setTimeout(()=>{if(NET&&S&&S.turn=='P'&&!S.setup)netSend({t:'view',html:panel.innerHTML,open:!modal.hidden})},120)}
+function startMirror(){if(MO)return;MO=new MutationObserver(mirror);MO.observe(panel,{childList:true,subtree:true,characterData:true,attributes:true});MO.observe(modal,{attributes:true,attributeFilter:['hidden']})}
+function stopMirror(){if(MO){MO.disconnect();MO=null}clearTimeout(mirT)}
+let PEEK=false;
+function peekBtn(show){let b=$('#peekb');if(!show){if(b)b.remove();return}if(!b){document.body.insertAdjacentHTML('beforeend','<button class="peek" id="peekb">👀 Watch their question</button>');b=$('#peekb');b.onclick=()=>{PEEK=false;b.remove();if(NET.view)showView(NET.view)}}}
+function showView(v){if(!S||S.turn!='O'||NET.choosing)return;NET.view=v;if(!v.open){if(panel.classList.contains('spect'))close();panel.classList.remove('spect');peekBtn(false);return}
+ if(PEEK){peekBtn(true);return}
+ panel.classList.add('spect');panel.innerHTML=`<div class="spectbar"><span>Watching ${esc(NET.opp)}</span><button id="peekoff">See the board</button></div>`+v.html;panel.onclick=e=>{if(e.target.id=='peekoff'){PEEK=true;close();peekBtn(true)}};open()}
+function unspect(){panel.classList.remove('spect');PEEK=false;peekBtn(false);NET.view=null;if(!modal.hidden)close()}
+
+/* Incoming messages */
+async function netRx(m){if(!NET)return;
+ if(m.t=='hi'){NET.opp=String(m.name||'Friend').slice(0,20);NET.live=true;wakeOn();if(!NET.started){NET.started=true;netGame()}return}
+ if(m.t=='ready'){NET.ready[m.r]=m;if(NET.host)netTryGo();return}
+ if(m.t=='go'){netGo(m);return}
+ if(m.r!==undefined&&m.r!==NET.round)return;
+ if(!S)return;
+ if(m.t=='state'){S.O.team=unpack(m.P);S.O.act=m.pa;S.P.team=unpack(m.O);S.P.act=m.oa;render();return}
+ if(m.t=='say'){$('#log').textContent=`${NET.opp}: ${m.m}`;if(auto)speak(m.m,true);return}
+ if(m.t=='fx'){const el=$(m.side=='O'?'#pAct .card':'#oAct .card');if(el&&m.d>0){el.classList.add('hurt');el.insertAdjacentHTML('beforeend',`<span class="dmg">−${m.d}</span>`)}return}
+ if(m.t=='view'){showView(m);return}
+ if(m.t=='ko'){unspect();NET.choosing=true;say(`${me().name} is knocked out! Pick who goes in next.`,1);await choose('ko');NET.choosing=false;netSend({t:'koR',i:S.P.act});return}
+ if(m.t=='koR'){const f=NET.ans;NET.ans=null;if(f)f(m.i);return}
+ if(m.t=='turn'){unspect();startMirror();startP();return}
+ if(m.t=='end'){unspect();netEnd(m.w);return}
+ if(m.t=='bye'){netLost(`${NET.opp} stopped playing together.`)}}
+
+/* Setup: each player picks a team and a starter, then the host flips a coin */
+async function netGame(){NET.round++;const r=NET.round;stopMirror();unspect();GID=Date.now();GN=0;GT0=Date.now();
+ S={P:{team:[],act:0,hand:[],deck:makeDeck()},O:{team:[],act:0},turn:'O',setup:true,usedA:false,usedG:false,oTurns:0,busy:true,stars:0,over:false};
+ const mine=await teamPick();if(!NET||NET.round!=r)return;
+ S.P.team=(mine||shuffle(live()).slice(0,3)).map(mk);draw(4);render();say('Pick the Raizinator you want to start with.',1);await choose('start');
+ netSend({t:'ready',r,team:pack(S.P.team),act:S.P.act});NET.mine={team:S.P.team,act:S.P.act};
+ if(NET.ready[r]){S.O.team=unpack(NET.ready[r].team);S.O.act=NET.ready[r].act}
+ render();say(`Waiting for ${NET.opp} to get ready…`,1);if(NET.host)netTryGo()}
+function netTryGo(){const r=NET.round,o=NET.ready[r];if(!o||!NET.mine||!S||!S.setup)return;const first=Math.random()<.5?'host':'guest';const m={t:'go',r,first};netSend(m);netGo(m)}
+function netGo(m){if(m.r!==NET.round||!S||!S.setup)return;const o=NET.ready[m.r];S.O.team=unpack(o.team);S.O.act=o.act;S.setup=false;
+ const meFirst=(m.first=='host')==NET.host;
+ if(meFirst){S.turn='P';S.busy=false;startMirror();render();say(`You go first! Go, ${me().name}! Play an Assistinator if you like, then pick an attack.`,1)}
+ else{S.turn='O';S.busy=true;render();say(`${NET.opp} goes first. Watch their math!`,1)}}
+
+function netLost(msg){if(!NET)return;stopMirror();const n=NET;NET=null;try{n.close()}catch(e){}if(S){S.over=true;S.busy=true}
+ panel.classList.remove('spect');peekBtn(false);panel.innerHTML=`<h2>Not connected</h2><p>${esc(msg)}</p><button class="go" id="lostn">Connect again</button> <button class="ghost" id="lostr">Play Robo-Rival</button>`;open();
+ panel.onclick=e=>{if(e.target.id=='lostn')netMenu();if(e.target.id=='lostr'){close();newGame()}};render()}
+function netQuit(){netSend({t:'bye'});const n=NET;NET=null;try{n&&n.close()}catch(e){}stopMirror();close();$('#oLbl').textContent='Robo-Rival';intro()}
+
+/* Connecting */
+function netWire(n,send,onData,onClose){n.tx=send;onData(m=>netRx(m));onClose(()=>{if(NET===n)netLost(`Lost the connection to ${n.opp||'the other device'}. Check that both are on the same Wi-Fi and awake.`)})}
+function netMenu(){let nm='';try{nm=localStorage.getItem('rr-name')||''}catch(e){}
+ panel.classList.remove('spect');panel.innerHTML=`<h2>🤝 Play a friend</h2><p>Two devices, one game, taking turns. Each player answers their own math on their own screen.</p><div class="netf"><label for="nname">Your name</label><input id="nname" maxlength="20" value="${esc(nm)}" placeholder="Reznor" autocomplete="off"></div><button class="go" id="nhost">Start a game and get a code</button><div class="netf"><label for="ncode">Or type the code from the other device</label><input id="ncode" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></div><button class="go" id="njoin">Join</button> <button class="ghost" id="nback">Back</button><p class="netmsg" id="nmsg" aria-live="polite"></p><p class="tpnote">Both devices need the internet for a moment to find each other. After that the game travels straight over your Wi-Fi.</p>`;open();
+ const msg=(t,bad)=>{const e=$('#nmsg');if(e){e.textContent=t;e.className='netmsg'+(bad?' bad':'')}};
+ const myName=()=>{const v=($('#nname').value||'').trim().slice(0,20)||'Player';try{localStorage.setItem('rr-name',v)}catch(e){}return v};
+ panel.onclick=async e=>{const id=e.target.closest('button')?.id;
+  if(id=='nback')return intro();
+  if(id=='nhost')return netHost(myName(),msg);
+  if(id=='njoin'){const c=($('#ncode').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=4)return msg('The code has 4 letters.',1);return netJoin(myName(),c,msg)}}}
+function netBase(name,host){if(NET)try{NET.close()}catch(e){}NET={name,host,opp:'Friend',round:0,ready:{},live:false,started:false,tx:()=>{},close:()=>{}};return NET}
+async function netHost(name,msg){const code=Array.from({length:4},()=>pick([...CODEABC])).join('');const n=netBase(name,true);
+ const showCode=()=>{panel.innerHTML=`<h2>Your game code</h2><p>On the other device, open Rey Raíz, tap <b>How to play</b> → <b>🤝 Play a friend</b>, and type:</p><p class="bigcode">${code}</p><p class="netmsg" id="nmsg" aria-live="polite">Waiting for the other player…</p><button class="ghost" id="ncancel">Cancel</button>`;panel.onclick=e=>{if(e.target.id=='ncancel'){netQuit()}}};
+ if(NETBC){const bc=new BroadcastChannel('rr-'+code);n.close=()=>bc.close();showCode();bc.onmessage=ev=>{const m=ev.data;if(m.t=='join'&&!n.live){bc.postMessage({t:'hi',name});n.live=true}if(n.live)netRx(m)};n.tx=o=>bc.postMessage(o);return}
+ msg('Connecting…');try{await loadPeer()}catch(e){return msg("Couldn't load the connection helper. Is this device online?",1)}
+ const peer=new Peer('reyraiz-'+code);n.close=()=>peer.destroy();
+ peer.on('open',showCode);
+ peer.on('error',err=>{if(NET!==n)return;if(err.type=='unavailable-id'){peer.destroy();return netHost(name,msg)}if(!n.live)msg('Connection problem: '+err.type,1)});
+ peer.on('connection',conn=>{if(n.live){conn.close();return}conn.on('error',()=>{if(NET===n&&n.live)netLost('The connection dropped.')});conn.on('open',()=>{netWire(n,o=>conn.send(o),f=>conn.on('data',f),f=>conn.on('close',f));conn.send({t:'hi',name})})})}
+async function netJoin(name,code,msg){const n=netBase(name,false);msg('Looking for game '+code+'…');
+ if(NETBC){const bc=new BroadcastChannel('rr-'+code);n.close=()=>bc.close();n.tx=o=>bc.postMessage(o);bc.onmessage=ev=>netRx(ev.data);bc.postMessage({t:'join'});bc.postMessage({t:'hi',name});return}
+ try{await loadPeer()}catch(e){return msg("Couldn't load the connection helper. Is this device online?",1)}
+ const peer=new Peer();n.close=()=>peer.destroy();
+ const to=setTimeout(()=>{if(NET===n&&!n.live){msg(`Couldn't find game ${code}. Check the letters and that the other device is showing the code.`,1);peer.destroy();NET=null}},15000);
+ peer.on('error',err=>{if(NET!==n||n.live)return;clearTimeout(to);msg(err.type=='peer-unavailable'?`No game with code ${code}. Check the letters.`:'Connection problem: '+err.type,1);peer.destroy();NET=null});
+ peer.on('open',()=>{const conn=peer.connect('reyraiz-'+code,{reliable:true});conn.on('error',()=>{if(NET===n&&n.live)netLost('The connection dropped.')});conn.on('open',()=>{clearTimeout(to);netWire(n,o=>conn.send(o),f=>conn.on('data',f),f=>conn.on('close',f));conn.send({t:'hi',name})})})}
 
 if(/[?&]rrtest\b/.test(location.search))window.__rr={sprite,boast,SP,REZ,EVO,LESSONS,quiz,openLesson,closeLesson,live,isOn,RZON,teamPick,newGame,mk,openReport,lessonFor,parseSaid,words,ordW,triFig,rayFig};
 $('#logSay').innerHTML=SPK;$('#auto').setAttribute('aria-pressed',auto);$('#starN').textContent=total;
