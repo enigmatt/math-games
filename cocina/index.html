@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Málaga Kitchen Recipes</title>
+<meta name="claude:search" content="A home-cooking recipe collection from a kitchen in Málaga: a photo index of dishes, each opening to ingredients with Spanish supermarket names, step-by-step photos and notes. Includes a Christmas tomahawk steak, potato gratin, stuffed pork, Thanksgiving chicken, pork cheeks, cauliflower, soup, fajitas and burgers. A cookbook or food blog.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: a slim site bar, an index of photo cards, and one recipe per view:
+     full-bleed photo header, then a sticky ingredient rail beside a photo-led method.
+     Each recipe keeps its own accent colour. */
+  --bg: #f5f4f2;
+  --surface: #ffffff;
+  --ink: #23211f;
+  --muted: #625d57;
+  --line: #dedad4;
+  --amber: #c9801f;
+  --soup: #2f7f74;
+  --cauli: #b5521f;
+  --wine: #8c2a3c;
+  --harvest: #8a5a12;
+  --accent: var(--wine);
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --body: "Literata", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #171614; --surface: #201e1b; --ink: #ece8e2; --muted: #aca498; --line: #37332e;
+    --amber: #e9a852; --soup: #6cc2b5; --cauli: #e8855a; --wine: #e58a9b; --harvest: #e2b356; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #171614; --surface: #201e1b; --ink: #ece8e2; --muted: #aca498; --line: #37332e;
+  --amber: #e9a852; --soup: #6cc2b5; --cauli: #e8855a; --wine: #e58a9b; --harvest: #e2b356; color-scheme: dark;
+}
+[data-recipe="tomahawk"] { --accent: light-dark(#a3262a, #f08c86); }
+[data-recipe="tomahawk"] .hero img { object-position: 50% 38%; }
+[data-recipe="steak-gratin"] { --accent: light-dark(#3e7b4f, #7cc493); }
+[data-recipe="steak-gratin"] .hero img { object-position: 50% 62%; }
+[data-recipe="pork-roll"] { --accent: var(--amber); }
+[data-recipe="fajitas"] { --accent: light-dark(#b3352b, #ef8a7f); }
+[data-recipe="burgers"] { --accent: light-dark(#7a4688, #c99ad8); }
+.ph { display: grid; place-items: center; align-content: center; gap: 6px; text-align: center; padding: 20px; background: var(--accent); color: #fff; font-family: var(--display); }
+.ph b { font-size: 1.15rem; font-weight: 800; }
+.ph span { font-size: 0.92rem; opacity: 0.92; max-width: 40ch; }
+.card .ph { height: 210px; }
+.hero.ph { height: 220px; max-height: none; }
+@media (max-width: 760px) { .card .ph { height: 190px; } .hero.ph { height: 180px; } }
+[data-recipe="pork-roll"] .hero img { object-position: 50% 58%; }
+[data-recipe="thanksgiving"] { --accent: var(--harvest); }
+[data-recipe="carrilladas"] { --accent: var(--wine); }
+[data-recipe="cauliflower"] { --accent: var(--cauli); }
+[data-recipe="chicken-soup"] { --accent: var(--soup); }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; }
+img { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.1; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 1.35rem; font-weight: 800; margin-bottom: 14px; }
+.lede { color: var(--muted); max-width: 62ch; margin: 0; }
+
+/* Site bar */
+nav.site { background: var(--surface); border-bottom: 1px solid var(--line); font-family: var(--display); }
+nav.site .wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; padding-top: 12px; padding-bottom: 12px; }
+nav.site .home { font-weight: 800; font-size: 1.05rem; text-decoration: none; margin-right: auto; }
+nav.site ul { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; margin: 0; padding: 0; font-weight: 600; font-size: 0.92rem; }
+nav.site ul a { text-decoration: none; color: var(--muted); padding: 4px 0; border-bottom: 2px solid transparent; }
+nav.site ul a:hover { color: var(--ink); }
+nav.site ul a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+
+/* Index */
+.index .wrap { padding-top: 36px; padding-bottom: 56px; display: grid; gap: 28px; }
+.index .intro { display: grid; gap: 10px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; }
+.card { display: grid; grid-template-rows: auto 1fr; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 6px; overflow: hidden; text-decoration: none; }
+.card img { width: 100%; height: 210px; object-fit: cover; }
+.card .text { display: grid; gap: 8px; align-content: start; padding: 16px 18px 18px; }
+.card h2 { margin: 0; font-size: 1.3rem; }
+.card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.card .meta { font-family: var(--display); font-weight: 600; font-size: 0.88rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.card:hover h2 { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+
+/* Recipe */
+.hero { position: relative; max-height: 440px; overflow: hidden; }
+.hero img { width: 100%; height: 440px; object-fit: cover; }
+[data-recipe="carrilladas"] .hero img { object-position: 50% 62%; }
+[data-recipe="thanksgiving"] .hero img { object-position: 50% 45%; }
+header.title { background: var(--surface); border-bottom: 1px solid var(--line); }
+header.title .wrap { padding-top: 28px; padding-bottom: 24px; display: grid; gap: 10px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 6px 0 0; padding: 0; list-style: none; font-family: var(--display); font-weight: 600; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.facts li span { color: var(--accent); }
+main .wrap { display: grid; grid-template-columns: 320px 1fr; gap: 40px; padding-top: 36px; padding-bottom: 56px; align-items: start; }
+aside { position: sticky; top: 16px; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--amber); border-radius: 6px; padding: 20px 22px; }
+aside h2 + ul + h2 { margin-top: 22px; }
+aside ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 0.95rem; }
+aside li { display: grid; grid-template-columns: 5.8rem 1fr; gap: 8px; border-bottom: 1px dotted var(--line); padding-bottom: 7px; }
+aside li:last-child { border-bottom: 0; }
+.qty { white-space: nowrap; font-family: var(--display); font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.es { display: block; color: var(--muted); font-style: italic; font-size: 0.85rem; }
+ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px; counter-reset: step; }
+ol.steps li { counter-increment: step; display: grid; grid-template-columns: 2.6rem 1fr; gap: 6px 14px; }
+ol.steps li > * { grid-column: 2; }
+ol.steps li::before { grid-column: 1; grid-row: 1 / span 3; content: counter(step); font-family: var(--display); font-weight: 800; font-size: 1.6rem; color: var(--amber); line-height: 1.2; }
+ol.steps h3 { font-size: 1.12rem; font-weight: 600; margin-bottom: 4px; }
+ol.steps p { margin: 0; max-width: 62ch; }
+ol.steps figure { grid-column: 2; margin: 10px 0 0; }
+ol.steps figure img { border-radius: 6px; max-height: 340px; width: auto; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+ol.steps .pair figure { margin: 0; grid-column: auto; }
+.pair img, ol.steps .pair figure img { width: 100%; height: 240px; max-height: none; object-fit: cover; border-radius: 6px; }
+figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 6px; font-style: italic; }
+.callout { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 18px 20px; margin-top: 44px; }
+.callout h2 { margin-bottom: 8px; }
+.callout p { margin: 0 0 10px; max-width: 62ch; }
+.callout p:last-child { margin-bottom: 0; }
+.callout ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 4px; max-width: 62ch; }
+.notes { margin-top: 44px; padding-top: 24px; border-top: 1px solid var(--line); }
+.notes ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 8px; max-width: 62ch; }
+.notes b, .callout b { font-family: var(--display); font-weight: 600; }
+.back { margin: 40px 0 0; font-family: var(--display); font-weight: 600; }
+.back a { color: var(--accent); text-underline-offset: 4px; }
+@media (max-width: 760px) {
+  main .wrap { grid-template-columns: 1fr; gap: 28px; }
+  aside { position: static; }
+  .hero img { height: 260px; }
+  ol.steps figure img { max-height: 260px; }
+  .pair img, ol.steps .pair figure img { height: 170px; }
+  .card img { height: 190px; }
+}
+</style>
+</head>
+<body>
+<nav class="site" aria-label="Recipes">
+  <div class="wrap">
+    <a class="home" href="#recipes">Málaga Kitchen</a>
+    <ul>
+      <li><a href="#tomahawk" data-recipe="tomahawk">Christmas tomahawk</a></li>
+      <li><a href="#steak-gratin" data-recipe="steak-gratin">Steak and gratin</a></li>
+      <li><a href="#pork-roll" data-recipe="pork-roll">Stuffed pork roll</a></li>
+      <li><a href="#thanksgiving" data-recipe="thanksgiving">Thanksgiving chicken</a></li>
+      <li><a href="#carrilladas" data-recipe="carrilladas">Carrilladas</a></li>
+      <li><a href="#cauliflower" data-recipe="cauliflower">Roasted cauliflower</a></li>
+      <li><a href="#chicken-soup" data-recipe="chicken-soup">Chicken soup</a></li>
+      <li><a href="#fajitas" data-recipe="fajitas">Gochujang fajitas</a></li>
+      <li><a href="#burgers" data-recipe="burgers">Onion burgers</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="index" data-view="recipes">
+  <div class="wrap">
+    <div class="intro">
+      <h1>Recipes from our Málaga kitchen</h1>
+      <p class="lede">Dishes we cooked at home, photographed as we went, and wrote up with the Spanish supermarket names for the ingredients.</p>
+    </div>
+    <div class="cards">
+      <a class="card" href="#tomahawk" data-recipe="tomahawk">
+        <img src="img/tomahawk-hero.jpg" alt="A thick boned-out tomahawk steak with a dark brown crust in a black frying pan">
+        <div class="text">
+          <h2>Christmas Tomahawk with Crispy Patatas and Asparagus</h2>
+          <p>A 1.3 kg steak cooked gently in the oven, then seared hard, with roast potatoes and asparagus in the beef fat.</p>
+          <span class="meta">Serves 3–4 · about 3½ hours, plus salting</span>
+        </div>
+      </a>
+      <a class="card" href="#steak-gratin" data-recipe="steak-gratin">
+        <img src="img/steak-hero.jpg" alt="Sliced medium-rare striploin, a wedge of little gem lettuce with goat's cheese, and potato gratin with crisp jamón on a green plate">
+        <div class="text">
+          <h2>Grilled Lomo Bajo with Loaded Patatas Gratinadas</h2>
+          <p>Dry-salted striploin on the grill pan, a mushroom, onion and jamón potato gratin, and little gem wedges.</p>
+          <span class="meta">Serves 3 · about 3 hours, plus salting</span>
+        </div>
+      </a>
+      <a class="card" href="#pork-roll" data-recipe="pork-roll">
+        <img src="img/pork-hero.jpg" alt="Slices of bacon-wrapped pork tenderloin showing a spiral of leek, mushroom and mozzarella filling">
+        <div class="text">
+          <h2>Bacon-Wrapped Stuffed Pork Tenderloin</h2>
+          <p>A butterflied tenderloin rolled around leek, mushroom and mozzarella, with flat beans, onion and jamón.</p>
+          <span class="meta">Serves 3 · about 2 hours</span>
+        </div>
+      </a>
+      <a class="card" href="#thanksgiving" data-recipe="thanksgiving">
+        <img src="img/thanksgiving-hero.jpg" alt="Roast chicken leg quarters on a green plate with paprika potatoes, flat beans with jamón, and a pomegranate and mango salsa">
+        <div class="text">
+          <h2>Thanksgiving in Málaga: Roast Chicken Legs</h2>
+          <p>Crisp-skinned corn-fed chicken with garlic and paprika potatoes, flat beans with jamón, and a pomegranate salsa.</p>
+          <span class="meta">Serves 2 · about 1¼ hours, plus salting</span>
+        </div>
+      </a>
+      <a class="card" href="#carrilladas" data-recipe="carrilladas">
+        <img src="img/carrilladas-hero.jpg" alt="Braised pork cheeks on a white plate beside a bowl of red wine and mushroom sauce">
+        <div class="text">
+          <h2>Carrilladas al Vino Tinto</h2>
+          <p>Pork cheeks braised in red wine until a fork slides through, with mash, peas and a mushroom sauce.</p>
+          <span class="meta">Serves 2 · about 3 hours</span>
+        </div>
+      </a>
+      <a class="card" href="#cauliflower" data-recipe="cauliflower">
+        <img src="img/cauliflower-hero.jpg" alt="Roasted cauliflower with deep brown, caramelized edges on a sheet pan">
+        <div class="text">
+          <h2>Roasted Cauliflower with Smoked Paprika</h2>
+          <p>Nutty, sweet and crisp-edged from a hot oven and the right pan.</p>
+          <span class="meta">Serves 3–4 · about 45 minutes</span>
+        </div>
+      </a>
+      <a class="card" href="#chicken-soup" data-recipe="chicken-soup">
+        <img src="img/soup-hero.jpg" alt="A bowl of chicken noodle soup with garbanzos, ruffled noodles, carrot and leek">
+        <div class="text">
+          <h2>Chicken Noodle Soup with Garbanzos</h2>
+          <p>Homemade broth, browned thighs, and a little honey and gochujang for warmth.</p>
+          <span class="meta">Serves 4 · about 1 hour</span>
+        </div>
+      </a>
+      <a class="card" href="#fajitas" data-recipe="fajitas">
+        <div class="ph" role="img" aria-label="No photo yet"><b>Photo to come</b><span>Sorry, we ate it before anyone took a picture.</span></div>
+        <div class="text">
+          <h2>Gochujang Fajitas with Secreto Ibérico</h2>
+          <p>Secreto in a gochujang, soy, lime and cumin marinade, with charred vegetables and a white bean dip.</p>
+          <span class="meta">Marinate 30 minutes · sear on 6</span>
+        </div>
+      </a>
+      <a class="card" href="#burgers" data-recipe="burgers">
+        <div class="ph" role="img" aria-label="No photo yet"><b>Photo to come</b><span>Sorry, we ate these before anyone took a picture.</span></div>
+        <div class="text">
+          <h2>Onion Three Ways Burgers</h2>
+          <p>Grated onion in the patty, caramelized onion on top and raw onion for crunch, on toasted brioche.</p>
+          <span class="meta">Serves 3 · about 2½ hours, mostly resting</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<article data-view="tomahawk" data-recipe="tomahawk">
+<div class="hero"><img src="img/tomahawk-hero.jpg" alt="A thick boned-out tomahawk steak with a dark brown crust in a black frying pan"></div>
+<header class="title">
+  <div class="wrap">
+    <h1>Christmas Tomahawk with Crispy Patatas and Asparagus</h1>
+    <p class="lede">A big bone-in rib steak, dry-salted, warmed through in a low oven and finished with a hard sear, so it's pink from edge to edge under a dark crust. With it, craggy roast potatoes with pimentón and asparagus cooked in the steak pan. Our Christmas lunch, 25 December 2026. The verdict: truly divine.</p>
+    <ul class="facts">
+      <li><span>Serves</span> 3–4</li>
+      <li><span>Time</span> about 3½ hours, plus 2 hours' salting</li>
+      <li><span>Oven</span> 220 °C, then 120 °C, then 220 °C</li>
+    </ul>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <aside>
+      <h2>Steak</h2>
+      <ul>
+        <li><span class="qty">1.3 kg</span><span>tomahawk steak, bone in<span class="es">tomahawk de añojo</span></span></li>
+        <li><span class="qty">10 g</span><span>salt, about 1% of the meat without the bone</span></li>
+        <li><span class="qty">To taste</span><span>olive oil, black pepper, flaky salt<span class="es">sal en escamas</span></span></li>
+      </ul>
+      <h2>Potatoes</h2>
+      <ul>
+        <li><span class="qty">850 g</span><span>frying potatoes, weighed unpeeled<span class="es">patatas para freír</span></span></li>
+        <li><span class="qty">2 tsp</span><span>salt, for the water</span></li>
+        <li><span class="qty">3 tbsp</span><span>olive oil: 2 for the pan, 1 to brush</span></li>
+        <li><span class="qty">To finish</span><span>flaky salt and a pinch of paprika<span class="es">pimentón</span></span></li>
+      </ul>
+      <h2>Asparagus</h2>
+      <ul>
+        <li><span class="qty">1–2 bunches</span><span>thin green asparagus<span class="es">espárragos verdes</span></span></li>
+        <li><span class="qty">To finish</span><span>a pinch of salt and lemon</span></li>
+      </ul>
+    </aside>
+    <section>
+      <h2>Method</h2>
+      <ol class="steps">
+        <li>
+          <h3>Salt the steak</h3>
+          <p>Pat it very dry. Sprinkle the salt from about 25 cm up: roughly 4 g a side and the rest on the edges, skipping the bare bone. Leave it uncovered on a rack in the fridge for at least 2 hours. Check now, while the oven is cold, that the bone fits with the door shut.</p>
+          <figure><img src="img/tomahawk-salted.jpg" alt="A raw tomahawk steak with a long bone, evenly sprinkled with salt, on a wire rack over foil"><figcaption>10 g looks skimpy on a steak this size. It's enough.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Cut the potatoes</h3>
+          <p>Peel them, halve them lengthwise, then cut each half on the slant into 2 or 3 uneven chunks of about 4 cm. The more flat faces and edges, the more crust. Keep them in cold water as you go.</p>
+          <figure><img src="img/tomahawk-cuts.jpg" alt="Six angular chunks of peeled potato on a white board beside a 50 cent coin"><figcaption>With a 50-cent coin for scale. It was washed first.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Boil, then dry</h3>
+          <p>Cover with fresh cold salted water and bring to the boil with the lid on. Heat the oven to 220 °C. Start testing as soon as the water boils: they're ready when a knife slides in and the edges look fuzzy. Drain and let them steam dry, lid off, for 5 minutes.</p>
+        </li>
+        <li>
+          <h3>First roast</h3>
+          <p>Heat a dark sheet pan with 2 tablespoons of oil for 3 minutes. Set the potatoes on it gently, flat side down and spaced apart, and brush the tops with oil. Roast 20 minutes without touching them, turn, and give them 12–15 minutes more, until pale gold and crisp. Leave them on the pan, uncovered.</p>
+        </li>
+        <li>
+          <h3>Cook the steak low and slow</h3>
+          <p>Open the oven door and let it fall to about 120 °C on an oven thermometer. Put the steak in on its rack, in the middle of the oven. Start probing after 35 minutes, from the side, into the centre and away from the bone. Take it out at 46–47 °C. Ours took a little over an hour. Rest it uncovered while the oven heats back up to 220 °C.</p>
+          <figure><img src="img/tomahawk-probe.jpg" alt="A grey-brown part-cooked tomahawk steak on a rack with a digital probe reading 29.7 degrees"><figcaption>29.7 °C after about 35 minutes. It looks grey now; the pan fixes that.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Second roast, and off with the bone</h3>
+          <p>Put the potatoes back in at 220 °C for about 15 minutes, until the edges are properly brown. Meanwhile, run a sharp knife down along the bone and cut the meat free, so it can lie flat in the pan. Keep the bone for broth.</p>
+          <figure><img src="img/tomahawk-debone.jpg" alt="The steak cut away from its long bone, showing an even pink interior"><figcaption>Pink nearly to the edge, thanks to the slow oven.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Sear it hard</h3>
+          <p>Pat the steak very dry, cut side too. Heat a film of oil in a frying pan on 8 until it shimmers. Sear a big flat face first, 1½–2 minutes, then the other, then the fat edge and finally the cut side. Take it off at 51–52 °C and rest it 5 minutes on a clean board.</p>
+        </li>
+        <li>
+          <h3>Asparagus in the steak pan</h3>
+          <p>Snap off the woody ends. Cook the spears in the beef fat on 7 with a pinch of salt for 4–5 minutes, until bright green with a little snap left. Squeeze the lemon over at the very end, since cooking them with it dulls the green.</p>
+          <figure><img src="img/tomahawk-asparagus.jpg" alt="Bright green asparagus spears glistening in a black frying pan"><figcaption>Same pan, beef fat still in it.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Season and serve</h3>
+          <p>Toss the hot potatoes with flaky salt and pimentón, and don't cover them. Separate the steak along its fat seams, then slice each piece across its own grain, about 1 cm thick. Finish with flaky salt and the juices from the board.</p>
+          <div class="pair">
+            <figure><img src="img/tomahawk-potatoes.jpg" alt="Golden roast potato chunks with browned edges on a dark sheet pan"><figcaption>After the second roast.</figcaption></figure>
+            <figure><img src="img/tomahawk-served.jpg" alt="Roast potatoes with paprika and flaky salt in a green-rimmed bowl"><figcaption>Pimentón goes on at the end, so it doesn't scorch.</figcaption></figure>
+          </div>
+        </li>
+      </ol>
+      <div class="callout">
+        <h2>Oven first, pan second</h2>
+        <p>This is a reverse sear. A low oven brings a thick steak up slowly and evenly, so there's almost no grey band under the crust. It also dries the surface, which helps it brown.</p>
+        <p>It suits a slow hob: the oven does the cooking and the pan only has to make the crust. It's forgiving too. Ours went a little past the mark, to about 50 °C, but it had settled back to 45–46 °C by the time we seared it.</p>
+      </div>
+      <div class="notes">
+        <h2>Notes</h2>
+        <ul>
+          <li><b>Boil the potatoes less.</b> Ours got 10 minutes from the boil and started to fall apart, because a slow hob is already cooking them on the way up. The ragged edges did turn beautifully crisp.</li>
+          <li><b>Save the shards.</b> Press the broken bits into a little patty and fry it for the cook.</li>
+          <li><b>Trust the thermometer, not the dial.</b> With the dial at 110, our oven read about 130–140 °C.</li>
+          <li><b>Salt by the meat's weight.</b> About a quarter of a tomahawk is bone, so don't count it.</li>
+          <li><b>Spanish.</b> <i>Añojo</i> is beef from a yearling, from <i>año</i>, year. <i>Al punto</i> is the medium-rare to medium we were after. <i>¡Qué pinta!</i> means “that looks delicious!”</li>
+        </ul>
+      </div>
+      <p class="back"><a href="#recipes">All recipes</a></p>
+    </section>
+  </div>
+</main>
+</article>
+
+<article data-view="steak-gratin" data-recipe="steak-gratin">
+<div class="hero"><img src="img/steak-hero.jpg" alt="Sliced medium-rare striploin, a wedge of little gem lettuce with goat's cheese, and potato gratin with crisp jamón on a green plate"></div>
+<header class="title">
+  <div class="wrap">
+    <h1>Grilled Lomo Bajo with Loaded Patatas Gratinadas</h1>
+    <p class="lede">Two Lidl striploin steaks, dry-salted and seared on the grill pan to a rosy <i>al punto</i>. Beside them, a potato gratin layered with browned mushroom and onion and topped with melted cheese and crisp jamón, plus little gem wedges in a honey and sherry dressing. Cooked on 29 November 2026. The verdict: absolutely delicious, nothing to change.</p>
+    <ul class="facts">
+      <li><span>Serves</span> 3</li>
+      <li><span>Time</span> about 3 hours, 1 hour hands-on</li>
+      <li><span>Oven</span> 185 °C on our dial</li>
+    </ul>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <aside>
+      <h2>Steaks</h2>
+      <ul>
+        <li><span class="qty">567 g</span><span>2 striploin steaks, about 3 cm thick<span class="es">lomo bajo de añojo</span></span></li>
+        <li><span class="qty">6 g</span><span>salt, about 1% of the weight</span></li>
+        <li><span class="qty">To taste</span><span>olive oil, black pepper</span></li>
+      </ul>
+      <h2>Gratin</h2>
+      <ul>
+        <li><span class="qty">660 g</span><span>small potatoes, peeled, sliced 2–3 mm<span class="es">patatas guarnición</span></span></li>
+        <li><span class="qty">1</span><span>onion, in thick slices<span class="es">cebolla</span></span></li>
+        <li><span class="qty">1 tray</span><span>brown mushrooms, about 250 g, sliced<span class="es">champiñones</span></span></li>
+        <li><span class="qty">4 cloves</span><span>garlic: 3 minced, 1 smashed<span class="es">ajo</span></span></li>
+        <li><span class="qty">300 ml</span><span>whipping cream<span class="es">nata para montar</span></span></li>
+        <li><span class="qty">100 ml</span><span>milk or water</span></li>
+        <li><span class="qty">1 tsp</span><span>salt, plus pepper and a good pinch of nutmeg<span class="es">nuez moscada</span></span></li>
+        <li><span class="qty">~150 g</span><span>grated melting cheese: a handful per layer, 105 g on top<span class="es">queso rallado especial fundir</span></span></li>
+        <li><span class="qty">75 g</span><span>cured ham, 5–6 slices, chopped<span class="es">jamón curado</span></span></li>
+        <li><span class="qty">To taste</span><span>butter and a splash of olive oil</span></li>
+      </ul>
+      <h2>Salad</h2>
+      <ul>
+        <li><span class="qty">2–3</span><span>little gem hearts, quartered<span class="es">cogollos</span></span></li>
+        <li><span class="qty">3 : 1</span><span>olive oil to sherry vinegar, with 1 tsp honey and salt<span class="es">vinagre de Jerez</span></span></li>
+        <li><span class="qty">To finish</span><span>crumbled goat's cheese<span class="es">queso fresco de cabra</span></span></li>
+      </ul>
+    </aside>
+    <section>
+      <h2>Method</h2>
+      <ol class="steps">
+        <li>
+          <h3>Salt the steaks ahead</h3>
+          <p>Rub both sides with 1% of their weight in salt and leave them uncovered on a rack in the fridge. Ours had about 3½ hours; anything over 40 minutes works, because by then the moisture the salt draws out has soaked back in.</p>
+          <figure><img src="img/steak-salted.jpg" alt="Two raw striploin steaks with a fat cap resting on a wire rack over paper towel"><figcaption>Uncovered on a rack, so the surface dries for a better crust.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Brown the mushroom and onion</h3>
+          <p>Soften the onion in butter on 5–6 for about 5 minutes. Add the mushrooms and a tablespoon of olive oil, turn up to 7 and spread them flat. Leave them 2 minutes at a time between stirs, until their liquid cooks off and they brown. Drop to 5, add a knob of butter and the minced garlic for a minute, then a light pinch of salt and pepper. Tip onto a plate.</p>
+          <figure><img src="img/steak-filling.jpg" alt="Browned sliced mushrooms and onion in a non-stick frying pan"><figcaption>Dry and browned. Raw mushrooms would make the gratin watery.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Simmer the potatoes in the cream</h3>
+          <p>Heat the oven to 185 °C on the dial. In the same pan, warm the cream, milk, smashed garlic, salt, pepper and nutmeg. Add the potato slices without rinsing them and heat on 6 until small bubbles show at the edge, about 85 °C. Simmer on 4–5 for 3–4 minutes, stirring gently from the bottom, until the cream coats the spoon. Take out the garlic clove.</p>
+          <figure><img src="img/steak-cream.jpg" alt="Potato slices in thickened cream in a frying pan, cream coating a red spatula"><figcaption>Coating the spoon lightly is enough; it thickens more in the oven.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Layer</h3>
+          <p>Butter a glass baking dish. Shingle a third of the slices like roof tiles, scatter half the mushroom mix and a small handful of cheese, and repeat. Finish with the last of the potatoes, pour over all the cream until it shows at the edges, and press down gently.</p>
+          <figure><img src="img/steak-layer.jpg" alt="Overlapping potato slices shingled over a layer of browned mushrooms in a glass baking dish"><figcaption>Overlap the slices tightly so no bare glass shows.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Bake covered, then top</h3>
+          <p>Cover tightly with foil and bake in the middle of the oven for 35 minutes, until a knife slides through. Uncover, scatter most of the jamón, cover edge to edge with the 105 g of cheese, then put the last of the jamón on top so it crisps. Take the steaks out of the fridge now.</p>
+          <figure><img src="img/steak-topped.jpg" alt="The gratin covered in grated cheese and chopped jamón, ready to go back in the oven"><figcaption>Jamón on top of the cheese crisps like chips; underneath, it stays tender.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Brown uncovered</h3>
+          <p>Bake uncovered for 20–25 minutes, until golden and bubbling at the edges. Set the glass dish on a dry towel or board, never a wet or cold counter, and let it rest while you cook the steaks.</p>
+          <figure><img src="img/steak-baked.jpg" alt="The golden baked gratin on the hob beside two raw steaks standing on their fat edges in a grill pan"><figcaption>Gratin out, steaks rendering their fat edges.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Make the salad</h3>
+          <p>Trim the root ends, keeping the base intact, and quarter each heart lengthwise. Rinse, fanning the leaves, and dry cut side down on paper towel. Whisk the oil, vinegar, honey and salt.</p>
+        </li>
+        <li>
+          <h3>Grill the steaks</h3>
+          <p>Heat the non-stick grill pan on 8 for 3–4 minutes. Pat the steaks dry and rub them with a little oil and pepper. Stand them on their fat edge for 1–2 minutes, then lay them flat for 3–4 minutes without moving them, turning 90° halfway for crosshatch marks. Flip, then flip every minute and probe from the side. Pull at 52 °C.</p>
+          <figure><img src="img/steak-grill.jpg" alt="A striploin steak with crosshatch grill marks in a non-stick grill pan"><figcaption>Turn 90° halfway through each side for the crosshatch.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Rest and serve</h3>
+          <p>Rest the steaks 5 minutes on a rack, untented, then slice across the grain and pour any juices over. Lay the lettuce wedges cut side up, spoon the dressing over so it runs between the leaves, and crumble the goat's cheese on top.</p>
+          <div class="pair">
+            <figure><img src="img/steak-rest.jpg" alt="A grilled steak resting on a wire rack over paper towel"><figcaption>On a rack, the crust stays crisp.</figcaption></figure>
+            <figure><img src="img/steak-salad.jpg" alt="Quartered little gem lettuce in a bowl beside a bowl of honey and sherry vinaigrette"><figcaption>Whisk again before dressing; the honey sinks.</figcaption></figure>
+          </div>
+        </li>
+      </ol>
+      <div class="callout">
+        <h2>Thick steaks lag, then rush</h2>
+        <p>After the first side the centre read only 21 °C, and later 44 °C. That's normal for 3 cm steaks: the middle lags, then climbs fast at the end.</p>
+        <p>Flip every minute once it's past halfway, probe horizontally into the thickest part, and pull at 52 °C. They rise about 3 °C while resting. If the crust is done before the centre, finish them for a few minutes in the still-hot oven.</p>
+      </div>
+      <div class="notes">
+        <h2>Notes</h2>
+        <ul>
+          <li><b>Doneness.</b> <i>Vuelta y vuelta</i> (very rare), <i>poco hecho</i> (rare), <i>al punto</i> (medium-rare to medium, Spain's default), <i>hecho</i> (medium-well), <i>muy hecho</i> (well done). <i>Lomo bajo</i> is lean, so stay at <i>poco hecho</i> or <i>al punto</i>.</li>
+          <li><b>Waxy potatoes.</b> <i>Patatas guarnición</i> hold their slices but have little starch, so simmering them in the cream first thickens it. Nothing happens until about 70 °C.</li>
+          <li><b>Small potatoes are slow to peel.</b> Buy bigger ones, or loose ones you can pick, and check the bag for green patches.</li>
+          <li><b>Cheese.</b> The <i>especial fundir</i> bag melts well. Fresh goat's cheese doesn't melt, so it went on the salad, and 0% <i>queso batido</i> curdles in a hot oven.</li>
+          <li><b>Glass dish.</b> It heats more slowly than metal. A big dish for 660 g of potatoes gives a shallow gratin with more crust and a faster bake.</li>
+          <li><b>Grill pan.</b> Ours is non-stick, so don't preheat it empty on 8 for more than a few minutes. Oil the steaks, not the pan.</li>
+          <li><b>Dressing.</b> The honey softens the sherry vinegar and helps it emulsify. Leftovers keep a week or more in a jar in the fridge.</li>
+        </ul>
+      </div>
+      <p class="back"><a href="#recipes">All recipes</a></p>
+    </section>
+  </div>
+</main>
+</article>
+
+<article data-view="pork-roll" data-recipe="pork-roll">
+<div class="hero"><img src="img/pork-hero.jpg" alt="Slices of bacon-wrapped pork tenderloin showing a spiral of leek, mushroom and mozzarella filling"></div>
+<header class="title">
+  <div class="wrap">
+    <h1>Bacon-Wrapped Stuffed Pork Tenderloin</h1>
+    <p class="lede">A Lidl solomillo, butterflied twice and rolled around leek, mushroom and mozzarella, wrapped in smoky bacon and roasted on a rack. Flat beans with onion, leek and jamón on the side. Cooked on 28 November 2026. The verdict: absolutely delicious.</p>
+    <ul class="facts">
+      <li><span>Serves</span> 3</li>
+      <li><span>Time</span> about 2 hours, mostly hands-on</li>
+      <li><span>Oven</span> 195 °C on our dial</li>
+    </ul>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <aside>
+      <h2>Pork roll</h2>
+      <ul>
+        <li><span class="qty">585 g</span><span>pork tenderloin<span class="es">solomillo de cerdo</span></span></li>
+        <li><span class="qty">200 g</span><span>thin raw smoked bacon, one pack<span class="es">bacon ahumado en lonchas</span></span></li>
+        <li><span class="qty">⅔ large</span><span>leek, thinly sliced and rinsed<span class="es">puerro</span></span></li>
+        <li><span class="qty">6–7</span><span>brown mushrooms, in 5 mm dice<span class="es">champiñones</span></span></li>
+        <li><span class="qty">1</span><span>garlic clove, minced<span class="es">ajo</span></span></li>
+        <li><span class="qty">½ tsp</span><span>dried thyme<span class="es">tomillo</span></span></li>
+        <li><span class="qty">8–10</span><span>mini mozzarella balls, halved and dried<span class="es">mozzarella</span></span></li>
+        <li><span class="qty">To taste</span><span>butter, a pinch of salt, black pepper</span></li>
+        <li><span class="qty">1–2 m</span><span>cotton kitchen string<span class="es">hilo de bramante, cordel de cocina</span></span></li>
+      </ul>
+      <h2>Beans</h2>
+      <ul>
+        <li><span class="qty">½ bag</span><span>flat green beans, in 4–5 cm diagonals<span class="es">judías planas</span></span></li>
+        <li><span class="qty">½</span><span>onion, sliced<span class="es">cebolla</span></span></li>
+        <li><span class="qty">⅓ large</span><span>leek, the rest of it<span class="es">puerro</span></span></li>
+        <li><span class="qty">3–4 slices</span><span>cured ham, in strips<span class="es">jamón curado</span></span></li>
+        <li><span class="qty">To finish</span><span>goat's queso fresco, leftover mozzarella, olive oil, pepper<span class="es">queso fresco de cabra</span></span></li>
+      </ul>
+    </aside>
+    <section>
+      <h2>Method</h2>
+      <ol class="steps">
+        <li>
+          <h3>Make the filling first</h3>
+          <p>Soften the leek in butter on 6, push it aside, add the mushrooms and cook until the pan is dry and they brown, 6–8 minutes. Garlic and thyme for the last minute, then a small pinch of salt and some pepper. Spread it on a plate and chill it: wet or warm filling makes a soggy roll.</p>
+          <figure><img src="img/pork-filling.jpg" alt="Browned chopped mushroom and leek filling spread on a white plate to cool"><figcaption>Dry and browned, spread thin so it cools fast.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Butterfly twice and pound</h3>
+          <p>Cut the tenderloin lengthwise, stopping 1 cm short, and open it like a book. With the knife flat, slice each half from the centre outward and fold those flaps open too. Fold the thin tail under, then pound to an even 1 cm under cling film with the rubber end of the mallet.</p>
+          <figure><img src="img/pork-butterfly.jpg" alt="A butterflied and pounded pork tenderloin forming a wide, even sheet on a cutting board"><figcaption>One wide sheet. Feel for high spots and pound only those.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Fill</h3>
+          <p>Season lightly. Spread the filling thinly, leaving a 2 cm border; it rolls into a spiral, so a thin layer becomes several rings. Halve the mozzarella balls, press them cut-side down, and keep them away from the edges.</p>
+          <figure><img src="img/pork-fill.jpg" alt="The pork sheet spread with mushroom filling and dotted with mini mozzarella balls"><figcaption>Ours went in whole. Halved would roll flatter and tighter.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Roll and wrap</h3>
+          <p>Roll tightly from one long edge and finish seam-side down. Wrap bacon slices crosswise, each overlapping the last, tails tucked underneath, and cap each open end with a lengthwise slice. Wrap in cling film and chill 15 minutes.</p>
+          <figure><img src="img/pork-wrap.jpg" alt="The rolled tenderloin wrapped in overlapping crosswise slices of bacon"><figcaption>Crosswise rings, each overlapping the last.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Sear the bottom</h3>
+          <p>Oil a pan on 7 and sear seam-side down for 2–3 minutes. Tie the roll with kitchen string every 3–4 cm first, so the bacon stays put when you turn it. Without string, ours unravelled, and we had to pin it with snapped dry spaghetti. Keep the pan: its bacon fat cooks the beans later.</p>
+        </li>
+        <li>
+          <h3>Roast on a rack</h3>
+          <p>Move it to a rack over a lined sheet pan, uncovered, in the top third of the oven at 195 °C on our dial. Ours read 51 °C at 20 minutes and 61 °C at about 30. Take it out at 60–62 °C in the thickest part and rest 8 minutes, uncovered so the bacon stays crisp.</p>
+          <figure><img src="img/pork-roasted.jpg" alt="The roasted bacon-wrapped pork roll on a wire rack over a sheet pan, the bacon browned and caramelized"><figcaption>61 °C in the thickest part, rising to 63 as it rests.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Beans while it roasts</h3>
+          <p>Blanch the beans in salted boiling water for 4–5 minutes, drain and rinse cold. Soften the onion and leek in the bacon fat on 5–6 for about 10 minutes. When the pork comes out, add the beans on 7 for 2–3 minutes and the jamón for the last minute. Taste before salting.</p>
+          <figure><img src="img/pork-beans.jpg" alt="Bright green flat beans tossed with golden onion and leek in a nonstick pan"><figcaption>Add the beans only when the pork comes out, so they stay bright green.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Slice and serve</h3>
+          <p>Snip off the string, then slice 2 cm thick with a sharp knife. Scatter crumbled queso fresco and torn mozzarella over the beans, with a drizzle of olive oil and black pepper.</p>
+        </li>
+      </ol>
+      <div class="callout">
+        <h2>Even thickness is everything</h2>
+        <p>The thick end was perfect at 61 °C; the thin end was a little dry. A tenderloin tapers, so fold the tail under before pounding, pound only the high spots, and probe both ends.</p>
+        <p>If the thin end reaches 63 °C first, take the roll out at 60 °C and let the rest carry it.</p>
+      </div>
+      <div class="notes">
+        <h2>Notes</h2>
+        <ul>
+          <li><b>Bacon.</b> Buy raw smoked bacon in thin slices, not <i>bacon cocido</i>. The Lidl slices were a bit short to close underneath, so 200 g is just enough.</li>
+          <li><b>Use kitchen string.</b> Look for <i>hilo de bramante</i> or <i>cordel de cocina</i>, 100% cotton and undyed, in the kitchenware aisle, or ask a butcher for a length. Dry spaghetti is a last resort: the pieces you miss aren't pleasant to bite into. If you pin with wooden toothpicks, count them in and count them out. Never use sewing thread, which is usually polyester.</li>
+          <li><b>Panceta curada</b> works for the wrap too, but it's unsmoked and saltier. Jamón suits the beans better, since the roll already has bacon.</li>
+          <li><b>Beans.</b> Flat beans need blanching first; they won't soften in the pan alone. Ours came out juicy and bursting.</li>
+          <li><b>Our oven.</b> It runs 6–7 °C hot, and our US sheet pans only fit the top three slots.</li>
+        </ul>
+      </div>
+      <p class="back"><a href="#recipes">All recipes</a></p>
+    </section>
+  </div>
+</main>
+</article>
+
+<article data-view="thanksgiving" data-recipe="thanksgiving">
+<div class="hero"><img src="img/thanksgiving-hero.jpg" alt="Roast chicken leg quarters on a green plate with paprika potatoes, flat beans with jamón, and a pomegranate and mango salsa"></div>
+<header class="title">
+  <div class="wrap">
+    <h1>Thanksgiving in Málaga: Roast Chicken Legs</h1>
+    <p class="lede">No turkey, no problem. Two corn-fed leg quarters from Mercadona, dry-salted and roasted on a rack until the skin crackles, with garlicky paprika potatoes, flat beans with jamón and leek, and a pomegranate salsa to start. Cooked on 26 November 2026.</p>
+    <ul class="facts">
+      <li><span>Serves</span> 2</li>
+      <li><span>Time</span> about 1¼ hours, plus a few hours' salting</li>
+      <li><span>Oven</span> about 210 °C</li>
+    </ul>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <aside>
+      <h2>Chicken</h2>
+      <ul>
+        <li><span class="qty">2 (780 g)</span><span>corn-fed chicken leg quarters<span class="es">cuarto trasero de pollo, alimentado con maíz</span></span></li>
+        <li><span class="qty">8 g</span><span>salt, 1% of the chicken's weight<span class="es">sal</span></span></li>
+        <li><span class="qty">½</span><span>lemon, in wedges<span class="es">limón</span></span></li>
+      </ul>
+      <h2>Potatoes</h2>
+      <ul>
+        <li><span class="qty">About 500 g</span><span>baby potatoes, halved lengthwise<span class="es">patatas guarnición</span></span></li>
+        <li><span class="qty">2–3 tbsp</span><span>olive oil<span class="es">aceite de oliva</span></span></li>
+        <li><span class="qty">6–8</span><span>garlic cloves, lightly smashed<span class="es">ajo</span></span></li>
+        <li><span class="qty">To finish</span><span>smoked paprika and flaky salt<span class="es">pimentón ahumado</span></span></li>
+      </ul>
+      <h2>Flat beans</h2>
+      <ul>
+        <li><span class="qty">350 g</span><span>flat green beans, in 4 cm pieces<span class="es">judías planas</span></span></li>
+        <li><span class="qty">2–3 slices</span><span>cured ham, in strips<span class="es">jamón curado</span></span></li>
+        <li><span class="qty">About 1 cup</span><span>leek, thinly sliced and rinsed<span class="es">puerro</span></span></li>
+        <li><span class="qty">½</span><span>young onion, diced<span class="es">cebolleta</span></span></li>
+        <li><span class="qty">60–80 ml</span><span>water</span></li>
+      </ul>
+      <h2>Salsa</h2>
+      <ul>
+        <li><span class="qty">1</span><span>pomegranate, seeded<span class="es">granada</span></span></li>
+        <li><span class="qty">1</span><span>mango, diced<span class="es">mango</span></span></li>
+        <li><span class="qty">⅓–½</span><span>Dutch cucumber, seeded and diced<span class="es">pepino holandés</span></span></li>
+        <li><span class="qty">½</span><span>young onion, finely diced<span class="es">cebolleta</span></span></li>
+        <li><span class="qty">To taste</span><span>sherry vinegar and olive oil, plus a pinch of salt or a splash of soy<span class="es">vinagre de Jerez</span></span></li>
+      </ul>
+    </aside>
+    <section>
+      <h2>Method</h2>
+      <ol class="steps">
+        <li>
+          <h3>Dry-salt the chicken</h3>
+          <p>Weigh the chicken and use 1% of its weight in salt: 8 g for our 780 g pack, a little over a teaspoon of fine salt. Spread it evenly, with a little under the thigh skin. Leave it uncovered in the fridge for a few hours or overnight so the skin dries out.</p>
+          <figure><img src="img/thanksgiving-brine.jpg" alt="Two raw corn-fed chicken leg quarters with deep yellow skin, sprinkled with salt in their tray"><figcaption>Corn-fed skin is yellow and fatty, which is why it crisps so well.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Prep the sides</h3>
+          <p>Trim the beans and cut them on the diagonal. Slice and rinse the leek, then dry it. Halve the young onion: dice one half for the beans and the other very finely for the salsa. Halve the cucumber lengthwise, scoop out the seeds, and dice it. Seed the pomegranate. Halve the potatoes lengthwise, quarter any big ones, and keep them in cold water. Keep everything dry and separate in the fridge.</p>
+          <div class="pair">
+            <figure><img src="img/thanksgiving-onion.jpg" alt="Young onion finely diced on a white cutting board"><figcaption>Fine dice for the salsa.</figcaption></figure>
+            <figure><img src="img/thanksgiving-cucumber.jpg" alt="Seeded Dutch cucumber diced on a white cutting board"><figcaption>Seeded, so the salsa doesn't go watery.</figcaption></figure>
+          </div>
+        </li>
+        <li>
+          <h3>Roast the chicken</h3>
+          <p>Heat the oven to about 210 °C. Line a sheet pan with foil, pour in a thin layer of water (about 100 ml), and set a low stainless rack on top. Put the chicken on the rack, skin up, in the middle of the oven. The water catches the dripping fat so it doesn't smoke or spit.</p>
+        </li>
+        <li>
+          <h3>Roast the potatoes</h3>
+          <p>About 10 minutes after the chicken goes in, preheat a dark, flat sheet pan for 5 minutes. Drain the potatoes and dry them very well. Toss with olive oil, salt and the garlic, then lay them cut side down on the hot pan and slide it onto the lower level. Roast 30–35 minutes without turning, until the undersides are deep golden. Peeled garlic browns fast: tuck the cloves against the potatoes and pull any that go dark.</p>
+          <figure><img src="img/thanksgiving-potatoes.jpg" alt="Halved baby potatoes and garlic cloves, oiled and placed cut side down on a dark sheet pan"><figcaption>Cut side down on a dark, flat pan: the flat faces do the browning.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Cook the beans</h3>
+          <p>In a non-stick pan over medium heat (5–6 on our hob), cook the jamón strips in a little olive oil for 1–2 minutes until the fat turns clear. Add the leek and diced onion and cook until soft, about 5 minutes. Add the beans and the water, cover, and cook 12–15 minutes, stirring once, until tender with a little bite. Take the lid off for the last minute or two. Taste before salting.</p>
+          <div class="pair">
+            <figure><img src="img/thanksgiving-jamon.jpg" alt="Leek, onion and crisp jamón strips softening in a non-stick pan"><figcaption>Jamón first, then leek and onion in its fat.</figcaption></figure>
+            <figure><img src="img/thanksgiving-beans.jpg" alt="Flat green beans cut on the diagonal in a white bowl"><figcaption>Ours were stringless, so trimming the ends was enough.</figcaption></figure>
+          </div>
+        </li>
+        <li>
+          <h3>Check and rest the chicken</h3>
+          <p>Probe the thickest part of the thigh, away from the bone. Take it out at 80–85 °C. Ours read 83 and 87 °C after only about 33 minutes. Rest it skin up and uncovered on a board; foil would steam the skin soft. If the sides need longer, put the chicken back in the oven for the last 3–4 minutes to rewarm and recrisp it.</p>
+          <figure><img src="img/thanksgiving-rest.jpg" alt="Two roasted chicken leg quarters with golden, crackling skin on a bamboo board beside a digital probe thermometer"><figcaption>83 and 87 °C, both done. Leg meat stays juicy well past 74 °C.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Mix the salsa and serve</h3>
+          <p>Right before eating, mix the pomegranate, mango, cucumber and onion with the sherry vinegar and olive oil. Season with a pinch of salt, or a splash of soy for a savoury edge; we used soy. We ate it as a starter while the chicken roasted. Toss the hot potatoes with smoked paprika and flaky salt as they come out. Squeeze lemon over the chicken and the beans at the table.</p>
+          <figure><img src="img/thanksgiving-salsa-prep.jpg" alt="A bowl of pomegranate seeds with diced cucumber, diced onion, a mango and a bottle of sherry vinegar"><figcaption>Everything for the salsa, ready to mix at the last minute.</figcaption></figure>
+        </li>
+      </ol>
+      <div class="callout">
+        <h2>Leg quarters forgive you</h2>
+        <p>Breast meat dries out past 65–70 °C, but legs are full of fat and connective tissue that melt as they cook, so 80–85 °C is where they're best. That gives you slack: ours finished early and sat happily while the potatoes caught up.</p>
+        <p>What makes the skin crackle is dryness. Salting a few hours ahead, roasting on a rack, and resting uncovered all keep moisture away from it.</p>
+      </div>
+      <div class="notes">
+        <h2>Notes</h2>
+        <ul>
+          <li><b>Salt by weight.</b> 1% of the chicken's weight is a reliable dry brine. With a salty glaze like gochujang, drop to about 0.8%.</li>
+          <li><b>Two levels.</b> Don't stack the chicken over the potatoes: the drips steam them soft. Chicken on the upper rack, potatoes on their own pan below.</li>
+          <li><b>Pan choice.</b> A flat, dark pan browns potatoes far better than a ribbed one, which only touches them on the ridges.</li>
+          <li><b>Paprika at the end.</b> Pimentón scorches and turns bitter at 210 °C, so it goes on the hot potatoes, not into the oven.</li>
+          <li><b>Salsa dressing.</b> We dressed ours mostly with sherry vinegar, and it wanted more olive oil. Start around 1 part vinegar to 3 of oil and adjust. Salt or soy is your choice.</li>
+          <li><b>Lemon at the table.</b> Acid turns green beans olive-drab if it cooks with them.</li>
+          <li><b>Queso fresco.</b> We'd planned to add fresh cheese to the salsa. Once opened it keeps only 48 hours, so buy the small tubs.</li>
+          <li><b>Our oven.</b> It runs 6–7 °C hot, and our US sheet pans only fit the top three slots.</li>
+        </ul>
+      </div>
+      <p class="back"><a href="#recipes">All recipes</a></p>
+    </section>
+  </div>
+</main>
+</article>
+
+<article data-view="carrilladas" data-recipe="carrilladas">
+<div class="hero"><img src="img/carrilladas-hero.jpg" alt="Braised pork cheeks on a white plate beside a bowl of red wine and mushroom sauce"></div>
+<header class="title">
+  <div class="wrap">
+    <h1>Carrilladas al Vino Tinto</h1>
+    <p class="lede">Pork cheeks braised in young Rioja until a fork slides through, served over mash with a mushroom sauce. This is a classic of Andalusian home cooking, and the meat for two costs about €6.</p>
+    <ul class="facts">
+      <li><span>Serves</span> 2</li>
+      <li><span>Time</span> about 3 hours, 45 minutes hands-on</li>
+      <li><span>Oven</span> 150 °C</li>
+    </ul>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <aside>
+      <h2>Ingredients</h2>
+      <ul>
+        <li><span class="qty">450–500 g</span><span>pork cheeks, one supermarket tray<span class="es">carrillada de cerdo</span></span></li>
+        <li><span class="qty">To dust</span><span>plain flour<span class="es">harina de trigo</span></span></li>
+        <li><span class="qty">2–3 tbsp</span><span>olive oil<span class="es">aceite de oliva</span></span></li>
+        <li><span class="qty">1</span><span>onion, chopped<span class="es">cebolla</span></span></li>
+        <li><span class="qty">1 large</span><span>carrot, sliced<span class="es">zanahoria</span></span></li>
+        <li><span class="qty">2–3</span><span>garlic cloves, sliced<span class="es">ajo</span></span></li>
+        <li><span class="qty">200 ml</span><span>young red wine, such as a Rioja tempranillo<span class="es">vino tinto joven</span></span></li>
+        <li><span class="qty">350–400 ml</span><span>meat broth: chicken, beef and ham<span class="es">caldo de pollo, ternera y jamón</span></span></li>
+        <li><span class="qty">1</span><span>bay leaf<span class="es">laurel</span></span></li>
+        <li><span class="qty">Pinch</span><span>dried thyme<span class="es">tomillo</span></span></li>
+        <li><span class="qty">6–8</span><span>brown mushrooms<span class="es">champiñones</span></span></li>
+        <li><span class="qty">To taste</span><span>salt</span></li>
+      </ul>
+      <h2>Sides</h2>
+      <ul>
+        <li><span class="qty">500 g</span><span>potatoes, with butter and warm milk<span class="es">patatas</span></span></li>
+        <li><span class="qty">250 g</span><span>frozen peas<span class="es">guisantes</span></span></li>
+        <li><span class="qty">½</span><span>onion, chopped</span></li>
+        <li><span class="qty">2 slices</span><span>cured ham, chopped<span class="es">jamón curado</span></span></li>
+      </ul>
+    </aside>
+    <section>
+      <h2>Method</h2>
+      <ol class="steps">
+        <li>
+          <h3>Trim the cheeks</h3>
+          <p>Slice off the shiny, silver membrane on the outside of each cheek. Slide the knife tip under an edge, angle the blade up against the membrane, and skim it off in strips. Stop there: leave the fat and the white strands inside. Pat the meat dry.</p>
+          <figure><img src="img/carrilladas-trim.jpg" alt="A raw pork cheek on a cutting board, covered by a translucent silver membrane with one patch already cut away"><figcaption>The silver sheet on top is the only part to remove.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Season and brown</h3>
+          <p>Salt the pieces lightly, since the broth is salty. Dust each one with flour right before it goes in the pot and shake off the excess. Heat the oil in a Dutch oven over medium-high heat and brown the pieces, spaced apart, for 1–2 minutes a side. Set them aside on a plate.</p>
+          <figure><img src="img/carrilladas-brown.jpg" alt="Floured pork cheek pieces browned golden in a cream enamel Dutch oven"><figcaption>Golden, not cooked through. The braise does the rest.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Soften the vegetables</h3>
+          <p>In the same pot over medium heat, cook the onion and carrot with a pinch of salt for about 8 minutes, adding a splash of oil if the pot is dry. Add the garlic for the last minute.</p>
+          <figure><img src="img/carrilladas-veg.jpg" alt="Softened onion and carrot in the Dutch oven with a dark patch of browned flour on the bottom"><figcaption>The dark patch is browned flour left by the meat. Taste a bit: if it's roasted, the wine lifts it into the sauce. If it's bitter, scrape it out first.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Add the wine</h3>
+          <p>Pour in the wine, scrape the bottom of the pot clean, and let it bubble for 3–4 minutes.</p>
+        </li>
+        <li>
+          <h3>Braise</h3>
+          <p>Return the meat with its juices and add the bay leaf and thyme. Pour in broth until it comes about three-quarters up the meat. Bring to a gentle bubble, put the lid on, and move the pot to the oven at 150 °C. Turn the pieces after an hour and top up the broth if it has dropped below halfway. Start testing at 1 hour 45 minutes; ours needed about 2 hours. It's done when a fork slides in with no resistance.</p>
+          <figure><img src="img/carrilladas-liquid.jpg" alt="Browned pork cheeks in the Dutch oven with broth and wine reaching most of the way up the meat"><figcaption>The right level: the tops of the meat still showing.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Brown the mushrooms</h3>
+          <p>While the braise finishes, slice the mushrooms and brown them in a hot pan with a little oil for 5–6 minutes without crowding. Salt them at the end, then chop them roughly into 1 cm pieces.</p>
+          <figure><img src="img/carrilladas-mushrooms.jpg" alt="Sliced brown mushrooms seared dark golden in a nonstick pan"><figcaption>Browned on their own so they keep their flavour and texture.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Reduce the sauce</h3>
+          <p>Lift the meat onto a plate and cover it. Take out the bay leaf. Simmer the sauce on the hob over medium-high heat for 5–10 minutes, until it coats a spoon, and stir in the mushrooms for the last 2 minutes. Taste and salt now.</p>
+        </li>
+        <li>
+          <h3>Serve</h3>
+          <p>Set the cheeks on the mashed potatoes, spoon the sauce over, and serve the peas alongside.</p>
+          <div class="pair">
+            <figure><img src="img/carrilladas-peas.jpg" alt="A bowl of peas with chopped onion and cured ham"><figcaption>Peas with onion and jamón.</figcaption></figure>
+            <figure><img src="img/carrilladas-mash.jpg" alt="A bowl of mashed potatoes with a serving spoon"><figcaption>Mash to catch the sauce.</figcaption></figure>
+          </div>
+        </li>
+      </ol>
+      <div class="callout">
+        <h2>Trim less than you think</h2>
+        <p>Only the outer silver membrane has to go, because it tightens in the heat and curls the meat. The white strands between the lobes are collagen. Over two hours they dissolve into gelatin, which gives cheeks their silky texture and thickens the sauce.</p>
+        <p>We cut most of them out the first time. It took an extra 15 minutes and left smaller pieces, which cook a little faster.</p>
+      </div>
+      <div class="notes">
+        <h2>The sides</h2>
+        <ul>
+          <li><b>Mashed potatoes.</b> Cut the potatoes into even chunks and start them in cold salted water. Simmer for 15–20 minutes after the water boils, until a knife slides in. Drain and mash with butter and a splash of warm milk.</li>
+          <li><b>Peas with onion and jamón.</b> Soften the onion in olive oil for 5 minutes. Add the chopped ham for the last minute, then the frozen peas and 2–3 tablespoons of water. Cover and cook for 3–4 minutes. Taste before salting, since the ham seasons the peas.</li>
+        </ul>
+      </div>
+      <div class="notes">
+        <h2>Notes</h2>
+        <ul>
+          <li><b>Wine.</b> Cook with a young, fruity red and drink the better bottle. We cooked with a Rioja tempranillo and drank a Ribera del Duero reserva.</li>
+          <li><b>Salt late.</b> A broth made with ham is salty, and the sauce concentrates as it reduces.</li>
+          <li><b>Oven over hob.</b> The oven heats the pot evenly, so the floured bottom doesn't scorch the way it can on a glass hob. If you braise on the hob, use the lowest setting and scrape the bottom now and then.</li>
+          <li><b>Wide pot.</b> The liquid spreads thin in a wide pot. Add broth to reach the level in the photo, whatever amount that takes.</li>
+          <li><b>Ibérico.</b> <i>Carrillada ibérica</i> costs about half as much again and gives a richer braise.</li>
+          <li><b>Leftovers.</b> Braised cheeks reheat well the next day. Add a splash of water to loosen the sauce.</li>
+        </ul>
+      </div>
+      <p class="back"><a href="#recipes">All recipes</a></p>
+    </section>
+  </div>
+</main>
+</article>
+
+<article data-view="cauliflower" data-recipe="cauliflower">
+<div class="hero"><img src="img/cauliflower-hero.jpg" alt="Roasted cauliflower with deep brown, caramelized edges and smoked paprika on a sheet pan"></div>
+<header class="title">
+  <div class="wrap">
+    <h1>Roasted Cauliflower with Smoked Paprika</h1>
+    <p class="lede">The same vegetable that turns grey and soggy in a steamer becomes nutty, sweet and crisp-edged in a hot oven. There's almost nothing to it: olive oil, salt, a hot oven, and the right pan.</p>
+    <ul class="facts">
+      <li><span>Serves</span> 3–4 as a side or snack</li>
+      <li><span>Time</span> about 45 minutes</li>
+      <li><span>Oven</span> 220 °C, fan</li>
+    </ul>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <aside>
+      <h2>Ingredients</h2>
+      <ul>
+        <li><span class="qty">1 large</span><span>cauliflower, about 1–1.5 kg<span class="es">coliflor</span></span></li>
+        <li><span class="qty">3 tbsp</span><span>olive oil<span class="es">aceite de oliva</span></span></li>
+        <li><span class="qty">To taste</span><span>salt and black pepper</span></li>
+        <li><span class="qty">1 tsp</span><span>smoked paprika, sweet or hot<span class="es">pimentón de la Vera</span></span></li>
+      </ul>
+    </aside>
+    <section>
+      <h2>Method</h2>
+      <ol class="steps">
+        <li>
+          <h3>Heat the oven</h3>
+          <p>Set the oven to 220 °C with the fan on. Use bare metal sheet pans with no parchment or silicone mat, and plan on two pans for a large head.</p>
+          <figure><img src="img/cauliflower-head.jpg" alt="A large head of cauliflower trimmed of its leaves on a white cutting board"><figcaption>One big head fills two sheet pans.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Cut for flat sides</h3>
+          <p>Break the head into florets about 3–4 cm across, then halve the larger ones lengthwise through the stem so each has a flat face. Slice one or two cross-section "slabs" from the centre of the head, about 1.5 cm thick. The flat faces brown; round tops mostly steam.</p>
+          <figure><img src="img/cauliflower-cut.jpg" alt="Cauliflower florets and two flat cross-section slabs on a cutting board"><figcaption>Cross-section slabs from the centre give the most surface to brown.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Oil, season and spread out</h3>
+          <p>Toss with the olive oil, salt and pepper. Lay the pieces flat side down in a single layer, with about a finger's width between them. Crowded pieces trap steam and stay pale.</p>
+          <div class="pair">
+            <figure><img src="img/cauliflower-pan-light.jpg" alt="Oiled cauliflower pieces spread out on a bare aluminum sheet pan"><figcaption>Aluminum pan: slabs and larger pieces.</figcaption></figure>
+            <figure><img src="img/cauliflower-pan-dark.jpg" alt="Smaller cauliflower florets spread on a dark nonstick sheet pan"><figcaption>Dark pan: smaller florets. These browned the most.</figcaption></figure>
+          </div>
+        </li>
+        <li>
+          <h3>Roast, flip, add the paprika</h3>
+          <p>Roast for 15 minutes, then flip the pieces so the browned sides face up. Sprinkle on the smoked paprika now, not at the start, since it scorches and turns bitter over a long roast.</p>
+          <figure><img src="img/cauliflower-halfway.jpg" alt="Cauliflower halfway through roasting, mostly pale with first browning on the edges"><figcaption>At 15 minutes: browning has started but there's still a way to go.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Finish</h3>
+          <p>Roast another 10–15 minutes, until most pieces are deep golden-brown with some dark, crisp edges. Small pieces on a dark pan finish first, so check them at 10 minutes. Eat hot, or keep the leftovers as a snack.</p>
+        </li>
+      </ol>
+      <div class="callout">
+        <h2>The pan makes the difference</h2>
+        <p>Browning happens where the cauliflower touches hot metal. Anything between the two insulates it and slows the browning. From best to worst:</p>
+        <ol>
+          <li><b>Dark coated steel, bare.</b> The dark pan here is a Chicago Metallic: aluminized steel with a dark, silicone-based nonstick coating. The dark surface soaks up the oven's radiant heat and the steel holds onto it, so the small pieces here came out the crispiest.</li>
+          <li><b>Light aluminum, bare.</b> It conducts heat well, but its shiny surface reflects much of the radiant heat, so it browns more slowly. Flip with a thin metal spatula.</li>
+          <li><b>Parchment.</b> Less browning, but easier to clean up.</li>
+          <li><b>Silicone mat.</b> Avoid it here: the cauliflower comes out soft and pale.</li>
+        </ol>
+      </div>
+      <div class="notes">
+        <h2>One roast, three meals</h2>
+        <p style="margin:0 0 10px;max-width:62ch">Roasting deepens cauliflower's flavour, and that carries into whatever you make next. Roast the whole head, and save the paprika for the portion you're eating straight away.</p>
+        <ul>
+          <li><b>Eat it hot.</b> As a side or snack, while it's still crisp.</li>
+          <li><b>Cauliflower cheese.</b> Fold the roasted florets into a béchamel with a mild melting cheese (or some Manchego curado for depth), top with more cheese, and bake until bubbling. The roasting gives it a nutty flavour boiled cauliflower can't, and it goes down well with kids.</li>
+          <li><b>Soup for a cold day.</b> Roasted florets freeze well. Simmer them with onion, a potato and some good broth, then blend. It comes out much richer than soup made from raw cauliflower.</li>
+        </ul>
+      </div>
+      <div class="notes">
+        <h2>Notes</h2>
+        <ul>
+          <li><b>Two racks.</b> With the fan on, both levels cook fairly evenly. Check the lower pan a few minutes later.</li>
+          <li><b>Same-size pieces</b> finish together. Tiny crumbs char first, and they're the best bits.</li>
+          <li><b>Still pale at 25 minutes?</b> Move the pan up a level for the last few minutes. Coated pans like the dark one are typically rated to about 230 °C, so don't push the oven past that.</li>
+          <li><b>Leftovers</b> crisp up again in about 5 minutes in a hot oven.</li>
+        </ul>
+      </div>
+      <p class="back"><a href="#recipes">All recipes</a></p>
+    </section>
+  </div>
+</main>
+</article>
+
+<article data-view="chicken-soup" data-recipe="chicken-soup">
+<div class="hero"><img src="img/soup-hero.jpg" alt="A bowl of chicken noodle soup with garbanzos, ruffled noodles, carrot and leek"></div>
+<header class="title">
+  <div class="wrap">
+    <h1>Chicken Noodle Soup with Garbanzos</h1>
+    <p class="lede">A Málaga-kitchen chicken noodle soup: homemade broth, browned thighs, garbanzos for body, and a little honey and gochujang for warmth.</p>
+    <ul class="facts">
+      <li><span>Serves</span> 4</li>
+      <li><span>Time</span> about 1 hour</li>
+      <li><span>Pot</span> 5–6 L</li>
+    </ul>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <aside>
+      <h2>Ingredients</h2>
+      <ul>
+        <li><span class="qty">1 L</span><span>homemade chicken broth, chilled and skimmed<span class="es">caldo de pollo</span></span></li>
+        <li><span class="qty">250 ml</span><span>water, plus ½ bouillon cube if needed</span></li>
+        <li><span class="qty">4</span><span>bone-in, skin-on chicken thighs (about 600 g), salted<span class="es">contramuslos de pollo</span></span></li>
+        <li><span class="qty">1 tbsp</span><span>olive oil</span></li>
+        <li><span class="qty">1</span><span>onion, sliced<span class="es">cebolla</span></span></li>
+        <li><span class="qty">1</span><span>leek, white and light green, sliced<span class="es">puerro</span></span></li>
+        <li><span class="qty">2</span><span>carrots, sliced into coins<span class="es">zanahorias</span></span></li>
+        <li><span class="qty">2</span><span>celery stalks, sliced<span class="es">apio</span></span></li>
+        <li><span class="qty">1</span><span>green pepper, chopped<span class="es">pimiento verde</span></span></li>
+        <li><span class="qty">2</span><span>garlic cloves, minced</span></li>
+        <li><span class="qty">2</span><span>bay leaves<span class="es">laurel</span></span></li>
+        <li><span class="qty">½ tsp</span><span>dried thyme<span class="es">tomillo</span></span></li>
+        <li><span class="qty">200 g</span><span>cooked garbanzos (half a jar), rinsed</span></li>
+        <li><span class="qty">60–80 g</span><span>short ruffled pasta, one big handful</span></li>
+        <li><span class="qty">1–1½ tsp</span><span>honey, to taste</span></li>
+        <li><span class="qty">¼ tsp</span><span>gochujang (optional)</span></li>
+        <li><span class="qty">To taste</span><span>salt, black pepper, lemon, chopped parsley or carrot greens</span></li>
+      </ul>
+    </aside>
+    <section>
+      <h2>Method</h2>
+      <ol class="steps">
+        <li>
+          <h3>Brown the thighs</h3>
+          <p>Heat the oil in a tall pot over medium heat. Cook the thighs skin side down until deep golden, 6–8 minutes, then give the meat side 1–2 minutes. Set them aside on a plate.</p>
+          <figure><img src="img/soup-brown.jpg" alt="Four chicken thighs browning skin side up in a dark pot"><figcaption>Deep golden skin is the goal; the fat left behind cooks the vegetables.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Soften the vegetables</h3>
+          <p>In the rendered fat, cook the onion, leek, carrot, celery and green pepper for 6–8 minutes, scraping up the browned bits. Stop when they're soft, not mushy. Add the garlic for the last minute.</p>
+          <figure><img src="img/soup-veg.jpg" alt="Sliced onion, leek, carrot, celery and green pepper softening in the pot"><figcaption>Soft onion and leek; the carrots can stay firm.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Simmer</h3>
+          <p>Pour in the broth and return the thighs with their juices. Add the bay leaves, thyme and a few grinds of pepper. Bring to a boil, then lower to a gentle simmer, lid ajar, for 25 minutes.</p>
+          <figure><img src="img/soup-rest.jpg" alt="Browned chicken thighs resting on a white plate"><figcaption>Pour the plate juices back in with the thighs.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Shred</h3>
+          <p>Lift out the thighs and let them cool briefly. Pull the meat off with two forks and discard the skin and bones.</p>
+        </li>
+        <li>
+          <h3>Add noodles and garbanzos</h3>
+          <p>Add the water, and the bouillon if the broth tastes thin, then bring back to a boil. Add the pasta and garbanzos and keep a lively simmer for about 8 minutes, stirring now and then.</p>
+        </li>
+        <li>
+          <h3>Finish</h3>
+          <p>Stir in the chicken, honey and gochujang. Take out the bay leaves. Season with salt and lemon, and scatter over the greens.</p>
+        </li>
+      </ol>
+      <div class="notes">
+        <h2>Notes</h2>
+        <ul>
+          <li><b>Broth.</b> Made from the carcass of a pot-roasted whole chicken, simmered with onion and leek trimmings. Chill it so the fat sets, then lift off the larger pieces.</li>
+          <li><b>Salt late.</b> The broth reduces and the thighs are already salted.</li>
+          <li><b>Freezing.</b> Keeps 2–3 months frozen or 3–4 days in the fridge. Leave the noodles slightly firm, since they soften in storage, and add a splash of water when reheating.</li>
+        </ul>
+      </div>
+      <p class="back"><a href="#recipes">All recipes</a></p>
+    </section>
+  </div>
+</main>
+</article>
+
+<article data-view="fajitas" data-recipe="fajitas">
+<div class="hero ph" role="img" aria-label="No photo of the finished dish"><b>No photo of the finished fajitas, sorry</b><span>They disappeared too fast. We'll add one next time we make them.</span></div>
+<header class="title">
+  <div class="wrap">
+    <h1>Gochujang Fajitas with Secreto Ibérico</h1>
+    <p class="lede">Fajitas with a Korean marinade on Mercadona secreto ibérico, seared whole and sliced thin, with charred vegetables and a white bean dip. Lime juice and cumin brighten and round out the gochujang, soy, honey and garlic. Cooked on 14 November 2026. The verdict: really great fajitas.</p>
+    <ul class="facts">
+      <li><span>Marinate</span> 30 minutes</li>
+      <li><span>Hob</span> 6 for the meat</li>
+      <li><span>Pull at</span> 63 °C</li>
+    </ul>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <aside>
+      <h2>Meat and marinade</h2>
+      <ul>
+        <li><span class="qty">1 tray</span><span>secreto ibérico, in 2–3 pan-sized pieces<span class="es">secreto ibérico</span></span></li>
+        <li><span class="qty">2 tbsp</span><span>gochujang</span></li>
+        <li><span class="qty">2 tbsp</span><span>soy sauce<span class="es">salsa de soja</span></span></li>
+        <li><span class="qty">1 tsp</span><span>honey<span class="es">miel</span></span></li>
+        <li><span class="qty">3 cloves</span><span>garlic, grated<span class="es">ajo</span></span></li>
+        <li><span class="qty">1</span><span>lime, juiced<span class="es">lima</span></span></li>
+        <li><span class="qty">½ tsp</span><span>cumin<span class="es">comino</span></span></li>
+      </ul>
+      <h2>Glaze</h2>
+      <ul>
+        <li><span class="qty">1 tsp each</span><span>gochujang and soy, a squeeze of lime, a few drops of honey, mixed separately</span></li>
+      </ul>
+      <h2>Vegetables</h2>
+      <ul>
+        <li><span class="qty">1</span><span>onion, root to tip in 5–8 mm strips<span class="es">cebolla</span></span></li>
+        <li><span class="qty">Some</span><span>Italian sweet peppers, in strips<span class="es">pimientos italianos</span></span></li>
+        <li><span class="qty">Some</span><span>mushrooms, halved or quartered<span class="es">champiñones</span></span></li>
+        <li><span class="qty">A splash</span><span>soy sauce, to finish</span></li>
+      </ul>
+      <h2>White bean dip</h2>
+      <ul>
+        <li><span class="qty">1 jar</span><span>white beans, drained and rinsed<span class="es">alubias blancas</span></span></li>
+        <li><span class="qty">To taste</span><span>1 garlic clove, ½ lime, 1 tsp cumin, 2–3 tsp gochujang, salt</span></li>
+      </ul>
+      <h2>To serve</h2>
+      <ul>
+        <li><span class="qty">To serve</span><span>wheat tortillas, lime, cilantro<span class="es">tortillas de trigo</span></span></li>
+      </ul>
+    </aside>
+    <section>
+      <h2>Method</h2>
+      <ol class="steps">
+        <li>
+          <h3>Marinate</h3>
+          <p>Mix the marinade, coat the secreto, and leave it on the counter for 30 minutes. Mix the glaze in a separate cup so it never touches raw meat.</p>
+          <figure><img src="img/fajitas-ingredients.jpg" alt="Secreto ibérico, onion, pepper, garlic, limes, a lemon, mushrooms, white beans, gochujang, kimchi and nachos laid out on the counter"><figcaption>Everything from the Mercadona run, plus kimchi and gochujang from the cupboard.</figcaption></figure>
+          <div class="pair">
+            <figure><img src="img/fajitas-secreto.jpg" alt="Two raw pieces of secreto ibérico on a cutting board, the grain running diagonally"><figcaption>Note the grain now; it runs diagonally and is hard to see once charred.</figcaption></figure>
+            <figure><img src="img/fajitas-fat.jpg" alt="A small pile of trimmed pork fat on a white cutting board"><figcaption>Trim the thickest fat. A few pieces rendered down can cook the vegetables.</figcaption></figure>
+          </div>
+        </li>
+        <li>
+          <h3>Char the vegetables</h3>
+          <p>In a hot pan with a little oil, or a few pieces of trimmed secreto fat rendered down, brown the mushrooms on their own first. Add the onion and pepper and cook until the edges char but they still have bite, about 8 minutes. Finish with a splash of soy and tip into a bowl.</p>
+          <div class="pair">
+            <figure><img src="img/fajitas-veg-cut.jpg" alt="Sliced green pepper rings and a halved onion on a cutting board"><figcaption>Pepper rings are fine. For the onion, cut root to tip, not across.</figcaption></figure>
+            <figure><img src="img/fajitas-mushrooms.jpg" alt="Mushroom slices browning in a non-stick pan"><figcaption>Golden and glossy with a dry pan. That is the moment to add the onion and pepper.</figcaption></figure>
+          </div>
+        </li>
+        <li>
+          <h3>Wipe the meat</h3>
+          <p>Scrape the marinade off and pat the meat down until only a thin red film is left. The flavour is already in the meat, and loose paste just burns.</p>
+          <figure><img src="img/fajitas-paste.jpg" alt="A piece of secreto lifted on a fork, thickly coated in red marinade dripping into the bowl"><figcaption>Too much paste. Scrape this back to a thin film before it goes in.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Sear on 6</h3>
+          <p>Use the wide non-stick pan on 6. We ran it hotter and it was too much. Cook 3–4 minutes a side until deep brown, and brush on the glaze for the last 30 seconds. Wipe the pan between batches.</p>
+          <div class="pair">
+            <figure><img src="img/fajitas-sear-wet.jpg" alt="Two marinated pieces of secreto in a pan surrounded by bubbling liquid"><figcaption>Unwiped meat floods the pan, so it simmers instead of searing.</figcaption></figure>
+            <figure><img src="img/fajitas-sear-char.jpg" alt="Seared secreto pieces with dark charred strips in a frying pan"><figcaption>Once the liquid boiled off at full power, the sugars scorched. Hence the hob on 6.</figcaption></figure>
+          </div>
+        </li>
+        <li>
+          <h3>Check, rest and slice</h3>
+          <p>Pull at 63 °C in the thickest part; secreto is fatty enough to take up to 68 °C without drying out. Rest 5 minutes, then slice thin against the grain.</p>
+        </li>
+        <li>
+          <h3>Blend the dip and warm the tortillas</h3>
+          <p>Blend the beans with the garlic, lime, cumin, gochujang and salt, adding water a spoonful at a time until scoopable. Warm the tortillas in a dry pan on 3 for 20–30 seconds a side and stack them in a clean towel.</p>
+          <div class="pair">
+            <figure><img src="img/fajitas-beans.jpg" alt="Rinsed white beans in a colander"><figcaption>Rinse off the starchy jelly from the jar.</figcaption></figure>
+            <figure><img src="img/fajitas-dip.jpg" alt="Mashed white bean dip, orange from gochujang, in a steel bowl with a spatula"><figcaption>No blender: mashed by fork. Thick for spreading, loosen with water for dipping.</figcaption></figure>
+          </div>
+        </li>
+      </ol>
+      <div class="callout">
+        <h2>The pan was too hot</h2>
+        <p>The first batch went in at full power with all its paste, boiled in the liquid, then scorched once it dried. The second batch was wiped and still burned a layer on, so the cause was the heat. Sliced thin, you couldn't tell, but next time keep the hob at 6.</p>
+        <p>Idea to try: leave the honey out of the marinade and keep it only in the glaze. Honey is the first thing to burn.</p>
+      </div>
+      <div class="notes">
+        <h2>Notes</h2>
+        <ul>
+          <li><b>White bean dip.</b> White beans are mild, so go a little heavier on the gochujang and cumin. Verdict: nice.</li>
+          <li><b>Leftovers.</b> Good the next morning in tortillas, or mixed into 3 scrambled eggs: spread in a covered pan on medium for about 5 minutes, flip, then 1 minute uncovered. Reheat only what you'll eat, since twice-reheated meat turns salty and chewy.</li>
+          <li><b>Not tried yet: kimchi crema.</b> Chop a few forkfuls of kimchi fine and stir into 4–5 spoonfuls of <i>queso fresco batido</i>, Greek yogurt or <i>nata agria</i>, with a squeeze of lime. A cool, tangy topping to cut the fat of the secreto.</li>
+        </ul>
+      </div>
+      <p class="back"><a href="#recipes">All recipes</a></p>
+    </section>
+  </div>
+</main>
+</article>
+
+<article data-view="burgers" data-recipe="burgers">
+<div class="hero ph" role="img" aria-label="No photo of the finished burgers"><b>No photo of the finished burgers, sorry</b><span>We were too busy eating them. A proper shot next time.</span></div>
+<header class="title">
+  <div class="wrap">
+    <h1>Onion Three Ways Burgers</h1>
+    <p class="lede">Grated onion and garlic in the patty keep it tender and juicy, caramelized onion finished with honey and soy goes on top, and raw onion adds crunch and bite. On brioche buns toasted in the beef fat. Cooked on 27 November 2026, after a 38 km ride. The verdict: delicious, tender, juicy and well seasoned.</p>
+    <ul class="facts">
+      <li><span>Serves</span> 3</li>
+      <li><span>Time</span> about 2½ hours, mostly resting</li>
+      <li><span>Pan</span> flat, not ridged</li>
+    </ul>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <aside>
+      <h2>Patties</h2>
+      <ul>
+        <li><span class="qty">550 g</span><span>burger mince (the pack said 500 g)<span class="es">burger meat, Mercadona</span></span></li>
+        <li><span class="qty">½</span><span>onion, finely grated and lightly squeezed<span class="es">cebolla rallada</span></span></li>
+        <li><span class="qty">2 cloves</span><span>garlic, finely grated<span class="es">ajo</span></span></li>
+        <li><span class="qty">½ tsp</span><span>smoked paprika<span class="es">pimentón de la Vera</span></span></li>
+        <li><span class="qty">To taste</span><span>freshly ground black pepper</span></li>
+        <li><span class="qty">To taste</span><span>grinder sea salt, outside only; flaky salt to finish<span class="es">sal en escamas</span></span></li>
+      </ul>
+      <h2>Caramelized onion</h2>
+      <ul>
+        <li><span class="qty">½</span><span>onion, in 12ths, plus any finely chopped scraps<span class="es">cebolla</span></span></li>
+        <li><span class="qty">To taste</span><span>oil or butter, the juice squeezed from the grated onion, water</span></li>
+        <li><span class="qty">A touch</span><span>honey and soy sauce, to finish</span></li>
+      </ul>
+      <h2>To serve</h2>
+      <ul>
+        <li><span class="qty">3</span><span>brioche buns, about 10 cm</span></li>
+        <li><span class="qty">To top</span><span>thinly sliced raw onion</span></li>
+      </ul>
+    </aside>
+    <section>
+      <h2>Method</h2>
+      <ol class="steps">
+        <li>
+          <h3>Start the caramelized onion</h3>
+          <p>Put the onion pieces in a pan with a little fat and a pinch of salt. Add the juice squeezed from the grated onion and cover for a few minutes to steam it glassy. Then take the lid off, spread the onion out and cook on 5, dropping to 4 if it catches.</p>
+          <figure><img src="img/burgers-onion-start.jpg" alt="Chopped onion turning glassy in a non-stick frying pan on the hob"><figcaption>Steamed glassy with its own juice. Now the lid comes off.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Mix the patties</h3>
+          <p>Grate half an onion on the fine side and squeeze the pulp lightly. Mix it gently into the mince with the grated garlic, paprika and pepper, and don't add salt. Weigh the whole batch and divide by three, about 183 g each. Ours came out 166, 166 and 218 g because we trusted the label.</p>
+          <div class="pair">
+            <figure><img src="img/burgers-grated.jpg" alt="A bowl of finely grated onion beside a two-section tray of Mercadona burger mince"><figcaption>Grated onion and garlic, ready to mix in.</figcaption></figure>
+            <figure><img src="img/burgers-mix.jpg" alt="Seasoned burger mince pressed into a white mixing bowl"><figcaption>Mixed gently and briefly, with paprika and pepper but no salt.</figcaption></figure>
+          </div>
+        </li>
+        <li>
+          <h3>Shape and chill</h3>
+          <p>Shape patties about 11 cm across, a little wider than the buns, since they shrink. Press a wide, shallow dimple about a third of the depth into each. Chill about 1½ hours to firm up the wet mix.</p>
+          <figure><img src="img/burgers-patty.jpg" alt="A raw burger patty with a deep thumb dimple, sprinkled with coarse salt, on baking paper"><figcaption>This dimple is too deep. Aim for a wide, shallow dip.</figcaption></figure>
+        </li>
+        <li>
+          <h3>Finish the onion</h3>
+          <p>When the small bits darken ahead of the big ones, add 2 tablespoons of water and a teaspoon of fat and scrape. Repeat as needed. Finish with a tiny hint of honey and soy, which also stands in for Worcestershire sauce.</p>
+          <div class="pair">
+            <figure><img src="img/burgers-onion-mid.jpg" alt="Onion pieces in a frying pan, the small bits browning ahead of the large pale pieces"><figcaption>The small bits run ahead. Time for a splash of water.</figcaption></figure>
+            <figure><img src="img/burgers-onion-done.jpg" alt="Browned and caramelized onion in a white bowl"><figcaption>Finished with honey and soy: rustic, jammy bits and golden chunks.</figcaption></figure>
+          </div>
+        </li>
+        <li>
+          <h3>Sear in a flat pan</h3>
+          <p>Heat a flat pan with a thin film of oil on 6–7; full power was too hot. Grind sea salt over the top, then put the patties in dimple side up. Leave them about 4 minutes until they release with a dark crust. Flip and salt the seared side right away. Don't press them down.</p>
+          <div class="pair">
+            <figure><img src="img/burgers-pan.jpg" alt="Three salted raw patties, dimple side up, in a flat non-stick pan"><figcaption>Dimple side up, salted on top. The big one is the 218 g patty.</figcaption></figure>
+            <figure><img src="img/burgers-sear.jpg" alt="Three flipped patties with dark, uneven crusts in a flat pan"><figcaption>After the flip at full power: dark rims, paler centres. Hence 6–7 next time.</figcaption></figure>
+          </div>
+        </li>
+        <li>
+          <h3>Cook through by thermometer</h3>
+          <p>Probe from the side into the centre. Put a lid on and flip every minute or so on 6 until they reach 71 °C, pulling them at 69–70 °C to let the rest carry them.</p>
+        </li>
+        <li>
+          <h3>Toast and build</h3>
+          <p>Wipe any black fond out of the pan, then toast the buns cut side down in the beef fat and warm the onion there to pick up colour. Build each burger with a pinch of flaky salt on the patty, caramelized onion, then raw onion on top.</p>
+          <figure><img src="img/burgers-buns.jpg" alt="Two packs of butter brioche burger buns"><figcaption>Butter brioche, about 10 cm across. Toasting keeps the soft crumb from going soggy.</figcaption></figure>
+        </li>
+      </ol>
+      <div class="callout">
+        <h2>Onion three ways</h2>
+        <p>Grated onion melts into the patty and keeps it moist, even when the crust gets dark and you have to chase the temperature. Caramelized onion adds sweetness, and raw onion adds crunch and bite. Three layers, each doing a different job.</p>
+      </div>
+      <div class="notes">
+        <h2>Notes</h2>
+        <ul>
+          <li><b>Salt outside only, at the last minute.</b> Salt mixed in early turns burgers springy, like sausage. Check the label: Mercadona's burger meat is sometimes a <i>preparado de carne</i> with salt already in it.</li>
+          <li><b>Flat pan over grill pan.</b> A burger's flavour is its crust, and the flat pan browns the whole surface and keeps the fat for the buns and onions.</li>
+          <li><b>Probe from the side.</b> A top-down reading said 68 °C; from the side the patties were really 63–65 °C.</li>
+          <li><b>Next time:</b> weigh and split the meat evenly, start the heat at 6–7, and add a teaspoon of Worcestershire sauce (<i>salsa Perrins</i>) if you have it.</li>
+        </ul>
+      </div>
+      <p class="back"><a href="#recipes">All recipes</a></p>
+    </section>
+  </div>
+</main>
+</article>
+
+<script>
+(function () {
+  var views = ['tomahawk', 'steak-gratin', 'pork-roll', 'thanksgiving', 'carrilladas', 'cauliflower', 'chicken-soup', 'fajitas', 'burgers'];
+  function show() {
+    var h = location.hash.replace('#', '');
+    var id = views.indexOf(h) >= 0 ? h : 'recipes';
+    document.querySelectorAll('[data-view]').forEach(function (v) {
+      v.hidden = v.getAttribute('data-view') !== id;
+    });
+    document.querySelectorAll('nav.site ul a').forEach(function (a) {
+      if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>
