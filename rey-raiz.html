@@ -84,6 +84,10 @@ footer{color:#fff;opacity:.75;text-align:center;font-size:14px;padding:0 16px 24
 .panel.spect button,.panel.spect canvas,.panel.spect input{pointer-events:none}
 .spectbar{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--gold);color:#141a33;border-radius:12px;padding:6px 12px;margin:-6px 0 12px;font-weight:800}
 .panel.spect .spectbar button{pointer-events:auto;background:#141a33;color:#fff;border:0;border-radius:999px;padding:6px 12px;min-height:36px;font-weight:800}
+.vcbar{position:fixed;left:14px;bottom:12px;z-index:30;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);background:#141a33;color:#fff;border-radius:999px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);outline:0 solid var(--gold)}
+.vcbar[hidden]{display:none}.vcbar.loud{outline-width:4px}.vcbar button{border:0;border-radius:999px;min-height:44px;padding:8px 16px;font-weight:800;background:#2f3864;color:#fff}.vcbar button[hidden]{display:none}
+.vcbar button.on{background:#1b7f4b}.vcbar button.ring{background:var(--gold);color:#141a33}.vcbar #vcs{font-size:14px;font-weight:700;padding-right:12px}.vcbar #vcs:empty{display:none}
+body.vc{padding-bottom:76px}body.vc .modal{padding-bottom:76px}body.vc .panel{max-height:calc(94vh - 72px)}body.vc .peek{bottom:80px}body.vc .lesson{padding-bottom:76px}
 .peek{position:fixed;right:14px;bottom:14px;z-index:9;background:var(--gold);color:#141a33;border:0;border-radius:999px;padding:12px 18px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .netf{display:grid;gap:10px;margin:12px 0}.netf label{font-weight:800}.netf input{font:inherit;font-size:20px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
 .netf input.code{text-transform:uppercase;letter-spacing:.3em;font-family:Fredoka,Nunito,sans-serif;font-size:28px;text-align:center}
@@ -663,13 +667,13 @@ const sayUI=s=>`${SRX?`<button class="go mic" data-mic="1">🎤 Tap, then say it
 function stopMic(){if(REC){try{REC.abort()}catch(e){}REC=null}}
 function listen(s,cb){const h=$('#heard'),b=panel.querySelector('[data-mic]'),opts=()=>{const o=$('#sayopts');if(o)o.hidden=false};if(REC){try{REC.stop()}catch(e){}return}
  try{speechSynthesis.cancel()}catch(e){}
- const r=new SRX();REC=r;r.lang='en-GB';r.interimResults=true;r.maxAlternatives=5;if(b)b.classList.add('live');if(h)h.textContent='Listening…';
+ vcHold();const r=new SRX();REC=r;r.lang='en-GB';r.interimResults=true;r.maxAlternatives=5;if(b)b.classList.add('live');if(h)h.textContent='Listening…';
  r.onresult=e=>{const R=e.results[e.results.length-1];if(h)h.textContent='I heard: '+R[0].transcript;if(!R.isFinal)return;
   const alts=[...R].map(a=>a.transcript),hit=alts.some(t=>parseSaid(t)===s.target&&(!s.ord||isOrdSaid(t)));
   if(hit){if(h)h.textContent='I heard: '+s.heard;cb(s.ans)}else{const v=alts.map(parseSaid).find(x=>x!=null);if(h)h.textContent='I heard: '+(v!=null?(s.ord?alts[0]:spaced(v)):alts[0]);cb('said: '+alts[0])}};
  r.onerror=e=>{if(!h)return;if(e.error=='aborted')return;h.textContent=e.error=='not-allowed'||e.error=='service-not-allowed'?'The microphone is blocked. Allow it next to the address bar, or pick the words below.':e.error=='no-speech'?"I didn't hear anything. Tap the microphone and speak up.":'Speech problem: '+e.error;if(e.error!='no-speech')opts()};
- r.onend=()=>{if(REC===r)REC=null;if(b)b.classList.remove('live');if(h&&h.textContent=='Listening…')h.textContent=''};
- try{r.start()}catch(e){REC=null;if(b)b.classList.remove('live');if(h)h.textContent='The microphone could not start here. Pick the words below.';opts()}}
+ r.onend=()=>{if(REC===r)REC=null;if(!REC)vcUnhold();if(b)b.classList.remove('live');if(h&&h.textContent=='Listening…')h.textContent=''};
+ try{r.start()}catch(e){REC=null;vcUnhold();if(b)b.classList.remove('live');if(h)h.textContent='The microphone could not start here. Pick the words below.';opts()}}
 
 /* ---------- Quiz ---------- */
 function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,val='',sel=new Set(),done=false,t0=0,fOk=null,fMs=0,fAns='',hb=false;const qid=++QID;
@@ -1172,12 +1176,13 @@ const CODEABC='ABCDEFGHJKMNPQRSTUVWXYZ';
 let WAKE=null;
 const wakeOn=async()=>{try{if(navigator.wakeLock&&document.visibilityState=='visible')WAKE=await navigator.wakeLock.request('screen')}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(NET&&NET.live)wakeOn()});
-function loadPeer(){if(window.Peer)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)})}
+const addScript=(src,sri)=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;if(sri){s.integrity=sri;s.crossOrigin='anonymous'}s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)});
+function loadPeer(){return Promise.all([window.Peer||NETBC?0:addScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'),window.DOMPurify?0:addScript('https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js','sha384-DOUwTXbuiiQxlONuue5N42674XXDfjIJ/LTPtJMZ2ZV1Ir4NRQ3OnM/yM505YQAc')])}
 function netSend(o){try{if(NET&&NET.live)NET.tx(o)}catch(e){}}
 const svgCache={};
 function reSvg(r){const k=r.name+'|'+r.color+'|'+(r.feats||[]).join(',');return svgCache[k]||(svgCache[k]=sprite(r))}
 const pack=t=>t.map(r=>{const o={...r};delete o.svg;return o});
-const unpack=t=>t.map(r=>(r.svg=reSvg(r),r));
+const unpack=t=>clean(t).map(r=>(r.svg=reSvg(r),r));
 function netState(){if(!S||!S.O.team.length)return;netSend({t:'state',r:NET.round,P:pack(S.P.team),pa:S.P.act,O:pack(S.O.team),oa:S.O.act})}
 function netAsk(o){return new Promise(res=>{NET.ans=res;netSend(o)})}
 function netPass(){netState();stopMirror();netSend({t:'turn',r:NET.round});S.turn='O';S.busy=true;render();say(`${NET.opp}'s turn. Watch their math!`,1)}
@@ -1194,19 +1199,84 @@ let PEEK=false;
 function peekBtn(show){let b=$('#peekb');if(!show){if(b)b.remove();return}if(!b){document.body.insertAdjacentHTML('beforeend','<button class="peek" id="peekb">👀 Watch their question</button>');b=$('#peekb');b.onclick=()=>{PEEK=false;b.remove();if(NET.view)showView(NET.view)}}}
 function showView(v){if(!S||S.turn!='O'||NET.choosing)return;NET.view=v;if(!v.open){if(panel.classList.contains('spect'))close();panel.classList.remove('spect');peekBtn(false);return}
  if(PEEK){peekBtn(true);return}
- panel.classList.add('spect');panel.innerHTML=`<div class="spectbar"><span>Watching ${esc(NET.opp)}</span><button id="peekoff">See the board</button></div>`+v.html;panel.onclick=e=>{if(e.target.id=='peekoff'){PEEK=true;close();peekBtn(true)}};open()}
+ panel.classList.add('spect');panel.innerHTML=`<div class="spectbar"><span>Watching ${esc(NET.opp)}</span><button id="peekoff">See the board</button></div>`+safeView(v.html);panel.onclick=e=>{if(e.target.id=='peekoff'){PEEK=true;close();peekBtn(true)}};open()}
 function unspect(){panel.classList.remove('spect');PEEK=false;peekBtn(false);NET.view=null;if(!modal.hidden)close()}
 
+/* ---------- Voice chat while you play ----------
+   Optional, and off until BOTH players tap the button. The sound travels device to device over
+   its own encrypted WebRTC connection; the game's data channel only carries the set-up messages.
+   Nothing is recorded or stored. The host always makes the offer, so the two sides never collide. */
+let VC=null;
+const vcSend=o=>netSend({t:'vc',...o});
+function vcInit(){if(VC)return;VC={want:false,their:false,mic:null,pc:null,id:0,on:false,muted:false,theirMute:false,hold:false,busy:false,err:'',tries:0,q:[],chain:Promise.resolve(),loud:false};
+ document.body.insertAdjacentHTML('beforeend','<div class="vcbar" id="vcbar"><button id="vcb"></button><button id="vcx" hidden>End</button><span id="vcs" role="status"></span></div><audio id="vca" autoplay playsinline></audio>');
+ document.body.classList.add('vc');$('#vcb').onclick=vcTap;$('#vcx').onclick=()=>{vcSend({k:'off'});vcOff()};
+ VC.timer=setInterval(vcMeter,150);vcDraw()}
+function vcDraw(){const v=VC;if(!v)return;const b=$('#vcb'),n=NET?NET.opp:'Friend',canTalk=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.RTCPeerConnection);
+ $('#vcbar').hidden=!canTalk;b.disabled=v.busy;
+ b.textContent=!v.want?(v.their?`📞 ${n} wants to talk. Tap to join`:`🎙️ Talk to ${n}`):!v.on?(v.their?'🎙️ Connecting…':`🎙️ Waiting for ${n}…`):v.muted?'🔇 You are muted':'🎙️ Mic is on';
+ b.className=!v.want&&v.their?'ring':v.on&&!v.muted?'on':'';$('#vcx').hidden=!v.want;
+ $('#vcs').textContent=v.err||(v.hold?'Paused while the game listens':v.on&&v.theirMute?`${n} is muted`:'')}
+const vcMic=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+async function vcTap(){const v=VC;if(!v||v.busy)return;
+ if(v.want){if(v.on){v.muted=!v.muted;vcGate();vcSend({k:'mute',m:v.muted});vcDraw()}return}
+ v.busy=true;v.err='';vcDraw();let mic;
+ try{mic=await vcMic()}catch(e){if(VC!==v)return;v.busy=false;v.err=e.name=='NotAllowedError'?'The microphone is blocked. Allow it next to the address bar.':e.name=='NotFoundError'?'No microphone found.':'The microphone could not start.';return vcDraw()}
+ if(VC!==v)return mic.getTracks().forEach(t=>t.stop());
+ v.busy=false;v.mic=mic;v.want=true;v.muted=false;v.tries=0;vcSend({k:'on'});vcDraw();vcOffer()}
+function vcGate(){const v=VC;if(v&&v.mic)v.mic.getAudioTracks().forEach(t=>t.enabled=!v.muted)}
+function vcPc(id){const v=VC;vcDrop();v.id=id;v.q=[];
+ const u=window.peerjs&&window.peerjs.util,c=u&&u.defaultConfig,pc=v.pc=new RTCPeerConnection({iceServers:c&&c.iceServers||[]});
+ v.mic.getAudioTracks().forEach(t=>pc.addTrack(t,v.mic));
+ pc.onicecandidate=e=>{if(e.candidate&&VC===v&&v.pc===pc)vcSend({k:'ice',id,c:e.candidate.toJSON()})};
+ pc.ontrack=e=>{const a=$('#vca');if(!a||v.pc!==pc)return;a.srcObject=e.streams[0]||new MediaStream([e.track]);const p=a.play();if(p)p.catch(()=>document.addEventListener('click',()=>a.play().catch(()=>{}),{once:true}))};
+ pc.onconnectionstatechange=()=>{if(VC!==v||v.pc!==pc)return;const c=pc.connectionState;
+  if(c=='connected'){v.on=true;v.tries=0;v.err='';vcSend({k:'mute',m:v.muted})}
+  else if(c=='disconnected')v.err='Voice is reconnecting…';
+  else if(c=='failed'){v.on=false;if(!NET.host){v.err='Voice is reconnecting…';setTimeout(()=>{if(VC===v&&v.pc===pc&&!v.on)vcOff('The voice chat dropped. Tap to try again.')},12000)}else if(v.tries++<2)vcOffer();else{vcSend({k:'fail'});vcOff("Voice couldn't connect. The game still works.");}}
+  vcDraw()};
+ return pc}
+function vcDrop(){const v=VC;if(v&&v.pc){const p=v.pc;v.pc=null;v.on=false;try{p.close()}catch(e){}}}
+async function vcOffer(){const v=VC;if(!v||!NET||!NET.host||!v.want||!v.their)return;
+ try{const id=v.id+1,pc=vcPc(id);await pc.setLocalDescription(await pc.createOffer());if(v.pc===pc)vcSend({k:'sdp',id,d:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}})}catch(e){if(VC===v){v.err="Voice couldn't start.";vcDraw()}}}
+function vcOff(err){const v=VC;if(!v)return;vcDrop();if(v.mic)v.mic.getTracks().forEach(t=>t.stop());v.mic=null;v.want=v.their=v.on=v.muted=v.theirMute=v.hold=false;v.err=err||'';const a=$('#vca');if(a)a.srcObject=null;vcDraw()}
+function vcEnd(){if(!VC)return;vcOff();clearInterval(VC.timer);VC=null;$('#vcbar').remove();$('#vca').remove();document.body.classList.remove('vc')}
+function vcRx(m){const v=VC;if(!v)return;
+ if(m.k=='on'){v.their=true;v.err='';vcDraw();vcOffer();return}
+ if(m.k=='off'){vcOff(`${NET.opp} ended the voice chat.`);return}
+ if(m.k=='fail'){vcOff("Voice couldn't connect. The game still works.");return}
+ if(m.k=='mute'){v.theirMute=!!m.m;vcDraw();return}
+ v.chain=v.chain.then(async()=>{if(VC!==v||!v.want)return;   // never answer unless this player has tapped Talk
+  if(m.k=='sdp'){let pc=v.pc;
+   if(m.d.type=='offer'){if(NET.host)return;pc=vcPc(m.id)}else if(!pc||m.id!==v.id)return;
+   await pc.setRemoteDescription(m.d);for(const c of v.q.splice(0))await pc.addIceCandidate(c);
+   if(m.d.type=='offer'){await pc.setLocalDescription(await pc.createAnswer());if(v.pc===pc)vcSend({k:'sdp',id:m.id,d:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}})}}
+  else if(m.k=='ice'&&v.pc&&m.id===v.id){if(v.pc.remoteDescription)await v.pc.addIceCandidate(m.c);else v.q.push(m.c)}}).catch(()=>{})}
+/* Howie's say-it questions need the microphone for themselves (phones can't share it), and must not hear the other player */
+function vcHold(){const v=VC;if(!v||!v.mic||v.hold)return;v.hold=true;$('#vca').muted=true;v.mic.getTracks().forEach(t=>t.stop());vcDraw()}
+async function vcUnhold(){const v=VC;if(!v||!v.hold)return;v.hold=false;$('#vca').muted=false;const old=v.mic;
+ try{const mic=await vcMic();if(VC!==v||v.mic!==old||v.hold)return mic.getTracks().forEach(t=>t.stop());v.mic=mic;vcGate();const s=v.pc&&v.pc.getSenders()[0];if(s)await s.replaceTrack(mic.getAudioTracks()[0])}
+ catch(e){if(VC===v&&v.mic===old){vcSend({k:'off'});vcOff('The microphone stopped. Tap to talk again.')}}
+ vcDraw()}
+function vcMeter(){const v=VC,b=$('#vcbar');if(!v||!b)return;let l=0;try{const r=v.on&&v.pc.getReceivers()[0];const s=r&&r.getSynchronizationSources&&r.getSynchronizationSources()[0];l=s&&s.audioLevel||0}catch(e){}if(l>.02)v.heard=Date.now();b.classList.toggle('loud',Date.now()-(v.heard||0)<450)}
+/* Closing or leaving the page tells the other player straight away and lets go of the microphone */
+window.addEventListener('pagehide',()=>{if(NET&&NET.live){netSend({t:'bye'});netLost('You left the game.')}});
+
+/* The other device sends card data and a copy of its question panel. Treat both as untrusted, now that this page can hold microphone permission. */
+const clean=x=>typeof x=='string'?x.replace(/[<>"]/g,''):Array.isArray(x)?x.map(clean):x&&typeof x=='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,clean(v)])):x;
+function safeView(h){return window.DOMPurify?DOMPurify.sanitize(String(h),{FORBID_TAGS:['style','form','a','audio','video','img','image'],ADD_ATTR:['aria-live']}):'<p>Watching their question…</p>'}
+
 /* Incoming messages */
-async function netRx(m){if(!NET)return;
- if(m.t=='hi'){NET.opp=String(m.name||'Friend').slice(0,20);NET.live=true;wakeOn();if(!NET.started){NET.started=true;netGame()}return}
+async function netRx(m){if(!NET||!m)return;
+ if(m.t=='vc'){vcRx(m);return}
+ if(m.t=='hi'){NET.opp=String(m.name||'Friend').slice(0,20);NET.live=true;wakeOn();vcInit();vcDraw();if(!NET.started){NET.started=true;netGame()}return}
  if(m.t=='ready'){NET.ready[m.r]=m;if(NET.host)netTryGo();return}
  if(m.t=='go'){netGo(m);return}
  if(m.r!==undefined&&m.r!==NET.round)return;
  if(!S)return;
  if(m.t=='state'){S.O.team=unpack(m.P);S.O.act=m.pa;S.P.team=unpack(m.O);S.P.act=m.oa;render();return}
  if(m.t=='say'){$('#log').textContent=`${NET.opp}: ${m.m}`;if(auto)speak(m.m,true);return}
- if(m.t=='fx'){const el=$(m.side=='O'?'#pAct .card':'#oAct .card');if(el&&m.d>0){el.classList.add('hurt');el.insertAdjacentHTML('beforeend',`<span class="dmg">−${m.d}</span>`)}return}
+ if(m.t=='fx'){m.d=+m.d||0;const el=$(m.side=='O'?'#pAct .card':'#oAct .card');if(el&&m.d>0){el.classList.add('hurt');el.insertAdjacentHTML('beforeend',`<span class="dmg">−${m.d}</span>`)}return}
  if(m.t=='view'){showView(m);return}
  if(m.t=='ko'){unspect();NET.choosing=true;say(`${me().name} is knocked out! Pick who goes in next.`,1);await choose('ko');NET.choosing=false;netSend({t:'koR',i:S.P.act});return}
  if(m.t=='koR'){const f=NET.ans;NET.ans=null;if(f)f(m.i);return}
@@ -1228,32 +1298,32 @@ function netGo(m){if(m.r!==NET.round||!S||!S.setup)return;const o=NET.ready[m.r]
  if(meFirst){S.turn='P';S.busy=false;startMirror();render();say(`You go first! Go, ${me().name}! Play an Assistinator if you like, then pick an attack.`,1)}
  else{S.turn='O';S.busy=true;render();say(`${NET.opp} goes first. Watch their math!`,1)}}
 
-function netLost(msg){if(!NET)return;stopMirror();const n=NET;NET=null;try{n.close()}catch(e){}if(S){S.over=true;S.busy=true}
+function netLost(msg){if(!NET)return;stopMirror();vcEnd();const n=NET;NET=null;try{n.close()}catch(e){}if(S){S.over=true;S.busy=true}
  panel.classList.remove('spect');peekBtn(false);panel.innerHTML=`<h2>Not connected</h2><p>${esc(msg)}</p><button class="go" id="lostn">Connect again</button> <button class="ghost" id="lostr">Play Robo-Rival</button>`;open();
  panel.onclick=e=>{if(e.target.id=='lostn')netMenu();if(e.target.id=='lostr'){close();newGame()}};render()}
-function netQuit(){netSend({t:'bye'});const n=NET;NET=null;try{n&&n.close()}catch(e){}stopMirror();close();$('#oLbl').textContent='Robo-Rival';intro()}
+function netQuit(){netSend({t:'bye'});vcEnd();const n=NET;NET=null;try{n&&n.close()}catch(e){}stopMirror();close();$('#oLbl').textContent='Robo-Rival';intro()}
 
 /* Connecting */
 function netWire(n,send,onData,onClose){n.tx=send;onData(m=>netRx(m));onClose(()=>{if(NET===n)netLost(`Lost the connection to ${n.opp||'the other device'}. Check that both are on the same Wi-Fi and awake.`)})}
 function netMenu(){let nm='';try{nm=localStorage.getItem('rr-name')||''}catch(e){}
- panel.classList.remove('spect');panel.innerHTML=`<h2>🤝 Play a friend</h2><p>Two devices, one game, taking turns. Each player answers their own math on their own screen.</p><div class="netf"><label for="nname">Your name</label><input id="nname" maxlength="20" value="${esc(nm)}" placeholder="Reznor" autocomplete="off"></div><button class="go" id="nhost">Start a game and get a code</button><div class="netf"><label for="ncode">Or type the code from the other device</label><input id="ncode" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></div><button class="go" id="njoin">Join</button> <button class="ghost" id="nback">Back</button><p class="netmsg" id="nmsg" aria-live="polite"></p><p class="tpnote">Both devices need the internet for a moment to find each other. After that the game travels straight over your Wi-Fi.</p>`;open();
+ panel.classList.remove('spect');panel.innerHTML=`<h2>🤝 Play a friend</h2><p>Two devices, one game, taking turns. Each player answers their own math on their own screen.</p><div class="netf"><label for="nname">Your name</label><input id="nname" maxlength="20" value="${esc(nm)}" placeholder="Reznor" autocomplete="off"></div><button class="go" id="nhost">Start a game and get a code</button><div class="netf"><label for="ncode">Or type the code from the other device</label><input id="ncode" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></div><button class="go" id="njoin">Join</button> <button class="ghost" id="nback">Back</button><p class="netmsg" id="nmsg" aria-live="polite"></p><p class="tpnote">Both devices need the internet for a moment to find each other. After that the game travels straight between them.</p><p class="tpnote">🎙️ Not in the same room? Once you're connected, you can both tap <b>Talk</b> to hear each other. In the same room, leave it off or it will echo.</p>`;open();
  const msg=(t,bad)=>{const e=$('#nmsg');if(e){e.textContent=t;e.className='netmsg'+(bad?' bad':'')}};
  const myName=()=>{const v=($('#nname').value||'').trim().slice(0,20)||'Player';try{localStorage.setItem('rr-name',v)}catch(e){}return v};
  panel.onclick=async e=>{const id=e.target.closest('button')?.id;
   if(id=='nback')return intro();
   if(id=='nhost')return netHost(myName(),msg);
   if(id=='njoin'){const c=($('#ncode').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=4)return msg('The code has 4 letters.',1);return netJoin(myName(),c,msg)}}}
-function netBase(name,host){if(NET)try{NET.close()}catch(e){}NET={name,host,opp:'Friend',round:0,ready:{},live:false,started:false,tx:()=>{},close:()=>{}};return NET}
+function netBase(name,host){vcEnd();if(NET)try{NET.close()}catch(e){}NET={name,host,opp:'Friend',round:0,ready:{},live:false,started:false,tx:()=>{},close:()=>{}};return NET}
 async function netHost(name,msg){const code=Array.from({length:4},()=>pick([...CODEABC])).join('');const n=netBase(name,true);
  const showCode=()=>{panel.innerHTML=`<h2>Your game code</h2><p>On the other device, open Rey Raíz, tap <b>How to play</b> → <b>🤝 Play a friend</b>, and type:</p><p class="bigcode">${code}</p><p class="netmsg" id="nmsg" aria-live="polite">Waiting for the other player…</p><button class="ghost" id="ncancel">Cancel</button>`;panel.onclick=e=>{if(e.target.id=='ncancel'){netQuit()}}};
- if(NETBC){const bc=new BroadcastChannel('rr-'+code);n.close=()=>bc.close();showCode();bc.onmessage=ev=>{const m=ev.data;if(m.t=='join'&&!n.live){bc.postMessage({t:'hi',name});n.live=true}if(n.live)netRx(m)};n.tx=o=>bc.postMessage(o);return}
+ if(NETBC){await loadPeer().catch(()=>{});const bc=new BroadcastChannel('rr-'+code);n.close=()=>bc.close();showCode();bc.onmessage=ev=>{const m=ev.data;if(m.t=='join'&&!n.live){bc.postMessage({t:'hi',name});n.live=true}if(n.live)netRx(m)};n.tx=o=>bc.postMessage(o);return}
  msg('Connecting…');try{await loadPeer()}catch(e){return msg("Couldn't load the connection helper. Is this device online?",1)}
  const peer=new Peer('reyraiz-'+code);n.close=()=>peer.destroy();
  peer.on('open',showCode);
  peer.on('error',err=>{if(NET!==n)return;if(err.type=='unavailable-id'){peer.destroy();return netHost(name,msg)}if(!n.live)msg('Connection problem: '+err.type,1)});
  peer.on('connection',conn=>{if(n.live){conn.close();return}conn.on('error',()=>{if(NET===n&&n.live)netLost('The connection dropped.')});conn.on('open',()=>{netWire(n,o=>conn.send(o),f=>conn.on('data',f),f=>conn.on('close',f));conn.send({t:'hi',name})})})}
 async function netJoin(name,code,msg){const n=netBase(name,false);msg('Looking for game '+code+'…');
- if(NETBC){const bc=new BroadcastChannel('rr-'+code);n.close=()=>bc.close();n.tx=o=>bc.postMessage(o);bc.onmessage=ev=>netRx(ev.data);bc.postMessage({t:'join'});bc.postMessage({t:'hi',name});return}
+ if(NETBC){await loadPeer().catch(()=>{});const bc=new BroadcastChannel('rr-'+code);n.close=()=>bc.close();n.tx=o=>bc.postMessage(o);bc.onmessage=ev=>netRx(ev.data);bc.postMessage({t:'join'});bc.postMessage({t:'hi',name});return}
  try{await loadPeer()}catch(e){return msg("Couldn't load the connection helper. Is this device online?",1)}
  const peer=new Peer();n.close=()=>peer.destroy();
  const to=setTimeout(()=>{if(NET===n&&!n.live){msg(`Couldn't find game ${code}. Check the letters and that the other device is showing the code.`,1);peer.destroy();NET=null}},15000);
