@@ -585,7 +585,7 @@ const AS=[
   {q:`${c.h} divides evenly by…`,say:`Which of these does ${c.h} divide evenly by: 2, 3, 5, 9? Pick all that work, then press Check.`,es:'criterios de divisibilidad',kind:'multi',opts:o,ans:o.filter(d=>c.h%d==0),hint:'÷2: ends in 0, 2, 4, 6, 8.<br>÷3: digits add up to the 3 times table.<br>÷5: ends in 0 or 5.<br>÷9: digits add up to the 9 times table.'}],apply(){me().plus=(me().plus||0)+20;say(`+20 on ${me().name}'s next attack!`)}}}},
  {id:'tree',name:"Professor's Factor Tree",text:"Count the prime factors of your HP (repeats count). Draw that many cards, up to 3.",plan(c){const n=primeFactors(c.m).length;return{steps:[
   {q:`How many prime factors does ${c.m} have? Count the repeats too (2 × 2 = two factors).`,say:`How many prime factors does ${c.m} have? Count the repeats too.`,es:'descomposición en factores primos',kind:'num',ans:n,hint:`Break it down, then count the numbers on the right:${ladder(c.m)}`}],apply(){const k=Math.min(Math.max(n,1),3);draw(k);say(`You draw ${k} card${k>1?'s':''}!`)}}}},
- {id:'rocket',name:'Roman Rocket',text:"Blast the other Raizinator for a Roman numeral of damage.",plan(){const [r,v]=pick(ROMAN);return{steps:[romanQ(r,v)],apply:async q=>{const d=q=='reveal'?Math.round(v/2):v;say(`Roman Rocket hits for ${d}!`);return hit('O',d)}}}},
+ {id:'rocket',name:'Roman Rocket',text:"Blast the other Raizinator for a Roman numeral of damage.",plan(){const [r,v]=pick(ROMAN);return{steps:[romanQ(r,v)],apply:async q=>{const d=powered(v,quiz.power);say(`Roman Rocket hits for ${d}!`);return hit('O',d)}}}},
  {id:'tonic',name:'Times Tonic',text:"Solve a times table. Your next attack does double damage.",plan(){const a=6+rnd(4),b=3+rnd(7);return{steps:[
   {q:`${a} × ${b} = ?`,es:'tablas de multiplicar',kind:'num',ans:a*b,hint:`${a} × ${b-1} = ${a*(b-1)}. Add one more ${a}.`}],apply(){me().dbl=true;say(`${me().name}'s next attack does double damage!`)}}}}];
 /* Gear: stays attached. Two gear = evolution. */
@@ -675,8 +675,9 @@ function listen(s,cb){const h=$('#heard'),b=panel.querySelector('[data-mic]'),op
  r.onend=()=>{if(REC===r)REC=null;if(!REC)vcUnhold();if(b)b.classList.remove('live');if(h&&h.textContent=='Listening…')h.textContent=''};
  try{r.start()}catch(e){REC=null;vcUnhold();if(b)b.classList.remove('live');if(h)h.textContent='The microphone could not start here. Pick the words below.';opts()}}
 
-/* ---------- Quiz ---------- */
-function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,val='',sel=new Set(),done=false,t0=0,fOk=null,fMs=0,fAns='',hb=false;const qid=++QID;
+/* ---------- Quiz ----------
+   quiz.power = share of the damage earned: each step counts 1 if right first try (hints are fine), 1/2 on the second try, 0 if the answer was shown. */
+function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',pts=0,tries=0,val='',sel=new Set(),done=false,t0=0,fOk=null,fMs=0,fAns='',hb=false;const qid=++QID;
  const fmt=s=>s.kind=='say'?s.words:s.kind=='yn'?(s.ans?'Yes':'No'):s.kind=='pick'?s.opts.find(o=>o[0]==s.ans)[1]:s.kind=='multi'?(s.ans.length?s.ans.map(x=>'÷ '+x).join(', '):'none of them'):s.ans;
  const inp=s=>s.kind=='num'?`<div class="ans" id="ans" aria-live="polite">&nbsp;</div>${padKeys(s.dec)}`
   :s.kind=='yn'?`<div class="yn"><button data-yn="1" class="yes">Yes</button><button data-yn="0" class="no">No</button></div>`
@@ -687,13 +688,13 @@ function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',tries=0,
   panel.innerHTML=`<div class="qhead"><span>${title}</span><span class="dots">${steps.map((_,j)=>`<i class="${j<i?'done':j==i?'now':''}"></i>`).join('')}</span></div><div class="qrow"><h2>${s.q}</h2><button class="say" id="qsay" aria-label="Read question aloud">${SPK}</button></div>${s.fig||''}${s.es?`<p class="es">En español: ${s.es}</p>`:''}${inp(s)}<div id="fb" class="fb" aria-live="polite"></div><div id="hint" class="hint" hidden>${s.hint||''}</div><button class="ghost" id="hbtn">Show hint</button>${s.kind=='num'?'<button class="ghost" id="wbtn">Worksheet</button>':''}${lk?`<button class="ghost" id="lbtn">ⓘ Lesson</button>`:''}<div id="ws" class="ws" hidden></div>`;
   open();if(auto)speak(s.say||s.q)};
  const upd=()=>{const a=$('#ans');if(a)a.textContent=val||' '};
- const next=()=>{stopMic();i++;if(i<steps.length)show();else{window.onkeydown=null;res(q)}};
+ const next=()=>{stopMic();i++;if(i<steps.length)show();else{window.onkeydown=null;quiz.power=pts/steps.length;res(q)}};
  const judge=v=>{if(done)return;const s=steps[i];let ok;
   if(s.kind=='num'){if(val==='')return;ok=sameNum(val,s.ans)}else if(s.kind=='yn'||s.kind=='pick'||s.kind=='say')ok=v===s.ans;else ok=s.ans.length==sel.size&&s.ans.every(x=>sel.has(x));
   const fb=$('#fb');
   if(fOk===null){fOk=ok;fMs=Date.now()-t0;fAns=s.kind=='num'?val:s.kind=='yn'?(v?'yes':'no'):s.kind=='pick'?v:s.kind=='say'?(v===s.ans?s.words:String(v)):[...sel].sort((a,b)=>a-b).join('/')||'none'}
   const lg=rev=>rec({src:'battle',qid,topic:lk||'',title,q:s.q,ans:Array.isArray(s.ans)?(s.ans.join('/')||'none'):s.kind=='say'?s.words:s.kind=='yn'?(s.ans?'yes':'no'):s.ans,a:fAns,ok:fOk?1:0,ms:fMs,hint:hb?1:0,tries:rev?tries:tries+1,rev:rev?1:0,step:i+1,of:steps.length});
-  if(ok){lg(0);done=true;fb.className='fb good';fb.textContent=pick(['Yes! Nailed it.','Correct!','Exactly right!','You got it!']);setTimeout(next,850);return}
+  if(ok){lg(0);done=true;pts+=tries?.5:1;fb.className='fb good';fb.textContent=pick(['Yes! Nailed it.','Correct!','Exactly right!','You got it!']);setTimeout(next,850);return}
   tries++;
   if(tries==1){if(q=='star')q='hint';fb.className='fb bad';fb.textContent="Not quite. Here's a hint, try again.";$('#hint').hidden=false;val='';upd();return}
   q='reveal';lg(1);done=true;fb.className='fb bad';fb.innerHTML=`The answer is <b>${fmt(s)}</b>. <button class="go sm" id="nx">Next</button>`;$('#hint').hidden=false};
@@ -765,6 +766,7 @@ function choose(mode){return new Promise(res=>{const opts=S.P.team.map((r,i)=>({
  panel.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;S.P.act=+b.dataset.i;close();render();res()}})}
 
 /* ---------- Battle ---------- */
+const powered=(d,p)=>p>=1?d:Math.min(d,Math.max(10,Math.round(d*p)));   // missed math still lands a 10-point tap
 async function hit(side,d,pierce){const t=S[side].team[S[side].act];
  if(pierce)d=t.hp;else if(t.shield){d=Math.ceil(d/2);t.shield=false;say(`Square Shield cuts it in half: ${d} damage.`)}
  if(!pierce&&cnt(t,'armor')&&d>0){d=Math.max(0,d-10*cnt(t,'armor'));say(`Square Armor blocks some: ${d} damage.`)}
@@ -778,13 +780,14 @@ async function hit(side,d,pierce){const t=S[side].team[S[side].act];
  else await choose('ko');
  return false}
 
-async function attack(kind){if(S.turn!='P'||S.busy||S.over)return;S.busy=true;render();const a=me();let d,label,lock=false,pierce=false;
+async function attack(kind){if(S.turn!='P'||S.busy||S.over)return;S.busy=true;render();const a=me();let d,label,pw=1,lock=false,pierce=false;
  if(kind=='simple'){d=a.simple[1]+20*cnt(a,'claws');label=a.simple[0]}
  else{const sp=SP[a.special],pl=sp.plan({h:foe().hp,m:a.hp,ko:ko('P')});label=sp.name;
-  const q=await quiz(`${a.name} · ${sp.name}`,pl.steps,lessonFor(a.special));close();d=pl.dmg;
-  if(q=='star')star();if(q=='reveal')d=Math.round(d/2);lock=!!pl.lock;pierce=!!pl.ko&&q!='reveal';
-  if(q=='star')label+=' (★ Brain Star!)';else if(q=='reveal')label+=' (half power after the answer was shown)'}
+  const q=await quiz(`${a.name} · ${sp.name}`,pl.steps,lessonFor(a.special));close();d=pl.dmg;pw=quiz.power;
+  if(q=='star')star();lock=!!pl.lock&&q!='reveal';pierce=!!pl.ko&&q!='reveal';
+  if(q=='star')label+=' (★ Brain Star!)';else if(pw<1)label+=pw?` (some answers missed: ${Math.round(pw*100)}% power)`:' (every answer missed: just a tap)'}
  let extra='';if(kind=='special'&&cnt(a,'helmet')){d+=10*cnt(a,'helmet');extra+=' with Prime Helmet power'}if(a.plus){d+=a.plus;extra+=` +${a.plus} from the Detector`;a.plus=0}if(a.dbl){d*=2;extra+=', doubled by Times Tonic';a.dbl=false}
+ if(!pierce)d=powered(d,pw);   // after the boosts, so they can't rescue missed math
  say(`${a.name} uses ${label}: ${d} damage${extra}!`);
  const t=foe(),over=await hit('O',d,pierce);if(over)return;
  if(lock&&t.hp>0){t.locked=true;say(`${t.name} is locked and will skip its next turn!`);render();await wait(1300)}
@@ -1136,7 +1139,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#rep button');if
  if(r=='csv')return copyOut(csv(),'Raw data');
  if(r=='clear'){if(!RCLR){RCLR=true;return drawReport()}LOG=[];saveLog();RCLR=false;return drawReport()}});
 
-const HOW=['You and Robo-Rival each get 3 Raizinators. Knock out all 3 of theirs to win.','On your turn, pick an attack. Quick attacks need no math. Math attacks hit harder: work out the answer step by step.','Before you attack, you can play one Assistinator card from your hand, and also attach one Gear card.','Gear stays on your Raizinator. Two Gear and it evolves: more HP, bigger attacks and harder math! Robo-Rival gets Gear every other turn, so watch out.','Stuck? Tap Show hint. Get every step right on the first try, with no hint, to earn a Brain Star.','Robo-Rival sometimes fibs about its math, or boasts about decimals. Tap Wrong! to catch it and block the attack.','There is no timer. Take your time. Tap a speaker button to hear anything read out loud.','Want a human rival? Tap 🤝 Play a friend to battle someone on another phone or tablet, taking turns.'];
+const HOW=['You and Robo-Rival each get 3 Raizinators. Knock out all 3 of theirs to win.','On your turn, pick an attack. Quick attacks need no math. Math attacks hit harder: work out the answer step by step. Every answer you miss makes the attack weaker.','Before you attack, you can play one Assistinator card from your hand, and also attach one Gear card.','Gear stays on your Raizinator. Two Gear and it evolves: more HP, bigger attacks and harder math! Robo-Rival gets Gear every other turn, so watch out.','Stuck? Tap Show hint. Get every step right on the first try, with no hint, to earn a Brain Star.','Robo-Rival sometimes fibs about its math, or boasts about decimals. Tap Wrong! to catch it and block the attack.','There is no timer. Take your time. Tap a speaker button to hear anything read out loud.','Want a human rival? Tap 🤝 Play a friend to battle someone on another phone or tablet, taking turns.'];
 /* ---------- Choose your team, with a "practice this" flag from his own results ---------- */
 function topicStats(){const by={};for(const e of LOG){if(e.src!='battle'||!e.topic)continue;(by[e.topic]=by[e.topic]||[]).push(e.ok&&!e.hint?1:0)}
  const out={};for(const k in by){const a=by[k].slice(-10);out[k]={n:a.length,pct:Math.round(100*a.reduce((x,y)=>x+y,0)/a.length)}}return out}
@@ -1285,14 +1288,14 @@ async function netRx(m){if(!NET||!m)return;
  if(m.t=='bye'){netLost(`${NET.opp} stopped playing together.`)}}
 
 /* Setup: each player picks a team and a starter, then the host flips a coin */
-async function netGame(){NET.round++;const r=NET.round;stopMirror();unspect();GID=Date.now();GN=0;GT0=Date.now();
+async function netGame(){NET.round++;NET.mine=null;const r=NET.round;stopMirror();unspect();GID=Date.now();GN=0;GT0=Date.now();
  S={P:{team:[],act:0,hand:[],deck:makeDeck()},O:{team:[],act:0},turn:'O',setup:true,usedA:false,usedG:false,oTurns:0,busy:true,stars:0,over:false};
  const mine=await teamPick();if(!NET||NET.round!=r)return;
  S.P.team=(mine||shuffle(live()).slice(0,3)).map(mk);draw(4);render();say('Pick the Raizinator you want to start with.',1);await choose('start');
- netSend({t:'ready',r,team:pack(S.P.team),act:S.P.act});NET.mine={team:S.P.team,act:S.P.act};
+ netSend({t:'ready',r,team:pack(S.P.team),act:S.P.act});NET.mine={r};
  if(NET.ready[r]){S.O.team=unpack(NET.ready[r].team);S.O.act=NET.ready[r].act}
  render();say(`Waiting for ${NET.opp} to get ready…`,1);if(NET.host)netTryGo()}
-function netTryGo(){const r=NET.round,o=NET.ready[r];if(!o||!NET.mine||!S||!S.setup)return;const first=Math.random()<.5?'host':'guest';const m={t:'go',r,first};netSend(m);netGo(m)}
+function netTryGo(){const r=NET.round,o=NET.ready[r];if(!o||!NET.mine||NET.mine.r!==r||!S||!S.setup)return;const first=Math.random()<.5?'host':'guest';const m={t:'go',r,first};netSend(m);netGo(m)}
 function netGo(m){if(m.r!==NET.round||!S||!S.setup)return;const o=NET.ready[m.r];S.O.team=unpack(o.team);S.O.act=o.act;S.setup=false;
  const meFirst=(m.first=='host')==NET.host;
  if(meFirst){S.turn='P';S.busy=false;startMirror();render();say(`You go first! Go, ${me().name}! Play an Assistinator if you like, then pick an attack.`,1)}
