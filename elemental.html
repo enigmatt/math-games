@@ -364,10 +364,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canClose()){close()
    Each device deals and keeps its own hand and deck. The other one only knows how many cards there are,
    and learns what a card is when it is played. Moves are sent as commands and checked by the same rules.
    Test without internet: add ?net=bc and open two tabs in the same browser. */
+const VER=5;               // raise this whenever a rule or message changes: both devices must match
 const CODEABC='ABCDEFGHJKMNPQRSTUVWXYZ';
 let WAKE=null;
 const wakeOn=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible')WAKE=await navigator.wakeLock.request('screen')}catch(e){}};
-document.addEventListener('visibilitychange',()=>{if(!NET)return;wakeOn();if(document.visibilityState==='visible'&&!NET.live&&NET.wake)NET.wake()});
+document.addEventListener('visibilitychange',()=>{if(!NET)return;wakeOn();if(document.visibilityState==='visible'&&!NET.live&&NET.wake)NET.wake();if(document.visibilityState==='visible'&&NET&&NET.rl)NET.rl.wake()});
 const addScript=(src,sri)=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.integrity=sri;s.crossOrigin='anonymous';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)});
 const loadPeer=()=>window.Peer||NETBC?Promise.resolve():addScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR');
 function netSend(o){try{if(NET&&NET.live)NET.tx(o)}catch(e){}}
@@ -395,7 +396,7 @@ function netCmd(c){
   render()}
 function netRx(m){if(!NET||!m||typeof m!=='object')return;
   if(m.t==='vc'){vcRx(m);return}
-  if(m.t==='hi'){NET.opp=esc(m.name||'')||'Friend';NET.live=true;wakeOn();vcInit();vcDraw();if(!NET.started){NET.started=true;netDeal()}return}
+  if(m.t==='hi'){if(m.v!==VER)return netLost('The two devices have different versions of the game. Refresh the page on both and try again.');NET.opp=esc(m.name||'')||'Friend';NET.live=true;wakeOn();vcInit();vcDraw();if(!NET.started){NET.started=true;netDeal()}return}
   if(m.t==='ready'){if(Number.isInteger(m.r)&&Number.isInteger(m.redo)){NET.ready[m.r]=Math.max(0,Math.min(5,m.redo));netTryGo()}return}
   if(m.t==='go'){if(!NET.host)netGo(m);return}
   if(m.t==='cmd'){if(NET.on&&m.r===NET.round)netCmd(m.c);return}
@@ -406,10 +407,43 @@ function netQuit(){netSend({t:'bye'});const n=NET;vcEnd();NET=null;
 function netWire(n,send,onData,onClose){n.tx=send;onData(m=>{if(NET===n)netRx(m)});onClose(()=>{if(NET===n)netLost(`Lost the connection to ${n.opp}. Check that both devices are awake and online.`)})}
 function netBase(name,host){vcEnd();if(NET)try{NET.close()}catch(e){}NET={name,host,opp:'Friend',me:0,round:0,ready:{},mine:null,on:false,live:false,started:false,tx:()=>{},close:()=>{}};return NET}
 const newCode=()=>Array.from({length:4},()=>CODEABC[Math.floor(Math.random()*CODEABC.length)]).join('');
+/* ===== RELAY: the detour for when a network blocks the direct link =====
+   Moves go through two free public message relays at once, so one can be down. Anyone could read those,
+   so every message is encrypted (AES-GCM) with a random key that the joining device makes for this game.
+   The key travels with the direct-link set-up, never through the relays. Messages are numbered, repeated until
+   they are confirmed, and delivered once and in order, so a short dropout does not end the game. */
+const RELAYS=window.__relays||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const loadMqtt=()=>window.mqtt?Promise.resolve():addScript('https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.min.js','sha384-lZUG9jmSBWAyKNozVczkWRUdfxVgKyhOKY1Do0G71s6q+DxHIsq+JAHZNGb9nFoO');
+const okPass=p=>!!p&&/^[0-9a-f]{32}$/.test(p.k)&&/^[0-9a-f]{32}$/.test(p.t);
+async function openRelay(pass,host,got,lost){
+  await loadMqtt();
+  const te=new TextEncoder(),td=new TextDecoder(),key=await crypto.subtle.importKey('raw',Uint8Array.from(pass.k.match(/../g),h=>parseInt(h,16)),'AES-GCM',false,['encrypt','decrypt']);
+  const me=host?'h':'j',them=host?'j':'h',topic='elemental-game/'+pass.t+'/';
+  let out=[],seq=0,want=1,last=Date.now(),tick=Date.now(),beat=0,closed=false;const hold=new Map();
+  const cs=RELAYS.map(u=>{const c=window.mqtt.connect(u,{clientId:'elg-'+hex(8),clean:true,keepalive:20,reconnectPeriod:2000,connectTimeout:8000});
+    c.on('connect',()=>c.subscribe(topic+them,()=>again()));c.on('error',()=>{});c.on('message',(t,p)=>take(p));return c});
+  async function raw(o){try{const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(me)},key,te.encode(JSON.stringify(o))));
+    let b='';for(const x of iv)b+=String.fromCharCode(x);for(const x of ct)b+=String.fromCharCode(x);const pkt=btoa(b);
+    for(const c of cs)if(c.connected)c.publish(topic+me,pkt)}catch(e){}}
+  async function take(p){let o;try{const b=Uint8Array.from(atob(td.decode(p)),c=>c.charCodeAt(0));
+      o=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:te.encode(them)},key,b.slice(12))))}catch(e){return}
+    if(closed)return;last=Date.now();
+    if(o.a)out=out.filter(x=>x.n>o.a);
+    if(o.n){if(o.n>=want&&o.n<want+500)hold.set(o.n,o.b);
+      while(!closed&&hold.has(want)){const b=hold.get(want);hold.delete(want);want++;got(b)}
+      raw({a:want-1})}}
+  const again=()=>out.forEach(raw);
+  const timer=setInterval(()=>{const now=Date.now();if(now-tick>10000)last=now;tick=now;      // a long gap means this device was asleep
+    again();if(++beat%4===0)raw({p:1});if(now-last>90000){close();lost()}},1500);
+  function close(){if(closed)return;closed=true;clearInterval(timer);setTimeout(()=>cs.forEach(c=>c.end(true)),600)}
+  return{send(b){const x={n:++seq,b};out.push(x);raw(x)},close,wake(){last=Date.now();cs.forEach(c=>{if(!c.connected)c.reconnect()});again()}}}
+const relayLost=n=>()=>{if(NET===n&&n.live)netLost(`Lost the connection to ${n.opp}. Check that both devices are awake and online.`)};
+
 async function netHost(name){const code=newCode(),n=netBase(name,true);
   const showCode=()=>{if(NET!==n||n.live)return;V={sheet:'home',net:'code',code,boost:0};render()};
   if(NETBC){const bc=new BroadcastChannel('el-'+code);n.close=()=>bc.close();n.tx=o=>bc.postMessage(o);showCode();
-    bc.onmessage=ev=>{const m=ev.data;if(m.t==='join'&&!n.live){bc.postMessage({t:'hi',name});n.live=true}if(n.live)netRx(m)};return}
+    bc.onmessage=ev=>{const m=ev.data;if(m.t==='join'&&!n.live){bc.postMessage({t:'hi',name,v:VER});n.live=true}if(n.live)netRx(m)};return}
   nmsg('Connecting…');try{await loadPeer()}catch(e){return nmsg('Couldn’t load the connection helper. Is this device online?',1)}
   if(NET!==n)return;
   const id='elemental-'+code;let peer,tries=0,timer=0;
@@ -418,6 +452,12 @@ async function netHost(name){const code=newCode(),n=netBase(name,true);
   const again=()=>{if(NET!==n||n.live)return;clearTimeout(timer);nmsg('Reconnecting…');
     timer=setTimeout(()=>{if(NET!==n||n.live)return;tries++;if(peer.destroyed)open();else if(peer.disconnected)try{peer.reconnect()}catch(e){peer.destroy();open()}},Math.min(5000,500+tries*1000))};
   n.wake=()=>{if(n.live||n.conn||!n.shown)return;tries=0;if(!peer.destroyed&&!peer.disconnected)peer.disconnect();else again()};
+  /* Listen on the relay too, in case the direct link is blocked. The joining device decides which one to use. */
+  async function hostRelay(pass){if(n.pass===pass.k)return;n.pass=pass.k;if(n.rl){n.rl.close();n.rl=null}
+    try{const rl=await openRelay(pass,true,m=>{if(NET!==n||n.rl!==rl)return;
+        if(!n.live){const c=n.conn;n.conn=null;if(c)try{c.close()}catch(e){}n.tx=o=>rl.send(o);rl.send({t:'hi',name,v:VER})}
+        netRx(m)},relayLost(n));
+      if(NET!==n||n.live||n.pass!==pass.k)rl.close();else n.rl=rl}catch(e){n.pass=''}}
   function open(){const p=peer=new Peer(id);
     p.on('open',()=>{if(NET!==n||peer!==p)return;clearTimeout(timer);tries=0;if(!n.shown){n.shown=true;wakeOn();showCode()}nmsg('Waiting for the other player…')});
     p.on('disconnected',()=>{if(peer===p&&n.shown)again()});
@@ -426,39 +466,47 @@ async function netHost(name){const code=newCode(),n=netBase(name,true);
       if(n.shown){if(err.type!=='webrtc')again();return}
       nmsg('Connection problem: '+err.type+'. Tap the button to try again.',1);p.destroy();NET=null});
     p.on('connection',conn=>{if(n.live){conn.close();return}
+      if(okPass(conn.metadata))hostRelay(conn.metadata);
       const old=n.conn;n.conn=conn;if(old)try{old.close()}catch(e){}          // a newer try replaces one that got stuck
       nmsg('Found the other player. Connecting…');
       conn.on('error',()=>{if(NET===n&&n.live&&n.conn===conn)netLost('The connection dropped.')});
-      conn.on('open',()=>{if(n.conn!==conn||n.live){conn.close();return}netWire(n,o=>conn.send(o),f=>conn.on('data',f),f=>conn.on('close',f));conn.send({t:'hi',name})});
+      conn.on('open',()=>{if(n.conn!==conn||n.live){conn.close();return}if(n.rl){n.rl.close();n.rl=null}n.pass='';netWire(n,o=>conn.send(o),f=>conn.on('data',f),f=>conn.on('close',f));conn.send({t:'hi',name,v:VER})});
       setTimeout(()=>{if(!n.live&&n.conn===conn){n.conn=null;conn.close();nmsg('Waiting for the other player…')}},15000)})}
-  n.close=()=>{clearTimeout(timer);peer.destroy()};open()}
+  n.close=()=>{clearTimeout(timer);peer.destroy();if(n.rl)n.rl.close()};open()}
 async function netJoin(name,code){const n=netBase(name,false);nmsg('Looking for game '+code+'…');
-  if(NETBC){const bc=new BroadcastChannel('el-'+code);n.close=()=>bc.close();n.tx=o=>bc.postMessage(o);bc.onmessage=ev=>netRx(ev.data);bc.postMessage({t:'join'});bc.postMessage({t:'hi',name});return}
+  if(NETBC){const bc=new BroadcastChannel('el-'+code);n.close=()=>bc.close();n.tx=o=>bc.postMessage(o);bc.onmessage=ev=>netRx(ev.data);bc.postMessage({t:'join'});bc.postMessage({t:'hi',name,v:VER});return}
   try{await loadPeer()}catch(e){return nmsg('Couldn’t load the connection helper. Is this device online?',1)}
   if(NET!==n)return;
-  const T0=Date.now(),LIMIT=60000;let peer,conn=null,timer=0,met=false;
-  const fail=t=>{clearTimeout(timer);if(NET===n){NET=null;nmsg(t,1);joinBusy(false)}peer.destroy()};
+  const T0=Date.now(),LIMIT=60000;pass={k:hex(16),t:hex(16)};let peer,conn=null,timer=0;
+  const fail=t=>{clearTimeout(timer);if(n.rl)n.rl.close();if(NET===n){NET=null;nmsg(t,1);joinBusy(false)}peer.destroy()};
   const later=ms=>{clearTimeout(timer);timer=setTimeout(attempt,ms)};
   const over=()=>Date.now()-T0>LIMIT;
-  function attempt(){if(NET!==n||n.live)return;
-    if(over())return fail(met?'The two devices found each other, but the network won’t let them connect. Put both on the same Wi-Fi and try again.':`Couldn’t find game ${code}. Check the letters, and keep the code showing on the other device.`);
+  /* The other device answered, but the direct link did not open: take the detour */
+  async function detour(){if(NET!==n||n.live||n.detour)return;n.detour=true;clearTimeout(timer);const c=conn;conn=null;if(c)try{c.close()}catch(e){}
+    nmsg('This network blocks the direct link. Taking the detour…');
+    const no='The detour didn’t work either. Check that both devices are online, refresh the page on both, and try again.';
+    timer=setTimeout(()=>{if(NET===n&&!n.live)fail(no)},40000);
+    try{const rl=await openRelay(pass,false,m=>{if(NET!==n)return;clearTimeout(timer);netRx(m)},relayLost(n));
+      if(NET!==n)return rl.close();n.rl=rl;n.tx=o=>rl.send(o);rl.send({t:'hi',name,v:VER})}catch(e){if(NET===n)fail(no)}}
+  function attempt(){if(NET!==n||n.live||n.detour)return;
+    if(over())return fail(`Couldn’t find game ${code}. Check the letters, and keep the code showing on the other device.`);
     if(peer.destroyed)return openPeer();
     if(peer.disconnected){try{peer.reconnect()}catch(e){peer.destroy();openPeer()}return later(5000)}
     if(!peer.open)return later(1000);
     if(conn)try{conn.close()}catch(e){}
-    const c=conn=peer.connect('elemental-'+code,{reliable:true});
-    const seen=setInterval(()=>{if(conn!==c||n.live)return clearInterval(seen);const pc=c.peerConnection;if(pc&&pc.remoteDescription){clearInterval(seen);met=true;nmsg('Found it. Connecting…')}},300);
+    const c=conn=peer.connect('elemental-'+code,{reliable:true,metadata:pass});
+    const seen=setInterval(()=>{if(conn!==c||n.live)return clearInterval(seen);const pc=c.peerConnection;if(pc&&pc.remoteDescription){clearInterval(seen);nmsg('Found it. Connecting…');setTimeout(()=>{if(conn===c)detour()},7000)}},300);
     c.on('error',()=>{if(NET===n&&n.live&&conn===c)netLost('The connection dropped.')});
-    c.on('open',()=>{if(conn!==c||NET!==n)return;clearTimeout(timer);netWire(n,o=>c.send(o),f=>c.on('data',f),f=>c.on('close',f));c.send({t:'hi',name})});
+    c.on('open',()=>{if(conn!==c||NET!==n)return;clearTimeout(timer);netWire(n,o=>c.send(o),f=>c.on('data',f),f=>c.on('close',f));c.send({t:'hi',name,v:VER})});
     later(16000)}
   function openPeer(){const p=peer=new Peer();
     p.on('open',()=>{if(peer===p)attempt()});
-    p.on('disconnected',()=>{if(peer===p&&NET===n&&!n.live)later(1000)});
-    p.on('error',err=>{if(NET!==n||n.live||peer!==p)return;
+    p.on('disconnected',()=>{if(peer===p&&NET===n&&!n.live&&!n.detour)later(1000)});
+    p.on('error',err=>{if(NET!==n||n.live||n.detour||peer!==p)return;
       if(err.type==='peer-unavailable')nmsg(`Can’t see game ${code} yet. Keep the code showing on the other device. Still trying…`);
       later(2000)})
     later(8000)}
-  n.close=()=>{clearTimeout(timer);peer.destroy()};n.wake=()=>later(300);joinBusy(true);openPeer()}
+  n.close=()=>{clearTimeout(timer);peer.destroy();if(n.rl)n.rl.close()};n.wake=()=>{if(!n.detour)later(300)};joinBusy(true);openPeer()}
 const joinBusy=b=>document.querySelectorAll('[data-a=njoin],[data-a=nhost]').forEach(e=>e.disabled=b);
 /* Closing or leaving the page tells the other player straight away and lets go of the microphone */
 window.addEventListener('pagehide',()=>{if(NET&&NET.live){netSend({t:'bye'});netLost('You left the game.')}});
