@@ -86,6 +86,13 @@ const BEAST={
   'Earth Caller':{n:'Spore Toad',f:'spore-toad',y:25},'Fire Caller':{n:'Ember Fox',f:'ember-fox',y:20},'Water Caller':{n:'Siren Jellyfish',f:'siren-jellyfish',y:10},
   'Void Caller':{n:'Eclipse Raven',f:'eclipse-raven',y:25},'Ice Caller':{n:'Aurora Crane',f:'aurora-crane',y:14},'Lightning Caller':{n:'Thunder Chameleon',f:'thunder-chameleon',y:12}
 };
+/* Special skills that belong to one beast. A fused beast keeps both. The rules for each are marked SKILL below. */
+const SKILL={
+  'Earth Caller':{n:'Healing spores',t:'At the start of your turn, your other beasts each heal 1 damage.'},
+  'Void Tank':{n:'Energy thief',t:'When its attack gets through, it steals 1 energy from the other player.'},
+  'Lightning Scout':{n:'Quick spark',t:'Its small attack is free.'},
+  'Void Caller':{n:'Eclipse',t:'When you play it, the arena goes back to normal.'}
+};
 const HELPERS={
   Heal:  {count:5,heal:5,text:'Heals 5 damage on one of your beasts.'},
   Power: {count:4,power:3,text:'One of your beasts gets +3 attack this turn.'},
@@ -95,8 +102,8 @@ const HELPERS={
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const ROLE=Object.keys(ROLES),BEASTS=ELEMENTS.length*ROLE.length,hidden=()=>({id:0,kind:'hidden'});
 const beastId=(owner,el,role)=>owner*100+ELEMENTS.indexOf(el)*ROLE.length+ROLE.indexOf(role)+1;     // the same on both devices
-function mkBeast(owner,el,role){const r=ROLES[role];
-  return{id:beastId(owner,el,role),o:owner,kind:'beast',el,role,hp:r.hp,dmg:0,def:r.def,broken:false,atk:r.atk.map(a=>({...a})),life:r.life,weak:r.weak,arena:r.arena,guard:!!r.guard,att:0,power:0,fused:false}}
+function mkBeast(owner,el,role){const r=ROLES[role],free=el==='Lightning'&&role==='Scout';      // SKILL Quick spark
+  return{id:beastId(owner,el,role),o:owner,kind:'beast',el,role,hp:r.hp,dmg:0,def:r.def,broken:false,atk:r.atk.map((a,i)=>({...a,c:free&&i===0?0:a.c})),life:r.life,weak:r.weak,arena:r.arena,guard:!!r.guard,att:0,power:0,fused:false}}
 function makeDeck(owner=0){
   const d=[];let n=owner*100+50;
   for(const el of ELEMENTS)for(const role of ROLE)d.push(mkBeast(owner,el,role));
@@ -117,16 +124,22 @@ function newGame(d=[deal(0),deal(1)],first=Math.random()<.5?0:1,names=['Player 1
 }
 function say(S,t){S.log.unshift(`Turn ${S.turn}: ${t}`)}
 function draw(p){if(p.deck.length)p.hand.push(p.deck.shift())}
-function begin(S){const p=S.p[S.cur];S.attacked=false;draw(p);p.gain=RULES.freeEnergy+p.field.length;p.energy+=p.gain;}
+function begin(S){const p=S.p[S.cur];S.attacked=false;draw(p);p.gain=RULES.freeEnergy+p.field.length;p.energy+=p.gain;p.healed=0;
+  const toad=p.field.find(b=>has(b,'Earth Caller'));            // SKILL Healing spores
+  if(toad){for(const b of p.field)if(b!==toad&&b.dmg>0){b.dmg--;p.healed++}
+    if(p.healed)say(S,`${nm(toad)} healed ${p.healed===1?'1 beast':p.healed+' beasts'}.`)}}
 const kinds=b=>b.role.split(' + ').map(x=>`${b.el} ${x}`);          // a fused beast has two
 const nm=b=>{const k=kinds(b);if(k.length===1)return BEAST[k[0]]?BEAST[k[0]].n:k[0];
   return `${b.el} ${k.map(x=>(BEAST[x]?BEAST[x].n:x).split(' ').pop()).join(' + ')}`};
+const has=(b,k)=>kinds(b).includes(k);
 const tag=b=>nm(b)===`${b.el} ${b.role}`?'':`${b.el} ${b.role}`;     // element and kind, when the name does not say it
 const find=(p,id)=>p.field.find(b=>b.id===id);
 const inArena=(S,b)=>S.arena&&S.arena.el===b.el;
 const costOf=(b,i)=>Math.max(0,b.atk[i].c-b.att);
 function playBeast(S,id){const p=S.p[S.cur],i=p.hand.findIndex(c=>c.id===id&&c.kind==='beast');
-  if(i<0||p.field.length>=RULES.field)return false;const b=p.hand.splice(i,1)[0];p.field.push(b);p.played.push(b.id);say(S,`${S.names[S.cur]} played ${nm(b)}.`);return true}
+  if(i<0||p.field.length>=RULES.field)return false;const b=p.hand.splice(i,1)[0];p.field.push(b);p.played.push(b.id);say(S,`${S.names[S.cur]} played ${nm(b)}.`);
+  if(has(b,'Void Caller')&&S.arena){S.arena=null;say(S,`${nm(b)} turned the arena back to normal.`)}      // SKILL Eclipse
+  return true}
 function canTarget(S,role,b,first){
   if(role==='Heal')return b.dmg>0;if(role==='Power')return !S.attacked&&S.p[1-S.cur].field.length>0;if(role==='Shield')return true;
   if(role==='Fusion'){if(b.fused)return false;if(first)return b.id!==first.id&&b.el===first.el;return S.p[S.cur].field.some(o=>o.id!==b.id&&!o.fused&&o.el===b.el)}}
@@ -167,6 +180,7 @@ function resolve(S,boost){const o=S.p[1-S.cur],{aid,tid,total}=S.pend,a=find(S.p
     if(t.dmg>=t.hp){R.ko=true;R.life=t.life;o.field.splice(o.field.indexOf(t),1);o.life=Math.max(0,o.life-t.life);
       if(S.arena&&S.arena.by===t.id){S.arena=null;R.arenaEnd=true}}}
   say(S,R.dmg?`${R.a} hit ${R.t}: ${total} attack, ${d.total} defense, ${R.dmg} damage.${R.ko?` Knocked out! ${S.names[1-S.cur]} lost ${R.life} life.`:''}`:`${R.t} blocked ${R.a}: ${total} attack, ${d.total} defense.`);
+  if(R.dmg&&has(a,'Void Tank')&&o.energy>0){o.energy--;S.p[S.cur].energy++;R.steal=1;say(S,`${R.a} stole 1 energy.`)}      // SKILL Energy thief
   a.power=0;S.pend=null;check(S);return R}
 function check(S){S.p.forEach((p,i)=>{if(S.winner!==null)return;
   if(p.life<=0){S.winner=1-i;S.why=`${S.names[i]} has no life points left.`}
@@ -232,14 +246,15 @@ function render(){
   ${row(me,true)}${who(m,true)}
   <div id="msg" role="status">${V.pick?V.pick.text:V.msg||(playing()&&S.cur!==m?S.log[0]||`${S.names[1-m]} is playing.`:'Tap a card in your hand to play it, or a beast to attack.')}</div>
   <div id="hand">${hide?'':me.hand.map(c=>c.kind==='beast'
-    ?`<button class="slot e-${c.el}" data-a="card" data-id="${c.id}">${art(c)}${title(c)}<span>Health ${c.hp}</span><span>Defense ${c.def}</span>${c.arena?'<span>Arena skill</span>':c.guard?'<span>Guard skill</span>':''}</button>`
+    ?`<button class="slot e-${c.el}" data-a="card" data-id="${c.id}">${art(c)}${title(c)}<span>Health ${c.hp}</span><span>Defense ${c.def}</span>${c.arena?'<span>Arena skill</span>':c.guard?'<span>Guard skill</span>':''}${skills(c).map(k=>`<span><b>${k.n}</b></span>`).join('')}</button>`
     :`<button class="slot e-Helper" data-a="card" data-id="${c.id}"><b>${c.role}</b><span>Helper</span></button>`).join('')}</div>
   <div id="foot">${V.pick?'<button class="main" data-a="cancel">Cancel</button>':`<button class="main" data-a="end" ${myTurn()?'':'disabled'}>${S.cur===m?'End turn':`Waiting for ${S.names[1-m]}`}</button>`}</div>`;
   $('#hand').scrollLeft=sx;
   sheet();
   if(!NET)try{localStorage.setItem(KEY,JSON.stringify({S,home:V.sheet==='home'}))}catch(e){}
 }
-function details(b){return `${art(b,1)}<div class="head e-${b.el}"><h2>${nm(b)}</h2>${tag(b)?`<p>${tag(b)}</p>`:''}<p>Health ${b.hp-b.dmg}/${b.hp}, ${b.broken?'defense broken':'defense '+b.def}</p><p>${weakText(b)}</p>${b.guard?`<p>Guard skill: each energy blocks ${RULES.guard}</p>`:''}<p>If it is knocked out, its owner loses ${b.life} life</p>${b.att?`<p>${b.att} energy attached</p>`:''}</div>`}
+const skills=b=>kinds(b).map(k=>SKILL[k]).filter(Boolean);
+function details(b){return `${art(b,1)}<div class="head e-${b.el}"><h2>${nm(b)}</h2>${tag(b)?`<p>${tag(b)}</p>`:''}<p>Health ${b.hp-b.dmg}/${b.hp}, ${b.broken?'defense broken':'defense '+b.def}</p><p>${weakText(b)}</p>${b.guard?`<p>Guard skill: each energy blocks ${RULES.guard}</p>`:''}<p>If it is knocked out, its owner loses ${b.life} life</p>${b.att?`<p>${b.att} energy attached</p>`:''}${skills(b).map(k=>`<p><b>${k.n}:</b> ${k.t}</p>`).join('')}</div>`}
 const list=b=>`<ul>${b.atk.map(x=>`<li>${x.n}: ${x.p} attack, costs ${x.c} energy</li>`).join('')}${b.arena?`<li>Arena skill: turns the arena to ${b.el}, costs ${RULES.arenaCost} energy</li>`:''}</ul>`;
 const blockText=(t,p)=>{const e=Math.min(p.energy,RULES.blockMax);return e*(t.guard?RULES.guard:1)};
 function homeSheet(){
@@ -255,16 +270,16 @@ function sheet(){
   else if(V.res){const r=V.res;
     h=`<h2>${r.ko?`${r.t} is knocked out!`:r.dmg?`${r.dmg} damage!`:'Blocked!'}</h2><p>${r.a} attacked with ${r.atk}. ${r.t} had ${r.def} defense.</p>
     <p>${r.dmg?`${r.atk} − ${r.def} = ${r.dmg} damage${r.ko?'.':', and the defense is broken.'}`:'The attack was not bigger than the defense, so nothing gets through.'}</p>
-    ${r.ko?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${btn('close','Continue',{c:'go'})}`}
+    ${r.ko?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.steal?`<p><b>${r.a} steals 1 energy!</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${btn('close','Continue',{c:'go'})}`}
   else if(V.sheet==='log')h=logs();
   else if(V.sheet==='wait')h=`<h2>New game</h2><p id="nmsg" role="status">Waiting for ${NET?NET.opp:'the other player'} to tap Play again…</p>${btn('netq','Stop playing together',{c:'back'})}`;
   else if(S.phase==='over'){full=true;h=`<h2>${S.names[S.winner]} wins!</h2><p>${S.why} The game took ${S.turn} turns.</p>${btn(playing()?'again':'new','Play again',{c:'go'})}${btn('log','See the history',{c:'back'})}${playing()?btn('netq','Stop playing together',{c:'back'}):''}`}
-  else if(S.phase==='pass'){full=true;h=`<h2>${S.names[S.cur]}, your turn</h2><p>Pass the screen to ${S.names[S.cur]}. You draw a card and get ${gainText(me)}.</p>${btn('ready','I’m ready',{c:'go'})}`}
+  else if(S.phase==='pass'){full=true;h=`<h2>${S.names[S.cur]}, your turn</h2><p>Pass the screen to ${S.names[S.cur]}. You draw a card and get ${gainText(me)}.</p>${healText(me)}${btn('ready','I’m ready',{c:'go'})}`}
   else if(S.pend&&playing()&&S.cur===m){const t=find(op,S.pend.tid);h=`<h2>Attacking ${nm(t)}</h2>${sum(S.pend,'Attack')}<p>Waiting for ${opn} to decide about blocking…</p>`}
   else if(S.pend){const t=find(op,S.pend.tid),d=defenseSum(S,t,V.boost);
     h=`<h2>${opn}, block?</h2><p>Your ${nm(t)} has ${t.hp-t.dmg} health left. You have ${op.energy} energy and can use up to ${RULES.blockMax} to block.${t.guard?` <b>It has the Guard skill, so each energy blocks ${RULES.guard}.</b>`:''}</p>${sum(S.pend,'Attack')}${sum(d,'Defense')}${step(Math.min(op.energy,RULES.blockMax))}
     <p><b>${S.pend.total>d.total?`${S.pend.total-d.total} damage gets through${S.pend.total-d.total>=t.hp-t.dmg?`. ${nm(t)} is knocked out!`:'.'}`:'Fully blocked.'}</b></p>${btn('resolve',V.boost?`Block with ${V.boost} energy`:'Spend no energy',{c:'go'})}`}
-  else if(V.sheet==='turn')h=`<h2>Your turn!</h2><p>You get ${gainText(me)}.</p><p>${V.drew?`You drew <b>${V.drew}</b>.`:'Your deck is empty, so you don’t draw.'}</p>${btn('close','Let’s go',{c:'go'})}`;
+  else if(V.sheet==='turn')h=`<h2>Your turn!</h2><p>You get ${gainText(me)}.</p>${healText(me)}<p>${V.drew?`You drew <b>${V.drew}</b>.`:'Your deck is empty, so you don’t draw.'}</p>${btn('close','Let’s go',{c:'go'})}`;
   else if(V.sheet==='aim'){const a=find(me,V.id),t=find(op,V.tid),c=costOf(a,V.i),x=attackSum(S,a,t,V.i,V.boost),d=defenseSum(S,t,0);
     h=`<h2>Attack ${nm(t)}</h2>${sum(x,'Attack')}<p>Its defense is ${d.total} and it has ${t.hp-t.dmg} health left. ${opn} can add up to ${blockText(t,op)} more by blocking.</p>${step(me.energy-c)}
     ${btn('fire',`Attack for ${c+V.boost} energy`,{c:'go'})}${btn('close','Cancel',{c:'back'})}`}
@@ -290,11 +305,13 @@ function sheet(){
     <li>An arena lasts until its beast is knocked out or another beast changes it.</li>
     <li>Whoever goes second starts with ${RULES.secondEnergy} extra energy.</li>
     <li>If you have no beasts left anywhere, you lose.</li></ul>
+    <p><b>Special skills:</b></p><ul>${Object.keys(SKILL).map(k=>`<li><b>${BEAST[k].n}, ${SKILL[k].n}:</b> ${SKILL[k].t}</li>`).join('')}</ul>
     <p><b>Who beats who:</b> ${ELEMENTS.map(e=>`${e} beats ${beats(e)}`).join(', ')}.</p>${btn('close','Close',{c:'go'})}`;
   const v=$('#veil'),was=v.hidden;v.hidden=!h;v.classList.toggle('full',full);const el=$('#sheet');
   if(sheet.h!==h){const k=(V.sheet||S.phase)+(V.net||''),y=el.scrollTop;el.innerHTML=h;el.scrollTop=sheet.k===k?y:0;sheet.h=h;sheet.k=k}
   if(h&&was)el.focus({preventScroll:true});
 }
+const healText=p=>p.healed?`<p>Healing spores: ${p.healed===1?'1 of your beasts':p.healed+' of your beasts'} healed 1 damage.</p>`:'';
 const gainText=p=>`${p.gain} energy: ${RULES.freeEnergy} free${p.gain>1?` and ${p.gain-1} from your beasts`:''}`;
 const logs=()=>`<h2>History</h2>${S.log.length?`<ul>${S.log.map(l=>`<li>${l}</li>`).join('')}</ul>`:'<p>Nothing has happened yet.</p>'}${btn('close','Close',{c:'go'})}`;
 const close=()=>{V={boost:0}};
@@ -318,7 +335,7 @@ function act(a,el){
   else if(a==='rules'||a==='log')V={sheet:a,boost:0};
   else if(a==='close'||a==='cancel')close();
   else if(a==='card')V={sheet:'card',id,boost:0};
-  else if(a==='play'){const c=me.hand.find(x=>x.id===V.id);move({k:'play',el:c.el,role:c.role});close();V.msg=`${nm(c)} is in play.`}
+  else if(a==='play'){const c=me.hand.find(x=>x.id===V.id),was=S.arena;move({k:'play',el:c.el,role:c.role});close();V.msg=`${nm(c)} is in play${was&&!S.arena?', and the arena is back to normal':''}.`}
   else if(a==='use'){const c=me.hand.find(x=>x.id===V.id);V={boost:0,pick:{type:'helper',role:c.role,text:c.role==='Fusion'?'Tap the first beast to fuse.':`Tap the beast that gets ${c.role}.`}}}
   else if(a==='beast'){const mine=el.dataset.m==='1';
     if(!V.pick)V={sheet:'beast',id,boost:0};
