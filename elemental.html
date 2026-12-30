@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Elemental card game</title>
-<meta name="claude:search" content="A two-player creature battle card game played on one shared screen or on two devices joined by a 4-letter code. Players put beasts on a field, collect energy, attack, block, change the arena to an element and fuse two beasts. Plain coloured cards with no artwork, on a board that changes colour with the arena. Similar to Pokemon or Yu-Gi-Oh style trading card games.">
+<meta name="claude:search" content="A two-player creature battle card game played on one shared screen or on two devices joined by a 4-letter code. Players put beasts on a field, collect energy, attack, block, change the arena to an element and fuse two beasts. Coloured cards with fantasy animal paintings, on a board that changes colour with the arena. Similar to Pokemon or Yu-Gi-Oh style trading card games.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:dark;--field:#2d2830;--deep:#1d191f;--ink:#fbf7f2;--soft:#d3cad2;--go:#fbf7f2}
@@ -28,7 +28,7 @@ header{display:flex;align-items:center;gap:8px}h1{font-size:16px;font-weight:700
 .who{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;font-size:15px}.who b{font-size:17px}.who .num{font-weight:700;font-size:20px}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .slot{min-height:82px;padding:6px 8px;text-align:left;font-size:13px;line-height:1.25;display:flex;flex-direction:column;gap:2px;position:relative}
-.slot b{font-size:14px}.slot.empty{background:var(--deep);opacity:.55;min-height:56px;border-radius:10px;align-items:center;justify-content:center}
+.slot b{font-size:14px}.pic{display:block;width:calc(100% + 16px);height:auto;aspect-ratio:2.4;object-fit:cover;margin:-6px -8px 2px;border-radius:10px 10px 0 0}.slot.empty{background:var(--deep);opacity:.55;min-height:56px;border-radius:10px;align-items:center;justify-content:center}
 .slot.pick{outline:4px solid #fff;outline-offset:1px}.slot.dim{opacity:.35}
 .bar{height:6px;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:auto}.bar i{display:block;height:100%;background:currentColor}
 #arena{background:var(--deep);border-radius:10px;padding:8px 12px;font-size:15px}
@@ -45,6 +45,7 @@ header{display:flex;align-items:center;gap:8px}h1{font-size:16px;font-weight:700
 #sheet{background:#fbf7f2;color:#241d22;width:100%;max-width:560px;max-height:88dvh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px;display:grid;gap:12px}
 #veil.full{align-items:center;background:var(--deep)}#veil.full #sheet{border-radius:18px;width:calc(100% - 32px)}
 #sheet h2{margin:0;font-size:24px;line-height:1.1}#sheet p{margin:0}
+#sheet .big{display:block;width:100%;height:210px;object-fit:cover;border-radius:12px;background:#2d2830}
 #sheet .head{border-radius:12px;padding:12px 14px}
 .act{background:#2d2830;color:#fff;padding:10px 14px;text-align:left;width:100%}.act small{display:block;font-size:14px;opacity:.85}
 .act.go{background:#17703a;font-weight:700;text-align:center;font-size:18px}.act.back{background:#e6ddd3;color:#241d22;text-align:center}
@@ -84,7 +85,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 const ROLE=Object.keys(ROLES),BEASTS=ELEMENTS.length*ROLE.length,hidden=()=>({id:0,kind:'hidden'});
 const beastId=(owner,el,role)=>owner*100+ELEMENTS.indexOf(el)*ROLE.length+ROLE.indexOf(role)+1;     // the same on both devices
 function mkBeast(owner,el,role){const r=ROLES[role];
-  return{id:beastId(owner,el,role),kind:'beast',el,role,hp:r.hp,dmg:0,def:r.def,broken:false,atk:r.atk.map(a=>({...a})),life:r.life,weak:r.weak,arena:r.arena,guard:!!r.guard,att:0,power:0,fused:false}}
+  return{id:beastId(owner,el,role),o:owner,kind:'beast',el,role,hp:r.hp,dmg:0,def:r.def,broken:false,atk:r.atk.map(a=>({...a})),life:r.life,weak:r.weak,arena:r.arena,guard:!!r.guard,att:0,power:0,fused:false}}
 function makeDeck(owner=0){
   const d=[];let n=owner*100+50;
   for(const el of ELEMENTS)for(const role of ROLE)d.push(mkBeast(owner,el,role));
@@ -121,7 +122,7 @@ function useHelper(S,id,t1,t2){const p=S.p[S.cur],i=p.hand.findIndex(c=>c.id===i
   if(h==='Power')a.power+=HELPERS.Power.power;
   if(h==='Shield'){a.broken=false;a.def+=HELPERS.Shield.def}
   if(h==='Fusion'){if(!b||!canTarget(S,h,b,a))return false;
-    const u={id:S.nid++,kind:'beast',el:a.el,role:`${a.role} + ${b.role}`,hp:a.hp+b.hp,dmg:a.dmg+b.dmg,def:(a.broken?0:a.def)+(b.broken?0:b.def),broken:false,
+    const u={id:S.nid++,o:a.o,kind:'beast',el:a.el,role:`${a.role} + ${b.role}`,hp:a.hp+b.hp,dmg:a.dmg+b.dmg,def:(a.broken?0:a.def)+(b.broken?0:b.def),broken:false,
       atk:a.atk.map((x,k)=>({n:x.n,p:x.p+b.atk[k].p,c:x.c+b.atk[k].c})),life:a.life+b.life,weak:Math.max(a.weak,b.weak),arena:a.arena||b.arena,guard:a.guard||b.guard,att:a.att+b.att,power:a.power+b.power,fused:true};
     if(S.arena&&(S.arena.by===a.id||S.arena.by===b.id))S.arena.by=u.id;
     p.field.splice(p.field.indexOf(a),1,u);p.field.splice(p.field.indexOf(b),1);
@@ -187,6 +188,9 @@ let S=null,V={},NET=null;           // V: what is open on this screen {sheet, id
 const playing=()=>!!(NET&&NET.on);                                // a two-device game is running
 const mi=()=>playing()?NET.me:S.cur;                              // whose cards are at the bottom
 const myTurn=()=>S.cur===mi()&&S.phase==='main'&&!S.pend;
+/* Test art: one picture for each player, until every beast has its own */
+const ART=[{f:'obsidian-badger',n:'Obsidian Badger',y:36},{f:'bramble-stag',n:'Bramble Stag',y:22}],artOf=b=>ART[b.o===1?1:0];
+const small=b=>`<img class="pic" src="elemental-art/${artOf(b).f}-small.webp" alt="" width="528" height="220">`;
 const esc=t=>String(t).replace(/[&<>"'`]/g,'').trim().slice(0,20);  // player names are shown inside HTML
 const weakText=b=>b.weak===2?`Double damage from ${beatenBy(b.el)}`:b.weak===1?`+${RULES.weakPlus} damage from ${beatenBy(b.el)}`:'No weakness';
 const btn=(a,label,o={})=>`<button class="act ${o.c||''}" data-a="${a}" ${o.d?'disabled':''}>${label}${o.s?`<small>${o.s}</small>`:''}</button>`;
@@ -197,7 +201,7 @@ function slot(b,mine){
   if(!b)return '<div class="slot empty">Empty</div>';
   let k='';if(V.pick)k=pickable(b,mine)?'pick':'dim';
   const left=b.hp-b.dmg,ex=[b.att?`Energy ${b.att}`:'',S.arena&&S.arena.by===b.id?'Arena':'',b.power?`+${b.power} attack`:''].filter(Boolean).join(', ');
-  return `<button class="slot e-${b.el} ${k}" data-a="beast" data-id="${b.id}" data-m="${mine?1:0}"><b>${b.el}<br>${b.role}</b><span>Health ${left}/${b.hp}</span><span>Defense ${b.broken?0:b.def}</span>${ex?`<span>${ex}</span>`:''}<div class="bar"><i style="width:${100*left/b.hp}%"></i></div></button>`}
+  return `<button class="slot e-${b.el} ${k}" data-a="beast" data-id="${b.id}" data-m="${mine?1:0}">${small(b)}<b>${b.el}<br>${b.role}</b><span>Health ${left}/${b.hp}</span><span>Defense ${b.broken?0:b.def}</span>${ex?`<span>${ex}</span>`:''}<div class="bar"><i style="width:${100*left/b.hp}%"></i></div></button>`}
 function pickable(b,mine){const k=V.pick;
   if(k.type==='attack')return !mine;
   return mine&&canTarget(S,k.role,b,k.first?find(S.p[S.cur],k.first):null)}
@@ -214,14 +218,14 @@ function render(){
   ${row(me,true)}${who(m,true)}
   <div id="msg" role="status">${V.pick?V.pick.text:V.msg||(playing()&&S.cur!==m?S.log[0]||`${S.names[1-m]} is playing.`:'Tap a card in your hand to play it, or a beast to attack.')}</div>
   <div id="hand">${hide?'':me.hand.map(c=>c.kind==='beast'
-    ?`<button class="slot e-${c.el}" data-a="card" data-id="${c.id}"><b>${c.el}<br>${c.role}</b><span>Health ${c.hp}</span><span>Defense ${c.def}</span>${c.arena?'<span>Arena skill</span>':c.guard?'<span>Guard skill</span>':''}</button>`
+    ?`<button class="slot e-${c.el}" data-a="card" data-id="${c.id}">${small(c)}<b>${c.el}<br>${c.role}</b><span>Health ${c.hp}</span><span>Defense ${c.def}</span>${c.arena?'<span>Arena skill</span>':c.guard?'<span>Guard skill</span>':''}</button>`
     :`<button class="slot e-Helper" data-a="card" data-id="${c.id}"><b>${c.role}</b><span>Helper</span></button>`).join('')}</div>
   <div id="foot">${V.pick?'<button class="main" data-a="cancel">Cancel</button>':`<button class="main" data-a="end" ${myTurn()?'':'disabled'}>${S.cur===m?'End turn':`Waiting for ${S.names[1-m]}`}</button>`}</div>`;
   $('#hand').scrollLeft=sx;
   sheet();
   if(!NET)try{localStorage.setItem(KEY,JSON.stringify({S,home:V.sheet==='home'}))}catch(e){}
 }
-function details(b){return `<div class="head e-${b.el}"><h2>${b.el} ${b.role}</h2><p>Health ${b.hp-b.dmg}/${b.hp}, ${b.broken?'defense broken':'defense '+b.def}</p><p>${weakText(b)}</p>${b.guard?`<p>Guard skill: each energy blocks ${RULES.guard}</p>`:''}<p>If it is knocked out, its owner loses ${b.life} life</p>${b.att?`<p>${b.att} energy attached</p>`:''}</div>`}
+function details(b){const a=artOf(b);return `<img class="big" src="elemental-art/${a.f}.webp" alt="${a.n}" style="object-position:50% ${a.y}%"><div class="head e-${b.el}"><h2>${b.el} ${b.role}</h2><p>Health ${b.hp-b.dmg}/${b.hp}, ${b.broken?'defense broken':'defense '+b.def}</p><p>${weakText(b)}</p>${b.guard?`<p>Guard skill: each energy blocks ${RULES.guard}</p>`:''}<p>If it is knocked out, its owner loses ${b.life} life</p>${b.att?`<p>${b.att} energy attached</p>`:''}</div>`}
 const list=b=>`<ul>${b.atk.map(x=>`<li>${x.n}: ${x.p} attack, costs ${x.c} energy</li>`).join('')}${b.arena?`<li>Arena skill: turns the arena to ${b.el}, costs ${RULES.arenaCost} energy</li>`:''}</ul>`;
 const blockText=(t,p)=>{const e=Math.min(p.energy,RULES.blockMax);return e*(t.guard?RULES.guard:1)};
 function homeSheet(){
