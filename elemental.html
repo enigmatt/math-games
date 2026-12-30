@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elemental card game</title>
+<meta name="claude:search" content="A two-player creature battle card game played on one shared screen or on two devices joined by a 4-letter code. Players put beasts on a field, collect energy, attack, block, change the arena to an element and fuse two beasts. Plain coloured cards with no artwork, on a board that changes colour with the arena. Similar to Pokemon or Yu-Gi-Oh style trading card games.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--field:#2d2830;--deep:#1d191f;--ink:#fbf7f2;--soft:#d3cad2;--go:#fbf7f2}
+body[data-arena=Fire]{--field:#5b2114;--deep:#35110a}body[data-arena=Water]{--field:#143f78;--deep:#0a2347}body[data-arena=Ice]{--field:#2b6676;--deep:#143a45}
+body[data-arena=Void]{--field:#402263;--deep:#231038}body[data-arena=Earth]{--field:#573f1d;--deep:#33240e}body[data-arena=Lightning]{--field:#665008;--deep:#3b2e02}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--field);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;transition:background .4s;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;border-radius:10px;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.e-Fire{background:#bf3d19;color:#fff}.e-Water{background:#1f66c4;color:#fff}.e-Ice{background:#b4e8f4;color:#0d2e38}
+.e-Void{background:#6c3fa6;color:#fff}.e-Earth{background:#80602f;color:#fff}.e-Lightning{background:#f4ca35;color:#2e2400}.e-Helper{background:#f4eee6;color:#2a2227}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#game{max-width:760px;margin:0 auto;padding:10px 12px 24px;display:grid;gap:8px}
+header{display:flex;align-items:center;gap:8px}h1{font-size:16px;font-weight:700;margin:0;flex:1;line-height:1.15}
+.ghost{background:var(--deep);padding:0 14px}
+.who{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;font-size:15px}.who b{font-size:17px}.who .num{font-weight:700;font-size:20px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.slot{min-height:82px;padding:6px 8px;text-align:left;font-size:13px;line-height:1.25;display:flex;flex-direction:column;gap:2px;position:relative}
+.slot b{font-size:14px}.slot.empty{background:var(--deep);opacity:.55;min-height:56px;border-radius:10px;align-items:center;justify-content:center}
+.slot.pick{outline:4px solid #fff;outline-offset:1px}.slot.dim{opacity:.35}
+.bar{height:6px;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:auto}.bar i{display:block;height:100%;background:currentColor}
+#arena{background:var(--deep);border-radius:10px;padding:8px 12px;font-size:15px}
+#hand{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px}
+#hand .slot{flex:0 0 104px;min-height:88px}
+#foot{display:flex;gap:8px}#foot button{flex:1}
+.main{background:var(--go);color:#241d22;font-weight:700;padding:0 16px}
+#msg{min-height:22px;font-size:15px;color:var(--soft)}
+</style>
+<div id="game"></div>
+<style>
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#veil[hidden]{display:none}
+#sheet{background:#fbf7f2;color:#241d22;width:100%;max-width:560px;max-height:88dvh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px;display:grid;gap:12px}
+#veil.full{align-items:center;background:var(--deep)}#veil.full #sheet{border-radius:18px;width:calc(100% - 32px)}
+#sheet h2{margin:0;font-size:24px;line-height:1.1}#sheet p{margin:0}
+#sheet .head{border-radius:12px;padding:12px 14px}
+.act{background:#2d2830;color:#fff;padding:10px 14px;text-align:left;width:100%}.act small{display:block;font-size:14px;opacity:.85}
+.act.go{background:#17703a;font-weight:700;text-align:center;font-size:18px}.act.back{background:#e6ddd3;color:#241d22;text-align:center}
+.step{display:flex;align-items:center;gap:12px}.step button{width:56px;background:#2d2830;color:#fff;font-size:24px}.step output{font-size:26px;font-weight:700;min-width:44px;text-align:center}
+.sum{background:#ece4da;border-radius:12px;padding:12px 14px}.sum div{display:flex;justify-content:space-between;gap:12px}.sum .t{font-weight:700;font-size:19px;border-top:2px solid #241d22;margin-top:6px;padding-top:6px}
+#sheet label{font-weight:700}#sheet input{font:inherit;font-size:18px;width:100%;padding:10px 12px;border:2px solid #2d2830;border-radius:10px;background:#fff;color:#241d22}
+#sheet input.code{font-weight:700;font-size:26px;letter-spacing:.25em;text-transform:uppercase}.bigcode{font-size:52px;font-weight:700;letter-spacing:.18em;text-align:center}
+.bad{color:#a3230f;font-weight:700}#sheet a{color:#1f4f9c;overflow-wrap:anywhere}
+.vcbar{position:fixed;left:12px;bottom:12px;z-index:30;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);background:#120f13;color:#fff;border-radius:999px;padding:6px;box-shadow:0 4px 16px rgba(0,0,0,.4);outline:0 solid #f4ca35}
+.vcbar[hidden],.vcbar button[hidden],.vcbar #vcs:empty{display:none}.vcbar.loud{outline-width:4px}.vcbar button{border-radius:999px;padding:8px 16px;font-weight:700;background:#4a4150;color:#fff}
+.vcbar button.on{background:#17703a}.vcbar button.ring{background:#f4ca35;color:#2e2400}.vcbar #vcs{font-size:14px;padding-right:12px}
+body.vc #game,body.vc #sheet{padding-bottom:84px}
+#sheet ul{margin:0;padding-left:20px;display:grid;gap:6px}
+</style>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+
+<script id="engine">
+/* ===== RULES ENGINE: no screen code here. Change numbers in RULES, ROLES and HELPERS. ===== */
+const RULES={life:30,hand:5,field:6,freeEnergy:1,arenaCost:2,arenaAttack:2,arenaDefense:2,weakPlus:2,blockMax:3,guard:2,secondEnergy:3};
+const ELEMENTS=['Fire','Ice','Void','Earth','Lightning','Water'];           // each one beats the next, Water beats Fire
+const beats=e=>ELEMENTS[(ELEMENTS.indexOf(e)+1)%6];
+const beatenBy=e=>ELEMENTS[(ELEMENTS.indexOf(e)+5)%6];
+// Placeholder beasts: the same four in every element. weak: 0 = doesn't care, 1 = a little extra, 2 = double
+const ROLES={
+  Scout: {hp:5, def:1,atk:[{n:'Small attack',p:2,c:1},{n:'Big attack',p:4,c:3}],life:3,weak:0,arena:false},
+  Shaper:{hp:7, def:2,atk:[{n:'Small attack',p:2,c:1},{n:'Big attack',p:5,c:3}],life:5,weak:1,arena:true},
+  Caller:{hp:6, def:1,atk:[{n:'Small attack',p:3,c:2},{n:'Big attack',p:6,c:4}],life:5,weak:1,arena:true},
+  Tank:  {hp:11,def:3,atk:[{n:'Small attack',p:3,c:2},{n:'Big attack',p:7,c:5}],life:9,weak:2,arena:false,guard:true}
+};
+const HELPERS={
+  Heal:  {count:5,heal:5,text:'Heals 5 damage on one of your beasts.'},
+  Power: {count:4,power:3,text:'One of your beasts gets +3 attack this turn.'},
+  Shield:{count:3,def:1,text:'Fixes a broken defense and adds +1 defense for good.'},
+  Fusion:{count:4,text:'Joins two of your beasts of the same element into one.'}
+};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const ROLE=Object.keys(ROLES),BEASTS=ELEMENTS.length*ROLE.length,hidden=()=>({id:0,kind:'hidden'});
+const beastId=(owner,el,role)=>owner*100+ELEMENTS.indexOf(el)*ROLE.length+ROLE.indexOf(role)+1;     // the same on both devices
+function mkBeast(owner,el,role){const r=ROLES[role];
+  return{id:beastId(owner,el,role),kind:'beast',el,role,hp:r.hp,dmg:0,def:r.def,broken:false,atk:r.atk.map(a=>({...a})),life:r.life,weak:r.weak,arena:r.arena,guard:!!r.guard,att:0,power:0,fused:false}}
+function makeDeck(owner=0){
+  const d=[];let n=owner*100+50;
+  for(const el of ELEMENTS)for(const role of ROLE)d.push(mkBeast(owner,el,role));
+  for(const h in HELPERS)for(let i=0;i<HELPERS[h].count;i++)d.push({id:n++,kind:'helper',role:h});
+  return shuffle(d);
+}
+/* First hand. No beast: show it, reshuffle, draw again. Each redo gives the other player an extra card. */
+function deal(owner){let deck=makeDeck(owner),hand=deck.splice(0,RULES.hand),redo=0;
+  while(!hand.some(c=>c.kind==='beast')){deck=shuffle(deck.concat(hand));hand=deck.splice(0,RULES.hand);redo++}
+  return{deck,hand,redo}}
+/* What another device may know about a player's cards: only how many */
+const dealHidden=redo=>({hand:Array.from({length:RULES.hand},hidden),deck:Array.from({length:40-RULES.hand},hidden),redo});
+function newGame(d=[deal(0),deal(1)],first=Math.random()<.5?0:1,names=['Player 1','Player 2']){
+  const S={v:2,turn:1,cur:first,phase:'pass',attacked:false,arena:null,pend:null,winner:null,why:'',log:[],nid:1000,names,p:d.map(x=>({life:RULES.life,energy:0,deck:x.deck,hand:x.hand,field:[],played:[]}))};
+  d.forEach((x,i)=>{for(let k=0;k<x.redo;k++){draw(S.p[1-i]);say(S,`${names[i]} had no beast and drew a new hand. ${names[1-i]} gets an extra card.`)}});
+  S.p[1-S.cur].energy=RULES.secondEnergy;       // makes up for going second
+  begin(S);return S;
+}
+function say(S,t){S.log.unshift(`Turn ${S.turn}: ${t}`)}
+function draw(p){if(p.deck.length)p.hand.push(p.deck.shift())}
+function begin(S){const p=S.p[S.cur];S.attacked=false;draw(p);p.gain=RULES.freeEnergy+p.field.length;p.energy+=p.gain;}
+const nm=b=>`${b.el} ${b.role}`;
+const find=(p,id)=>p.field.find(b=>b.id===id);
+const inArena=(S,b)=>S.arena&&S.arena.el===b.el;
+const costOf=(b,i)=>Math.max(0,b.atk[i].c-b.att);
+function playBeast(S,id){const p=S.p[S.cur],i=p.hand.findIndex(c=>c.id===id&&c.kind==='beast');
+  if(i<0||p.field.length>=RULES.field)return false;const b=p.hand.splice(i,1)[0];p.field.push(b);p.played.push(b.id);say(S,`${S.names[S.cur]} played ${nm(b)}.`);return true}
+function canTarget(S,role,b,first){
+  if(role==='Heal')return b.dmg>0;if(role==='Power')return !S.attacked&&S.p[1-S.cur].field.length>0;if(role==='Shield')return true;
+  if(role==='Fusion'){if(b.fused)return false;if(first)return b.id!==first.id&&b.el===first.el;return S.p[S.cur].field.some(o=>o.id!==b.id&&!o.fused&&o.el===b.el)}}
+function useHelper(S,id,t1,t2){const p=S.p[S.cur],i=p.hand.findIndex(c=>c.id===id&&c.kind==='helper');if(i<0)return false;
+  const h=p.hand[i].role,a=find(p,t1),b=find(p,t2);if(!a||!canTarget(S,h,a))return false;
+  if(h==='Heal')a.dmg=Math.max(0,a.dmg-HELPERS.Heal.heal);
+  if(h==='Power')a.power+=HELPERS.Power.power;
+  if(h==='Shield'){a.broken=false;a.def+=HELPERS.Shield.def}
+  if(h==='Fusion'){if(!b||!canTarget(S,h,b,a))return false;
+    const u={id:S.nid++,kind:'beast',el:a.el,role:`${a.role} + ${b.role}`,hp:a.hp+b.hp,dmg:a.dmg+b.dmg,def:(a.broken?0:a.def)+(b.broken?0:b.def),broken:false,
+      atk:a.atk.map((x,k)=>({n:x.n,p:x.p+b.atk[k].p,c:x.c+b.atk[k].c})),life:a.life+b.life,weak:Math.max(a.weak,b.weak),arena:a.arena||b.arena,guard:a.guard||b.guard,att:a.att+b.att,power:a.power+b.power,fused:true};
+    if(S.arena&&(S.arena.by===a.id||S.arena.by===b.id))S.arena.by=u.id;
+    p.field.splice(p.field.indexOf(a),1,u);p.field.splice(p.field.indexOf(b),1);
+    say(S,`${S.names[S.cur]} fused ${nm(a)} with ${b.role}.`)}
+  else say(S,`${S.names[S.cur]} used ${h} on ${nm(a)}.`);
+  p.hand.splice(i,1);return true}
+function attach(S,id){const p=S.p[S.cur],b=find(p,id);if(!b||p.energy<1)return false;p.energy--;b.att++;say(S,`${S.names[S.cur]} attached 1 energy to ${nm(b)}.`);return true}
+function changeArena(S,id){const p=S.p[S.cur],b=find(p,id);if(!b||!b.arena||p.energy<RULES.arenaCost||inArena(S,b))return false;
+  p.energy-=RULES.arenaCost;S.arena={el:b.el,by:b.id};say(S,`${nm(b)} turned the arena to ${b.el}.`);return true}
+function attackSum(S,a,t,i,boost){
+  const L=[[a.atk[i].n,a.atk[i].p]];let n=a.atk[i].p;
+  if(inArena(S,a)){n+=RULES.arenaAttack;L.push([`${a.el} arena`,'+'+RULES.arenaAttack])}
+  if(a.power){n+=a.power;L.push(['Power card','+'+a.power])}
+  if(boost){n+=boost;L.push(['Extra energy','+'+boost])}
+  if(beats(a.el)===t.el){if(t.weak===2){n*=2;L.push([`${a.el} beats ${t.el}`,'double'])}
+    if(t.weak===1){n+=RULES.weakPlus;L.push([`${a.el} beats ${t.el}`,'+'+RULES.weakPlus])}}
+  return{total:n,lines:L}}
+function defenseSum(S,t,boost){const L=[[t.broken?'Defense (broken)':'Defense',t.broken?0:t.def]];let n=t.broken?0:t.def;
+  if(inArena(S,t)){n+=RULES.arenaDefense;L.push([`${t.el} arena`,'+'+RULES.arenaDefense])}
+  if(boost){const g=boost*(t.guard?RULES.guard:1);n+=g;L.push([t.guard?`Guard skill: ${boost} energy \u00d7 ${RULES.guard}`:'Extra energy','+'+g])}
+  return{total:n,lines:L}}
+function declare(S,aid,i,tid,boost){const p=S.p[S.cur],a=find(p,aid),t=find(S.p[1-S.cur],tid);
+  if(S.attacked||S.pend||!a||!t||boost<0||p.energy<costOf(a,i)+boost)return false;
+  p.energy-=costOf(a,i)+boost;S.attacked=true;const s=attackSum(S,a,t,i,boost);S.pend={aid,tid,total:s.total,lines:s.lines};return true}
+function resolve(S,boost){const o=S.p[1-S.cur],{aid,tid,total}=S.pend,a=find(S.p[S.cur],aid),t=find(o,tid);
+  boost=Math.max(0,Math.min(boost,o.energy,RULES.blockMax));o.energy-=boost;const d=defenseSum(S,t,boost),R={atk:total,def:d.total,dmg:0,ko:false,a:nm(a),t:nm(t),owner:1-S.cur};
+  if(total>d.total){R.dmg=total-d.total;t.broken=true;t.dmg+=R.dmg;
+    if(t.dmg>=t.hp){R.ko=true;R.life=t.life;o.field.splice(o.field.indexOf(t),1);o.life=Math.max(0,o.life-t.life);
+      if(S.arena&&S.arena.by===t.id){S.arena=null;R.arenaEnd=true}}}
+  say(S,R.dmg?`${R.a} hit ${R.t}: ${total} attack, ${d.total} defense, ${R.dmg} damage.${R.ko?` Knocked out! ${S.names[1-S.cur]} lost ${R.life} life.`:''}`:`${R.t} blocked ${R.a}: ${total} attack, ${d.total} defense.`);
+  a.power=0;S.pend=null;check(S);return R}
+function check(S){S.p.forEach((p,i)=>{if(S.winner!==null)return;
+  if(p.life<=0){S.winner=1-i;S.why=`${S.names[i]} has no life points left.`}
+  else if(!p.field.length&&p.played.length>=BEASTS){S.winner=1-i;S.why=`${S.names[i]} has no beasts left.`}});
+  if(S.winner!==null)S.phase='over'}
+const mustPlay=S=>{const p=S.p[S.cur];return !p.field.length&&p.hand.some(c=>c.kind==='beast')};
+function endTurn(S){if(mustPlay(S)||S.pend||S.phase!=='main')return false;S.p[S.cur].field.forEach(b=>b.power=0);S.cur=1-S.cur;S.turn++;S.phase='pass';begin(S);return true}
+/* Every move is a small command, so the same move can run on both devices. 'who' is the player it came from.
+   far = it came from the other device: we only trust names and numbers we can check against our own rules. */
+function apply(S,who,c,far){
+  if(!c||S.phase==='over')return false;const p=S.p[who],n=x=>Number.isInteger(x)?x:-1;
+  if(c.k==='resolve')return S.pend&&who===1-S.cur?resolve(S,n(c.boost)):false;
+  if(who!==S.cur||S.pend)return false;
+  const flip=card=>{if(!far)return true;const i=p.hand.findIndex(x=>x.kind==='hidden');if(i<0)return false;p.hand[i]=card;return true};
+  if(c.k==='play'){if(!ELEMENTS.includes(c.el)||!ROLE.includes(c.role)||p.field.length>=RULES.field)return false;
+    const id=beastId(who,c.el,c.role);return !p.played.includes(id)&&flip(mkBeast(who,c.el,c.role))&&playBeast(S,id)}
+  if(c.k==='use'){if(!Object.keys(HELPERS).includes(c.role)||!flip({id:-5,kind:'helper',role:c.role}))return false;
+    const h=p.hand.find(x=>x.kind==='helper'&&x.role===c.role);return !!h&&useHelper(S,h.id,n(c.t1),n(c.t2))}
+  if(c.k==='attach')return attach(S,n(c.id));
+  if(c.k==='arena')return changeArena(S,n(c.id));
+  if(c.k==='attack')return(c.i===0||c.i===1)&&declare(S,n(c.id),c.i,n(c.tid),n(c.boost));
+  if(c.k==='end')return endTurn(S);
+  return false}
+</script>
+<script>
+{
+/* ===== SCREEN ===== */
+const $=s=>document.querySelector(s),KEY='elemental-test-2';
+const NETBC=/[?&]net=bc\b/.test(location.search);                 // test mode: two tabs, no internet
+const CANNET=NETBC||/(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname);
+const SITE='https://enigmatt.github.io/math-games/elemental.html';
+let S=null,V={},NET=null;           // V: what is open on this screen {sheet, id, pick, boost, msg}
+const playing=()=>!!(NET&&NET.on);                                // a two-device game is running
+const mi=()=>playing()?NET.me:S.cur;                              // whose cards are at the bottom
+const myTurn=()=>S.cur===mi()&&S.phase==='main'&&!S.pend;
+const esc=t=>String(t).replace(/[&<>"'`]/g,'').trim().slice(0,20);  // player names are shown inside HTML
+const weakText=b=>b.weak===2?`Double damage from ${beatenBy(b.el)}`:b.weak===1?`+${RULES.weakPlus} damage from ${beatenBy(b.el)}`:'No weakness';
+const btn=(a,label,o={})=>`<button class="act ${o.c||''}" data-a="${a}" ${o.d?'disabled':''}>${label}${o.s?`<small>${o.s}</small>`:''}</button>`;
+const sum=(x,label)=>`<div class="sum">${x.lines.map(l=>`<div><span>${l[0]}</span><span>${l[1]}</span></div>`).join('')}<div class="t"><span>${label}</span><span>${x.total}</span></div></div>`;
+const step=max=>`<div class="step"><button data-a="less" aria-label="Less energy" ${V.boost<1?'disabled':''}>−</button><output>${V.boost}</output><button data-a="more" aria-label="More energy" ${V.boost>=max?'disabled':''}>+</button><span>extra energy</span></div>`;
+
+function slot(b,mine){
+  if(!b)return '<div class="slot empty">Empty</div>';
+  let k='';if(V.pick)k=pickable(b,mine)?'pick':'dim';
+  const left=b.hp-b.dmg,ex=[b.att?`Energy ${b.att}`:'',S.arena&&S.arena.by===b.id?'Arena':'',b.power?`+${b.power} attack`:''].filter(Boolean).join(', ');
+  return `<button class="slot e-${b.el} ${k}" data-a="beast" data-id="${b.id}" data-m="${mine?1:0}"><b>${b.el}<br>${b.role}</b><span>Health ${left}/${b.hp}</span><span>Defense ${b.broken?0:b.def}</span>${ex?`<span>${ex}</span>`:''}<div class="bar"><i style="width:${100*left/b.hp}%"></i></div></button>`}
+function pickable(b,mine){const k=V.pick;
+  if(k.type==='attack')return !mine;
+  return mine&&canTarget(S,k.role,b,k.first?find(S.p[S.cur],k.first):null)}
+const row=(p,mine)=>`<div class="row">${Array.from({length:p.field.length>3?RULES.field:3},(_,i)=>slot(p.field[i],mine)).join('')}</div>`;
+const who=(i,mine)=>{const p=S.p[i];return `<div class="who"><b>${S.names[i]}${i!==S.cur?'':mine?', your turn':' is playing'}</b><span>Life <span class="num">${p.life}</span></span><span>Energy <span class="num">${p.energy}</span></span><span>${mine?'':`Hand ${p.hand.length}, `}Deck ${p.deck.length}</span></div>`};
+
+function render(){
+  if(S.arena)document.body.dataset.arena=S.arena.el;else delete document.body.dataset.arena;
+  const m=mi(),me=S.p[m],hide=!playing()&&(S.phase!=='main'||S.pend||V.sheet==='home');
+  const sx=$('#hand')?.scrollLeft||0;
+  $('#game').innerHTML=`<header><h1>Elemental card game</h1><button class="ghost" data-a="menu">Menu</button><button class="ghost" data-a="rules">Rules</button><button class="ghost" data-a="log">History</button></header>
+  ${who(1-m)}${row(S.p[1-m])}
+  <div id="arena">${S.arena?`<b>${S.arena.el} arena.</b> ${S.arena.el} beasts get +${RULES.arenaAttack} attack and +${RULES.arenaDefense} defense.`:'<b>Normal arena.</b> No element is boosted.'}</div>
+  ${row(me,true)}${who(m,true)}
+  <div id="msg" role="status">${V.pick?V.pick.text:V.msg||(playing()&&S.cur!==m?S.log[0]||`${S.names[1-m]} is playing.`:'Tap a card in your hand to play it, or a beast to attack.')}</div>
+  <div id="hand">${hide?'':me.hand.map(c=>c.kind==='beast'
+    ?`<button class="slot e-${c.el}" data-a="card" data-id="${c.id}"><b>${c.el}<br>${c.role}</b><span>Health ${c.hp}</span><span>Defense ${c.def}</span>${c.arena?'<span>Arena skill</span>':c.guard?'<span>Guard skill</span>':''}</button>`
+    :`<button class="slot e-Helper" data-a="card" data-id="${c.id}"><b>${c.role}</b><span>Helper</span></button>`).join('')}</div>
+  <div id="foot">${V.pick?'<button class="main" data-a="cancel">Cancel</button>':`<button class="main" data-a="end" ${myTurn()?'':'disabled'}>${S.cur===m?'End turn':`Waiting for ${S.names[1-m]}`}</button>`}</div>`;
+  $('#hand').scrollLeft=sx;
+  sheet();
+  if(!NET)try{localStorage.setItem(KEY,JSON.stringify({S,home:V.sheet==='home'}))}catch(e){}
+}
+function details(b){return `<div class="head e-${b.el}"><h2>${b.el} ${b.role}</h2><p>Health ${b.hp-b.dmg}/${b.hp}, ${b.broken?'defense broken':'defense '+b.def}</p><p>${weakText(b)}</p>${b.guard?`<p>Guard skill: each energy blocks ${RULES.guard}</p>`:''}<p>If it is knocked out, its owner loses ${b.life} life</p>${b.att?`<p>${b.att} energy attached</p>`:''}</div>`}
+const list=b=>`<ul>${b.atk.map(x=>`<li>${x.n}: ${x.p} attack, costs ${x.c} energy</li>`).join('')}${b.arena?`<li>Arena skill: turns the arena to ${b.el}, costs ${RULES.arenaCost} energy</li>`:''}</ul>`;
+const blockText=(t,p)=>{const e=Math.min(p.energy,RULES.blockMax);return e*(t.guard?RULES.guard:1)};
+function homeSheet(){
+  if(V.net==='code')return `<h2>Your game code</h2><p>On the other laptop, open this same page, tap <b>Two laptops</b> and type:</p><p class="bigcode">${V.code}</p><p>${SITE.slice(8)}</p><p id="nmsg" role="status">Waiting for the other player…</p>${btn('netq','Cancel',{c:'back'})}`;
+  if(V.net==='menu')return `<h2>Two laptops</h2><label for="nname">Your name</label><input id="nname" maxlength="20" autocomplete="off" value="${V.name}">${btn('nhost','Start a game and get a code',{c:'go'})}
+    <label for="ncode">Or type the code from the other laptop</label><input id="ncode" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">${btn('njoin','Join',{c:'go'})}<p id="nmsg" role="status"></p>
+    <p>Once you’re connected, you can both tap <b>Talk</b> to hear each other. In the same room, leave it off or it will echo.</p>${btn('menu','Back',{c:'back'})}`;
+  return `<h2>Elemental card game</h2>${V.note?`<p class="bad">${V.note}</p>`:''}${btn('new','One screen',{s:'Two players pass it back and forth'})}${CANNET?btn('netmenu','Two laptops',{s:'Join with a 4-letter code, and talk if you like'}):`<p>To play on two laptops, open <a href="${SITE}">${SITE.slice(8)}</a> on both.</p>`}${V.back?btn('close','Back to the game',{c:'back'}):''}`}
+function sheet(){
+  let h='',full=false;const m=mi(),me=S.p[S.cur],op=S.p[1-S.cur],opn=S.names[1-S.cur];
+  if(V.sheet==='home'){full=!V.back;h=homeSheet()}
+  else if(V.sheet==='quit')h=`<h2>Stop playing together?</h2><p>This ends the game with ${S.names[1-m]}.</p>${btn('netq','Stop the game',{c:'go'})}${btn('close','Keep playing',{c:'back'})}`;
+  else if(V.res){const r=V.res;
+    h=`<h2>${r.ko?`${r.t} is knocked out!`:r.dmg?`${r.dmg} damage!`:'Blocked!'}</h2><p>${r.a} attacked with ${r.atk}. ${r.t} had ${r.def} defense.</p>
+    <p>${r.dmg?`${r.atk} − ${r.def} = ${r.dmg} damage${r.ko?'.':', and the defense is broken.'}`:'The attack was not bigger than the defense, so nothing gets through.'}</p>
+    ${r.ko?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${btn('close','Continue',{c:'go'})}`}
+  else if(V.sheet==='log')h=logs();
+  else if(V.sheet==='wait')h=`<h2>New game</h2><p id="nmsg" role="status">Waiting for ${NET?NET.opp:'the other player'} to tap Play again…</p>${btn('netq','Stop playing together',{c:'back'})}`;
+  else if(S.phase==='over'){full=true;h=`<h2>${S.names[S.winner]} wins!</h2><p>${S.why} The game took ${S.turn} turns.</p>${btn(playing()?'again':'new','Play again',{c:'go'})}${btn('log','See the history',{c:'back'})}${playing()?btn('netq','Stop playing together',{c:'back'}):''}`}
+  else if(S.phase==='pass'){full=true;h=`<h2>${S.names[S.cur]}, your turn</h2><p>Pass the screen to ${S.names[S.cur]}. You draw a card and get ${gainText(me)}.</p>${btn('ready','I’m ready',{c:'go'})}`}
+  else if(S.pend&&playing()&&S.cur===m){const t=find(op,S.pend.tid);h=`<h2>Attacking ${nm(t)}</h2>${sum(S.pend,'Attack')}<p>Waiting for ${opn} to decide about blocking…</p>`}
+  else if(S.pend){const t=find(op,S.pend.tid),d=defenseSum(S,t,V.boost);
+    h=`<h2>${opn}, block?</h2><p>Your ${nm(t)} has ${t.hp-t.dmg} health left. You have ${op.energy} energy and can use up to ${RULES.blockMax} to block.${t.guard?` <b>It has the Guard skill, so each energy blocks ${RULES.guard}.</b>`:''}</p>${sum(S.pend,'Attack')}${sum(d,'Defense')}${step(Math.min(op.energy,RULES.blockMax))}
+    <p><b>${S.pend.total>d.total?`${S.pend.total-d.total} damage gets through${S.pend.total-d.total>=t.hp-t.dmg?`. ${nm(t)} is knocked out!`:'.'}`:'Fully blocked.'}</b></p>${btn('resolve',V.boost?`Block with ${V.boost} energy`:'Spend no energy',{c:'go'})}`}
+  else if(V.sheet==='turn')h=`<h2>Your turn!</h2><p>You get ${gainText(me)}.</p><p>${V.drew?`You drew <b>${V.drew}</b>.`:'Your deck is empty, so you don’t draw.'}</p>${btn('close','Let’s go',{c:'go'})}`;
+  else if(V.sheet==='aim'){const a=find(me,V.id),t=find(op,V.tid),c=costOf(a,V.i),x=attackSum(S,a,t,V.i,V.boost),d=defenseSum(S,t,0);
+    h=`<h2>Attack ${nm(t)}</h2>${sum(x,'Attack')}<p>Its defense is ${d.total} and it has ${t.hp-t.dmg} health left. ${opn} can add up to ${blockText(t,op)} more by blocking.</p>${step(me.energy-c)}
+    ${btn('fire',`Attack for ${c+V.boost} energy`,{c:'go'})}${btn('close','Cancel',{c:'back'})}`}
+  else if(V.sheet==='beast'){const own=find(S.p[m],V.id),b=own||find(S.p[1-m],V.id);
+    h=details(b)+(own&&myTurn()?b.atk.map((x,i)=>{const c=costOf(b,i);return btn('atk'+i,`${x.n}: ${x.p}`,{d:S.attacked||!op.field.length||me.energy<c,s:`Costs ${c} energy${b.att?` (${x.c} minus ${Math.min(b.att,x.c)} attached)`:''}`})}).join('')
+      +(S.attacked?'<p>You already attacked this turn.</p>':!op.field.length?'<p>There is nobody to attack yet.</p>':'')
+      +(b.arena?btn('arena',`Turn the arena to ${b.el}`,{d:me.energy<RULES.arenaCost||inArena(S,b),s:inArena(S,b)?'It already is':`Costs ${RULES.arenaCost} energy`}):'')
+      +btn('attach','Attach 1 energy',{d:me.energy<1,s:`Stays here and makes its attacks 1 cheaper every turn. You have ${me.energy}.`}):list(b))+btn('close','Close',{c:'back'})}
+  else if(V.sheet==='card'){const c=S.p[m].hand.find(x=>x.id===V.id),go=myTurn();
+    if(c.kind==='beast')h=details(c)+list(c)+(go?btn('play','Play this beast',{c:'go',d:me.field.length>=RULES.field,s:me.field.length>=RULES.field?'Your field is full':''}):'');
+    else{const ok=go&&me.field.some(b=>canTarget(S,c.role,b)),no={Fusion:'You need two beasts of the same element',Heal:'None of your beasts is hurt',Power:S.attacked?'You already attacked this turn':!op.field.length?'There is nobody to attack yet':'You need a beast first',Shield:'You need a beast first'};
+      h=`<div class="head e-Helper" style="background:#ece4da"><h2>${c.role}</h2><p>${HELPERS[c.role].text}</p></div>${go?btn('use','Use this card',{c:'go',d:!ok,s:ok?'':no[c.role]}):''}`}
+    h+=btn('close','Close',{c:'back'})}
+  else if(V.sheet==='rules')h=`<h2>Rules</h2><ul>
+    <li>You win when the other player has no life points left. Everyone starts with ${RULES.life}.</li>
+    <li>Each turn you draw 1 card and get ${RULES.freeEnergy} energy, plus 1 for every beast you have in play. Energy you don’t use stays.</li>
+    <li>Playing beasts and helpers is free. You can have ${RULES.field} beasts in play.</li>
+    <li>Only one beast can attack each turn. Extra energy adds 1 attack each.</li>
+    <li>The other player can spend up to ${RULES.blockMax} energy to block. Each one adds 1 defense.</li>
+    <li>Tanks have the Guard skill: when a Tank is attacked, each energy adds ${RULES.guard} defense.</li>
+    <li>An attack bigger than the defense breaks it, and the rest is damage. Damage and broken defense stay until a helper fixes them.</li>
+    <li>When your beast is knocked out you lose its life points. A fused beast costs both, and keeps the skills of both.</li>
+    <li>An arena lasts until its beast is knocked out or another beast changes it.</li>
+    <li>Whoever goes second starts with ${RULES.secondEnergy} extra energy.</li>
+    <li>If you have no beasts left anywhere, you lose.</li></ul>
+    <p><b>Who beats who:</b> ${ELEMENTS.map(e=>`${e} beats ${beats(e)}`).join(', ')}.</p>${btn('close','Close',{c:'go'})}`;
+  const v=$('#veil'),was=v.hidden;v.hidden=!h;v.classList.toggle('full',full);const el=$('#sheet');
+  if(sheet.h!==h){const k=(V.sheet||S.phase)+(V.net||''),y=el.scrollTop;el.innerHTML=h;el.scrollTop=sheet.k===k?y:0;sheet.h=h;sheet.k=k}
+  if(h&&was)el.focus({preventScroll:true});
+}
+const gainText=p=>`${p.gain} energy: ${RULES.freeEnergy} free${p.gain>1?` and ${p.gain-1} from your beasts`:''}`;
+const logs=()=>`<h2>History</h2>${S.log.length?`<ul>${S.log.map(l=>`<li>${l}</li>`).join('')}</ul>`:'<p>Nothing has happened yet.</p>'}${btn('close','Close',{c:'go'})}`;
+const close=()=>{V={boost:0}};
+/* Play one of my moves here, and send it to the other device when there is one */
+function move(c){const r=apply(S,c.k==='resolve'?1-S.cur:S.cur,c);if(r!==false&&playing())netSend({t:'cmd',r:NET.round,c});return r}
+function act(a,el){
+  const me=S.p[mi()],id=+el.dataset.id;
+  const mineOnly=['play','use','atk0','atk1','arena','attach','fire','end'];
+  if(mineOnly.includes(a)&&!myTurn())return;
+  if(a==='less')V.boost--;
+  else if(a==='more')V.boost++;
+  else if(a==='ready'){S.phase='main';close()}
+  else if(a==='new'){S=newGame();close()}
+  else if(a==='menu')V=playing()?{sheet:'quit',boost:0}:{sheet:'home',boost:0,back:S.phase==='main'};
+  else if(a==='netmenu'){let n='';try{n=esc(localStorage.getItem('rr-name')||'')}catch(e){}V={sheet:'home',net:'menu',boost:0,name:n}}
+  else if(a==='nhost')return netHost(myName());
+  else if(a==='njoin'){const c=$('#ncode').value.toUpperCase().replace(/[^A-Z]/g,'');return c.length===4?netJoin(myName(),c):nmsg('The code has 4 letters.',1)}
+  else if(a==='netq')return netQuit();
+  else if(a==='again')return netDeal();
+  else if(a==='rules'||a==='log')V={sheet:a,boost:0};
+  else if(a==='close'||a==='cancel')close();
+  else if(a==='card')V={sheet:'card',id,boost:0};
+  else if(a==='play'){const c=me.hand.find(x=>x.id===V.id);move({k:'play',el:c.el,role:c.role});close();V.msg=`${nm(c)} is in play.`}
+  else if(a==='use'){const c=me.hand.find(x=>x.id===V.id);V={boost:0,pick:{type:'helper',role:c.role,text:c.role==='Fusion'?'Tap the first beast to fuse.':`Tap the beast that gets ${c.role}.`}}}
+  else if(a==='beast'){const mine=el.dataset.m==='1';
+    if(!V.pick)V={sheet:'beast',id,boost:0};
+    else{const k=V.pick,b=find(S.p[mine?mi():1-mi()],id);if(!pickable(b,mine))return;
+      if(k.type==='attack')V={sheet:'aim',id:k.id,i:k.i,tid:id,boost:0};
+      else if(k.role==='Fusion'&&!k.first){k.first=id;k.text='Now tap the second beast.'}
+      else{move({k:'use',role:k.role,t1:k.first||id,t2:id});close();V.msg=`${k.role} used.`}}}
+  else if(a==='atk0'||a==='atk1')V={boost:0,pick:{type:'attack',id:V.id,i:+a[3],text:'Tap the beast you want to attack.'}};
+  else if(a==='arena'){move({k:'arena',id:V.id});close();V.msg=`The arena is now ${S.arena.el}.`}
+  else if(a==='attach')move({k:'attach',id:V.id});
+  else if(a==='fire'){move({k:'attack',id:V.id,i:V.i,tid:V.tid,boost:V.boost});close()}
+  else if(a==='resolve'){if(!S.pend||(playing()&&S.cur===mi()))return;const r=move({k:'resolve',boost:V.boost});close();V.res=r}
+  else if(a==='end'){if(mustPlay(S))V.msg='You need at least one beast in play before you end your turn.';else{move({k:'end'});close();if(playing())S.phase='main'}}
+  render();
+  if(a==='ready'||a==='new')scrollTo(0,0);
+}
+const canClose=()=>V.sheet&&!V.net&&V.sheet!=='wait'&&!(V.sheet==='home'&&!V.back);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');
+  if(b&&!b.disabled)act(b.dataset.a,b);
+  else if(e.target.id==='veil'&&canClose()){close();render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canClose()){close();render()}
+  if(e.key==='Enter'&&e.target.id==='ncode')act('njoin',e.target)});
+
+/* ===== TWO DEVICES =====
+   PeerJS (WebRTC) finds the other device with a 4-letter code; after that the game goes straight between them.
+   Each device deals and keeps its own hand and deck. The other one only knows how many cards there are,
+   and learns what a card is when it is played. Moves are sent as commands and checked by the same rules.
+   Test without internet: add ?net=bc and open two tabs in the same browser. */
+const CODEABC='ABCDEFGHJKMNPQRSTUVWXYZ';
+let WAKE=null;
+const wakeOn=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible')WAKE=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(NET&&NET.live)wakeOn()});
+const addScript=(src,sri)=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.integrity=sri;s.crossOrigin='anonymous';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)});
+const loadPeer=()=>window.Peer||NETBC?Promise.resolve():addScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR');
+function netSend(o){try{if(NET&&NET.live)NET.tx(o)}catch(e){}}
+const nmsg=(t,bad)=>{const e=$('#nmsg');if(e){e.textContent=t;e.className=bad?'bad':''}};
+const myName=()=>{const v=esc($('#nname').value)||'Player';try{localStorage.setItem('rr-name',v)}catch(e){}V.name=v;return v};
+
+/* Each round: both deal their own cards and say "ready"; the host then picks who starts.
+   Ready messages are filed by round number, so an old one can never start or block a rematch. */
+function netDeal(){NET.round++;NET.on=false;NET.mine=deal(NET.host?0:1);V={sheet:'wait',boost:0};render();
+  netSend({t:'ready',r:NET.round,redo:NET.mine.redo});netTryGo()}
+function netTryGo(){const r=NET.round;if(!NET.host||!NET.mine||NET.ready[r]===undefined)return;
+  const m={t:'go',r,first:Math.random()<.5?0:1};netSend(m);netGo(m)}
+function netGo(m){const r=NET.round;if(m.r!==r||!NET.mine||NET.ready[r]===undefined||(m.first!==0&&m.first!==1))return;
+  const mine=NET.mine,their=dealHidden(NET.ready[r]);NET.mine=null;NET.me=NET.host?0:1;NET.on=true;
+  S=newGame(NET.host?[mine,their]:[their,mine],m.first,NET.host?[NET.name,NET.opp]:[NET.opp,NET.name]);S.phase='main';
+  close();if(S.cur===NET.me)turnSheet();else V.msg=`${NET.opp} goes first.`;render();scrollTo(0,0)}
+function turnSheet(){const p=S.p[NET.me],c=p.hand[p.hand.length-1];V={sheet:'turn',boost:0,drew:c?(c.kind==='beast'?nm(c):c.role):''}}
+function netCmd(c){
+  const ended=c&&c.k==='end',res=c&&c.k==='resolve',r=apply(S,1-NET.me,c,true);
+  if(r===false)return netLost('The two games got out of step. Please start a new one.');
+  if(ended){S.phase='main';const old=V.res;turnSheet();if(old)V.res=old}
+  else if(res){close();V.res=r}
+  else if(S.pend)close();
+  else if(V.sheet==='beast'&&!S.p.some(p=>find(p,V.id)))close();
+  render()}
+function netRx(m){if(!NET||!m||typeof m!=='object')return;
+  if(m.t==='vc'){vcRx(m);return}
+  if(m.t==='hi'){NET.opp=esc(m.name||'')||'Friend';NET.live=true;wakeOn();vcInit();vcDraw();if(!NET.started){NET.started=true;netDeal()}return}
+  if(m.t==='ready'){if(Number.isInteger(m.r)&&Number.isInteger(m.redo)){NET.ready[m.r]=Math.max(0,Math.min(5,m.redo));netTryGo()}return}
+  if(m.t==='go'){if(!NET.host)netGo(m);return}
+  if(m.t==='cmd'){if(NET.on&&m.r===NET.round)netCmd(m.c);return}
+  if(m.t==='bye')netLost(`${NET.opp} stopped playing together.`)}
+function netLost(note){if(!NET)return;const n=NET;vcEnd();NET=null;try{n.close()}catch(e){}S=newGame();V={sheet:'home',boost:0,note};render()}
+function netQuit(){netSend({t:'bye'});const n=NET;vcEnd();NET=null;
+  setTimeout(()=>{try{n&&n.close()}catch(e){}},300);S=newGame();V={sheet:'home',boost:0};render()}
+function netWire(n,send,onData,onClose){n.tx=send;onData(m=>{if(NET===n)netRx(m)});onClose(()=>{if(NET===n)netLost(`Lost the connection to ${n.opp}. Check that both laptops are awake and online.`)})}
+function netBase(name,host){vcEnd();if(NET)try{NET.close()}catch(e){}NET={name,host,opp:'Friend',me:0,round:0,ready:{},mine:null,on:false,live:false,started:false,tx:()=>{},close:()=>{}};return NET}
+const newCode=()=>Array.from({length:4},()=>CODEABC[Math.floor(Math.random()*CODEABC.length)]).join('');
+async function netHost(name){const code=newCode(),n=netBase(name,true);
+  const showCode=()=>{if(NET!==n||n.live)return;V={sheet:'home',net:'code',code,boost:0};render()};
+  if(NETBC){const bc=new BroadcastChannel('el-'+code);n.close=()=>bc.close();n.tx=o=>bc.postMessage(o);showCode();
+    bc.onmessage=ev=>{const m=ev.data;if(m.t==='join'&&!n.live){bc.postMessage({t:'hi',name});n.live=true}if(n.live)netRx(m)};return}
+  nmsg('Connecting…');try{await loadPeer()}catch(e){return nmsg('Couldn’t load the connection helper. Is this laptop online?',1)}
+  if(NET!==n)return;
+  const peer=new Peer('elemental-'+code);n.close=()=>peer.destroy();
+  peer.on('open',showCode);
+  peer.on('error',err=>{if(NET!==n)return;if(err.type==='unavailable-id'){peer.destroy();return netHost(name)}if(!n.live)nmsg('Connection problem: '+err.type,1)});
+  peer.on('connection',conn=>{if(n.live||n.conn){conn.close();return}n.conn=conn;conn.on('error',()=>{if(NET===n&&n.live)netLost('The connection dropped.')});
+    conn.on('open',()=>{netWire(n,o=>conn.send(o),f=>conn.on('data',f),f=>conn.on('close',f));conn.send({t:'hi',name})});
+    setTimeout(()=>{if(!n.live&&n.conn===conn){n.conn=null;conn.close()}},15000)})}
+async function netJoin(name,code){const n=netBase(name,false);nmsg('Looking for game '+code+'…');
+  if(NETBC){const bc=new BroadcastChannel('el-'+code);n.close=()=>bc.close();n.tx=o=>bc.postMessage(o);bc.onmessage=ev=>netRx(ev.data);bc.postMessage({t:'join'});bc.postMessage({t:'hi',name});return}
+  try{await loadPeer()}catch(e){return nmsg('Couldn’t load the connection helper. Is this laptop online?',1)}
+  if(NET!==n)return;
+  const peer=new Peer();n.close=()=>peer.destroy();
+  const to=setTimeout(()=>{if(NET===n&&!n.live){nmsg(`Couldn’t connect to game ${code}. Check the letters and that the other laptop is still showing the code.`,1);peer.destroy();NET=null}},20000);
+  peer.on('error',err=>{if(NET!==n||n.live)return;clearTimeout(to);nmsg(err.type==='peer-unavailable'?`No game with code ${code}. Check the letters.`:'Connection problem: '+err.type,1);peer.destroy();NET=null});
+  peer.on('open',()=>{const conn=peer.connect('elemental-'+code,{reliable:true});conn.on('error',()=>{if(NET===n&&n.live)netLost('The connection dropped.')});
+    conn.on('open',()=>{clearTimeout(to);netWire(n,o=>conn.send(o),f=>conn.on('data',f),f=>conn.on('close',f));conn.send({t:'hi',name})})})}
+/* Closing or leaving the page tells the other player straight away and lets go of the microphone */
+window.addEventListener('pagehide',()=>{if(NET&&NET.live){netSend({t:'bye'});netLost('You left the game.')}});
+
+/* ===== VOICE CHAT (from Rey Raíz) =====
+   Optional, and off until BOTH players tap the button. The sound travels device to device over its own
+   encrypted WebRTC connection. Nothing is recorded or stored. The host always makes the offer. */
+let VC=null;
+const vcSend=o=>netSend({t:'vc',...o});
+function vcInit(){if(VC)return;VC={want:false,their:false,mic:null,pc:null,id:0,on:false,muted:false,theirMute:false,busy:false,err:'',tries:0,q:[],chain:Promise.resolve(),loud:false};
+ document.body.insertAdjacentHTML('beforeend','<div class="vcbar" id="vcbar"><button id="vcb"></button><button id="vcx" hidden>End</button><span id="vcs" role="status"></span></div><audio id="vca" autoplay playsinline></audio>');
+ document.body.classList.add('vc');$('#vcb').onclick=vcTap;$('#vcx').onclick=()=>{vcSend({k:'off'});vcOff()};
+ VC.timer=setInterval(vcMeter,150);vcDraw()}
+function vcDraw(){const v=VC;if(!v)return;const b=$('#vcb'),n=NET?NET.opp:'Friend',canTalk=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.RTCPeerConnection);
+ $('#vcbar').hidden=!canTalk;b.disabled=v.busy;
+ b.textContent=!v.want?(v.their?`${n} wants to talk. Tap to join`:`Talk to ${n}`):!v.on?(v.their?'Connecting…':`Waiting for ${n}…`):v.muted?'You are muted':'Mic is on';
+ b.className=!v.want&&v.their?'ring':v.on&&!v.muted?'on':'';$('#vcx').hidden=!v.want;
+ $('#vcs').textContent=v.err||(v.on&&v.theirMute?`${n} is muted`:'')}
+const vcMic=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+async function vcTap(){const v=VC;if(!v||v.busy)return;
+ if(v.want){if(v.on){v.muted=!v.muted;vcGate();vcSend({k:'mute',m:v.muted});vcDraw()}return}
+ v.busy=true;v.err='';vcDraw();let mic;
+ try{mic=await vcMic()}catch(e){if(VC!==v)return;v.busy=false;v.err=e.name=='NotAllowedError'?'The microphone is blocked. Allow it next to the address bar.':e.name=='NotFoundError'?'No microphone found.':'The microphone could not start.';return vcDraw()}
+ if(VC!==v)return mic.getTracks().forEach(t=>t.stop());
+ v.busy=false;v.mic=mic;v.want=true;v.muted=false;v.tries=0;vcSend({k:'on'});vcDraw();vcOffer()}
+function vcGate(){const v=VC;if(v&&v.mic)v.mic.getAudioTracks().forEach(t=>t.enabled=!v.muted)}
+function vcPc(id){const v=VC;vcDrop();v.id=id;v.q=[];
+ const u=window.peerjs&&window.peerjs.util,c=u&&u.defaultConfig,pc=v.pc=new RTCPeerConnection({iceServers:c&&c.iceServers||[]});
+ v.mic.getAudioTracks().forEach(t=>pc.addTrack(t,v.mic));
+ pc.onicecandidate=e=>{if(e.candidate&&VC===v&&v.pc===pc)vcSend({k:'ice',id,c:e.candidate.toJSON()})};
+ pc.ontrack=e=>{const a=$('#vca');if(!a||v.pc!==pc)return;a.srcObject=e.streams[0]||new MediaStream([e.track]);const p=a.play();if(p)p.catch(()=>document.addEventListener('click',()=>a.play().catch(()=>{}),{once:true}))};
+ pc.onconnectionstatechange=()=>{if(VC!==v||v.pc!==pc)return;const c=pc.connectionState;
+  if(c=='connected'){v.on=true;v.tries=0;v.err='';vcSend({k:'mute',m:v.muted})}
+  else if(c=='disconnected')v.err='Voice is reconnecting…';
+  else if(c=='failed'){v.on=false;if(!NET.host){v.err='Voice is reconnecting…';setTimeout(()=>{if(VC===v&&v.pc===pc&&!v.on)vcOff('The voice chat dropped. Tap to try again.')},12000)}else if(v.tries++<2)vcOffer();else{vcSend({k:'fail'});vcOff("Voice couldn't connect. The game still works.");}}
+  vcDraw()};
+ return pc}
+function vcDrop(){const v=VC;if(v&&v.pc){const p=v.pc;v.pc=null;v.on=false;try{p.close()}catch(e){}}}
+async function vcOffer(){const v=VC;if(!v||!NET||!NET.host||!v.want||!v.their)return;
+ try{const id=v.id+1,pc=vcPc(id);await pc.setLocalDescription(await pc.createOffer());if(v.pc===pc)vcSend({k:'sdp',id,d:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}})}catch(e){if(VC===v){v.err="Voice couldn't start.";vcDraw()}}}
+function vcOff(err){const v=VC;if(!v)return;vcDrop();if(v.mic)v.mic.getTracks().forEach(t=>t.stop());v.mic=null;v.want=v.their=v.on=v.muted=v.theirMute=false;v.err=err||'';const a=$('#vca');if(a)a.srcObject=null;vcDraw()}
+function vcEnd(){if(!VC)return;vcOff();clearInterval(VC.timer);VC=null;$('#vcbar').remove();$('#vca').remove();document.body.classList.remove('vc')}
+function vcRx(m){const v=VC;if(!v)return;
+ if(m.k=='on'){v.their=true;v.err='';vcDraw();vcOffer();return}
+ if(m.k=='off'){vcOff(`${NET.opp} ended the voice chat.`);return}
+ if(m.k=='fail'){vcOff("Voice couldn't connect. The game still works.");return}
+ if(m.k=='mute'){v.theirMute=!!m.m;vcDraw();return}
+ v.chain=v.chain.then(async()=>{if(VC!==v||!v.want)return;   // never answer unless this player has tapped Talk
+  if(m.k=='sdp'){let pc=v.pc;
+   if(m.d.type=='offer'){if(NET.host)return;pc=vcPc(m.id)}else if(!pc||m.id!==v.id)return;
+   await pc.setRemoteDescription(m.d);for(const c of v.q.splice(0))await pc.addIceCandidate(c);
+   if(m.d.type=='offer'){await pc.setLocalDescription(await pc.createAnswer());if(v.pc===pc)vcSend({k:'sdp',id:m.id,d:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}})}}
+  else if(m.k=='ice'&&v.pc&&m.id===v.id){if(v.pc.remoteDescription)await v.pc.addIceCandidate(m.c);else v.q.push(m.c)}}).catch(()=>{})}
+function vcMeter(){const v=VC,b=$('#vcbar');if(!v||!b)return;let l=0;try{const r=v.on&&v.pc.getReceivers()[0];const s=r&&r.getSynchronizationSources&&r.getSynchronizationSources()[0];l=s&&s.audioLevel||0}catch(e){}if(l>.02)v.heard=Date.now();b.classList.toggle('loud',Date.now()-(v.heard||0)<450)}
+
+function start(d){
+  let s=d&&d.S?d:null;
+  if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(s&&s.S&&s.S.v===2&&!s.home){S=s.S;close()}else{S=newGame();V={sheet:'home',boost:0}}
+  render()}
+window.claude?.hot?.snapshot?.(()=>NET?{}:{S,home:V.sheet==='home'});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
