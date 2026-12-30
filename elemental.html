@@ -28,7 +28,7 @@ header{display:flex;align-items:center;gap:8px}h1{font-size:16px;font-weight:700
 .who{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;font-size:15px}.who b{font-size:17px}.who .num{font-weight:700;font-size:20px}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .slot{min-height:82px;padding:6px 8px;text-align:left;font-size:13px;line-height:1.25;display:flex;flex-direction:column;gap:2px;position:relative}
-.slot b{font-size:14px}.pic{display:flex;width:calc(100% + 16px);aspect-ratio:2.4;margin:-6px -8px 2px;border-radius:10px 10px 0 0;overflow:hidden;isolation:isolate;flex:none}.pic img,.big img{flex:1 1 0;width:0;height:100%;object-fit:cover;display:block}.temp{mix-blend-mode:luminosity;opacity:.8}.slot.empty{background:var(--deep);opacity:.55;min-height:56px;border-radius:10px;align-items:center;justify-content:center}
+.slot b{font-size:14px}.pic{display:flex;width:calc(100% + 16px);aspect-ratio:2.4;margin:-6px -8px 2px;border-radius:10px 10px 0 0;overflow:hidden;isolation:isolate;flex:none}.pic img,.big img{flex:1 1 0;width:0;height:100%;object-fit:cover;display:block}.slot.empty{background:var(--deep);opacity:.55;min-height:56px;border-radius:10px;align-items:center;justify-content:center}
 .slot.pick{outline:4px solid #fff;outline-offset:1px}.slot.dim{opacity:.35}
 .bar{height:6px;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:auto}.bar i{display:block;height:100%;background:currentColor}
 #arena{background:var(--deep);border-radius:10px;padding:8px 12px;font-size:15px}
@@ -68,21 +68,23 @@ const RULES={life:30,hand:5,field:6,freeEnergy:1,arenaCost:2,arenaAttack:2,arena
 const ELEMENTS=['Fire','Ice','Void','Earth','Lightning','Water'];           // each one beats the next, Water beats Fire
 const beats=e=>ELEMENTS[(ELEMENTS.indexOf(e)+1)%6];
 const beatenBy=e=>ELEMENTS[(ELEMENTS.indexOf(e)+5)%6];
-// Placeholder beasts: the same four in every element. weak: 0 = doesn't care, 1 = a little extra, 2 = double
+// The four kinds of beast, the same in every element for now. weak: 0 = doesn't care, 1 = a little extra, 2 = double
 const ROLES={
   Scout: {hp:5, def:1,atk:[{n:'Small attack',p:2,c:1},{n:'Big attack',p:4,c:3}],life:3,weak:0,arena:false},
   Shaper:{hp:7, def:2,atk:[{n:'Small attack',p:2,c:1},{n:'Big attack',p:5,c:3}],life:5,weak:1,arena:true},
   Caller:{hp:6, def:1,atk:[{n:'Small attack',p:3,c:2},{n:'Big attack',p:6,c:4}],life:5,weak:1,arena:true},
   Tank:  {hp:11,def:3,atk:[{n:'Small attack',p:3,c:2},{n:'Big attack',p:7,c:5}],life:9,weak:2,arena:false,guard:true}
 };
-/* Beasts that have their own name and picture so far. y: which part of the tall picture the big view shows, in % */
+/* Every beast's name and picture. y: which part of the tall picture the big view shows, in % */
 const BEAST={
   'Earth Scout':{n:'Obsidian Badger',f:'obsidian-badger',y:36},'Earth Shaper':{n:'Bramble Stag',f:'bramble-stag',y:22},'Earth Tank':{n:'Quartz Golem',f:'quartz-golem',y:28},
   'Fire Scout':{n:'Cinder Hound',f:'cinder-hound',y:22},'Fire Shaper':{n:'Ash Moth',f:'ash-moth',y:38},'Fire Tank':{n:'Magma Tortoise',f:'magma-tortoise',y:58},
   'Water Scout':{n:'Tide Stalker',f:'tide-stalker',y:61},'Water Shaper':{n:'Riptide Ray',f:'riptide-ray',y:26},'Water Tank':{n:'Reef Crab',f:'reef-crab',y:36},
   'Void Scout':{n:'Rift Mantis',f:'rift-mantis',y:28},'Void Shaper':{n:'Hollow Owl',f:'hollow-owl',y:14},'Void Tank':{n:'Null Leech',f:'null-leech',y:23},
   'Ice Scout':{n:'Frost Lynx',f:'frost-lynx',y:28},'Ice Shaper':{n:'Sleet Viper',f:'sleet-viper',y:36},'Ice Tank':{n:'Glacier Walrus',f:'glacier-walrus',y:14},
-  'Lightning Scout':{n:'Volt Hare',f:'volt-hare',y:32},'Lightning Shaper':{n:'Storm Condor',f:'storm-condor',y:46},'Lightning Tank':{n:'Arc Beetle',f:'arc-beetle',y:32}
+  'Lightning Scout':{n:'Volt Hare',f:'volt-hare',y:32},'Lightning Shaper':{n:'Storm Condor',f:'storm-condor',y:46},'Lightning Tank':{n:'Arc Beetle',f:'arc-beetle',y:32},
+  'Earth Caller':{n:'Spore Toad',f:'spore-toad',y:25},'Fire Caller':{n:'Ember Fox',f:'ember-fox',y:20},'Water Caller':{n:'Siren Jellyfish',f:'siren-jellyfish',y:10},
+  'Void Caller':{n:'Eclipse Raven',f:'eclipse-raven',y:25},'Ice Caller':{n:'Aurora Crane',f:'aurora-crane',y:14},'Lightning Caller':{n:'Thunder Chameleon',f:'thunder-chameleon',y:12}
 };
 const HELPERS={
   Heal:  {count:5,heal:5,text:'Heals 5 damage on one of your beasts.'},
@@ -200,10 +202,8 @@ let S=null,V={},NET=null;           // V: what is open on this screen {sheet, id
 const playing=()=>!!(NET&&NET.on);                                // a two-device game is running
 const mi=()=>playing()?NET.me:S.cur;                              // whose cards are at the bottom
 const myTurn=()=>S.cur===mi()&&S.phase==='main'&&!S.pend;
-/* A beast without its own picture borrows its player's, tinted in its element's colour */
-const STANDIN=[BEAST['Earth Scout'],BEAST['Earth Shaper']];
-const pics=b=>kinds(b).map(k=>BEAST[k]||{...STANDIN[b.o===1?1:0],temp:1});
-const art=(b,big)=>`<div class="${big?'big':'pic'} e-${b.el}">${pics(b).map(a=>`<img ${a.temp?'class="temp"':''} src="elemental-art/${a.f}${big?'':'-small'}.webp" alt="" ${big?`style="object-position:50% ${a.y}%"`:''}>`).join('')}</div>`;
+const pics=b=>kinds(b).map(k=>BEAST[k]);                             // a fused beast shows both
+const art=(b,big)=>`<div class="${big?'big':'pic'} e-${b.el}">${pics(b).map(a=>`<img src="elemental-art/${a.f}${big?'':'-small'}.webp" alt="" ${big?`style="object-position:50% ${a.y}%"`:''}>`).join('')}</div>`;
 const title=b=>`<b>${nm(b)}</b>${tag(b)?`<span>${b.fused?b.el:tag(b)}</span>`:''}`;
 const esc=t=>String(t).replace(/[&<>"'`]/g,'').trim().slice(0,20);  // player names are shown inside HTML
 const weakText=b=>b.weak===2?`Double damage from ${beatenBy(b.el)}`:b.weak===1?`+${RULES.weakPlus} damage from ${beatenBy(b.el)}`:'No weakness';
