@@ -66,7 +66,7 @@ body.vc #game,body.vc #sheet{padding-bottom:84px}
 
 <script id="engine">
 /* ===== RULES ENGINE: no screen code here. Change numbers in RULES, ROLES and HELPERS. ===== */
-const RULES={life:30,hand:5,field:6,freeEnergy:1,arenaCost:2,arenaAttack:2,arenaDefense:2,weakPlus:2,blockMax:3,guard:2,backCards:1,backEnergy:2,secondEnergy:3,phoenixLife:true,phoenixBack:true};
+const RULES={life:30,hand:5,field:6,freeEnergy:1,arenaCost:2,arenaAttack:2,arenaDefense:2,weakPlus:2,blockMax:3,guard:2,backCards:1,backEnergy:2,secondEnergy:3,phoenixLife:false,phoenixBack:false};
 const ELEMENTS=['Fire','Ice','Void','Earth','Lightning','Water'];           // each one beats the next, Water beats Fire
 const beats=e=>ELEMENTS[(ELEMENTS.indexOf(e)+1)%6];
 const beatenBy=e=>ELEMENTS[(ELEMENTS.indexOf(e)+5)%6];
@@ -89,11 +89,11 @@ const BEAST={
   'Earth Healer':{n:'Spore Toad',f:'spore-toad',y:25,v:1},'Fire Caller':{n:'Ember Fox',f:'ember-fox',y:20,v:1},'Water Caller':{n:'Siren Jellyfish',f:'siren-jellyfish',y:10,v:1},
   'Void Caller':{n:'Eclipse Raven',f:'eclipse-raven',y:25},'Ice Caller':{n:'Aurora Crane',f:'aurora-crane',y:14},'Lightning Caller':{n:'Thunder Chameleon',f:'thunder-chameleon',y:12,v:1},
   // s: a stand-in until the picture arrives. Then replace it with f and y
-  'Earth Caller':{n:'Armadillo',f:'armadillo',x:22,y:45},'Fire Healer':{n:'Phoenix',f:'phoenix',y:22},'Water Healer':{n:'Starfish',f:'starfish',y:27},'Void Healer':{n:'Black Hawk',f:'black-hawk',y:25},'Ice Healer':{n:'Snowy Reindeer',f:'snowy-reindeer',y:20},'Lightning Healer':{n:'Electric Eel',f:'electric-eel',y:12}
+  'Earth Caller':{n:'Armadillo',f:'armadillo',x:22,y:45},'Fire Healer':{n:'Phoenix',f:'phoenix',y:22},'Water Healer':{n:'Starfish',f:'starfish',y:27},'Void Healer':{n:'Black Hawk',f:'black-hawk',y:25},'Ice Healer':{n:'Snowy Reindeer',f:'snowy-reindeer',y:20},'Lightning Healer':{n:'Electric Eel',f:'electric-eel',y:12,v:1}
 };
 /* Special skills that belong to one beast. A fused beast keeps both. The rules for each are marked SKILL below. */
 const SKILL={
-  'Fire Healer':{n:'Rebirth',t:'Once per game, it comes back with full health after it is knocked out.'},
+  'Fire Healer':{n:'Rebirth',t:'The first time it is knocked out, it comes back with full health and you lose no life for it. Only once per game.'},
   'Void Tank':{n:'Energy thief',t:'When its attack gets through, it steals 1 energy from the other player.'},
   'Lightning Scout':{n:'Quick spark',t:'Its small attack is free.'},
   'Void Caller':{n:'Eclipse',t:'When you play it, the arena goes back to normal.'}
@@ -190,9 +190,9 @@ function resolve(S,boost){const o=S.p[1-S.cur],{aid,tid,total}=S.pend,a=find(S.p
         o.field.splice(k,0,mkBeast(t.o,'Fire','Healer'))}
       o.life=Math.max(0,o.life-R.life);
       if(S.arena&&S.arena.by===t.id){S.arena=null;R.arenaEnd=true}}}
-  say(S,R.dmg?`${R.a} hit ${R.t}: ${total} attack, ${d.total} defense, ${R.dmg} damage.${R.ko?` Knocked out! ${S.names[1-S.cur]} lost ${R.life} life.`:''}${R.reborn?' The Phoenix came back!':''}`:`${R.t} blocked ${R.a}: ${total} attack, ${d.total} defense.`);
+  say(S,R.dmg?`${R.a} hit ${R.t}: ${total} attack, ${d.total} defense, ${R.dmg} damage.${R.ko?` Knocked out!${R.life?` ${S.names[1-S.cur]} lost ${R.life} life.`:''}`:''}${R.reborn?' The Phoenix came back!':''}`:`${R.t} blocked ${R.a}: ${total} attack, ${d.total} defense.`);
   if(R.dmg&&has(a,'Void Tank')&&o.energy>0){o.energy--;S.p[S.cur].energy++;R.steal=1;say(S,`${R.a} stole 1 energy.`)}      // SKILL Energy thief
-  if(R.ko&&o.life>0&&(!R.reborn||RULES.phoenixBack)){R.back=Math.min(RULES.backCards,o.deck.length);for(let i=0;i<R.back;i++)draw(o);o.energy+=RULES.backEnergy;      // comeback rule
+  if(R.ko&&o.life>0&&(!R.reborn||t.fused||RULES.phoenixBack)){R.back=Math.min(RULES.backCards,o.deck.length);for(let i=0;i<R.back;i++)draw(o);o.energy+=RULES.backEnergy;      // comeback rule
     say(S,`Comeback: ${S.names[1-S.cur]} ${R.back?'draws 1 card and ':''}gets ${RULES.backEnergy} energy.`)}
   a.power=0;S.pend=null;check(S);return R}
 function check(S){S.p.forEach((p,i)=>{if(S.winner!==null)return;
@@ -292,7 +292,7 @@ function sheet(){
   else if(V.res){const r=V.res;
     h=`<h2>${r.ko?`${r.t} is knocked out!`:r.dmg?`${r.dmg} damage!`:'Blocked!'}</h2><p>${r.a} attacked with ${r.atk}. ${r.t} had ${r.def} defense.</p>
     <p>${r.dmg?`${r.atk} − ${r.def} = ${r.dmg} damage${r.ko?'.':', and the defense is broken.'}`:'The attack was not bigger than the defense, so nothing gets through.'}</p>
-    ${r.ko?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.back!==undefined?`<p><b>Comeback!</b> ${S.names[r.owner]} ${r.back?'draws 1 card and ':''}gets ${RULES.backEnergy} energy.</p>`:''}${r.reborn?'<p><b>The Phoenix rises again with full health!</b></p>':''}${r.steal?`<p><b>${r.a} steals 1 energy!</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${btn('close','Continue',{c:'go'})}`}
+    ${r.ko&&r.life?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.back!==undefined?`<p><b>Comeback!</b> ${S.names[r.owner]} ${r.back?'draws 1 card and ':''}gets ${RULES.backEnergy} energy.</p>`:''}${r.reborn?`<p><b>The Phoenix rises again with full health${r.life?'':', and no life is lost'}!</b></p>`:''}${r.steal?`<p><b>${r.a} steals 1 energy!</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${btn('close','Continue',{c:'go'})}`}
   else if(V.sheet==='log')h=logs();
   else if(V.sheet==='wait')h=`<h2>New game</h2><p id="nmsg" role="status">Waiting for ${NET?NET.opp:'the other player'} to tap Play again…</p>${btn('netq','Stop playing together',{c:'back'})}`;
   else if(S.phase==='over'){full=true;h=`<h2>${S.names[S.winner]} wins!</h2><p>${S.why} The game took ${S.turn} turns.</p>${playing()&&!NET.live?`<p id="nmsg" role="status">${NET.opp} is not connected right now.</p>`:btn(playing()?'again':'new','Play again',{c:'go'})}${btn('log','See the history',{c:'back'})}${playing()?btn('netq','Stop playing together',{c:'back'}):''}`}
