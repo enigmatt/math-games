@@ -146,25 +146,26 @@ const SKILL={
   'Ice Tank 2':{n:'Rage',t:'+1 attack for every damage it has taken, up to +5.'}
 };
 const HELPERS={
-  Heal:  {count:5,heal:5,text:'Heals 5 damage on one of your beasts.'},
-  Power: {count:4,power:3,text:'One of your beasts gets +3 attack this turn.'},
-  Shield:{count:3,def:1,text:'Fixes a broken defense and adds +1 defense for good.'},
-  Fusion:{count:4,text:'Joins two of your beasts of the same element into one.'}
+  Heal:  {heal:5,text:'Heals 5 damage on one of your beasts.'},
+  Power: {power:3,text:'One of your beasts gets +3 attack this turn.'},
+  Shield:{def:1,text:'Fixes a broken defense and adds +1 defense for good.'},
+  Fusion:{text:'Joins two of your beasts of the same element into one.'}
 };
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-const ROLE=Object.keys(ROLES),ALL=Object.keys(BEAST),BEASTS=ALL.length,DECK=BEASTS+Object.values(HELPERS).reduce((n,x)=>n+x.count,0),hidden=()=>({id:0,kind:'hidden'});
+const ROLE=Object.keys(ROLES),ALL=Object.keys(BEAST),BEASTS=ALL.length,MIX={Heal:3,Power:3,Shield:3,Fusion:3},DECK=RULES.myDeck,hidden=()=>({id:0,kind:'hidden'});
 const beastId=(owner,el,role)=>owner*1000+ALL.indexOf(`${el} ${role}`)+1;     // the same on both devices
 const kindOf=x=>x.replace(/ \d+$/,'');                        // 'Scout 2' is a Scout
 function mkBeast(owner,el,role){const x=BEAST[`${el} ${role}`],r={...ROLES[kindOf(role)],...x.r},free=el==='Lightning'&&role==='Scout';      // SKILL Quick spark
   return{id:beastId(owner,el,role),o:owner,kind:'beast',el,role,hp:r.hp,dmg:0,def:r.def,broken:false,atk:r.atk.map((a,i)=>({...a,n:x.a?x.a[i]:a.n,c:free&&i===0?0:a.c})),life:r.life,weak:r.weak,arena:r.arena||!!x.arena,guard:!!r.guard,heal:r.heal||0,lend:!!r.lend,att:0,power:0,fused:false}}
-/* Your own deck: {b:['Fire Scout',...],h:{Heal:2,...}}, each beast once, exactly RULES.myDeck cards. No deck: one of everything. */
+/* Your own deck: {b:['Fire Scout',...],h:{Heal:2,...}}, each beast once, exactly RULES.myDeck cards. No deck: a surprise one, 28 beasts out of all of them and the helpers in MIX. */
+const surprise=()=>({b:shuffle([...ALL]).slice(0,RULES.myDeck-Object.values(MIX).reduce((n,x)=>n+x,0)),h:{...MIX}});
 const deckSize=l=>l.b.length+Object.values(l.h).reduce((n,x)=>n+x,0);
 function goodDeck(l){if(!l||!Array.isArray(l.b)||!l.h)return null;const b=[...new Set(l.b)].filter(k=>BEAST[k]&&typeof k==='string'),h={};
   for(const k in HELPERS)h[k]=Number.isInteger(l.h[k])?Math.max(0,Math.min(RULES.maxCopies,l.h[k])):0;const d={b,h};return deckSize(d)===RULES.myDeck?d:null}
 function makeDeck(owner=0,list){
-  const d=[],own=goodDeck(list);let n=owner*1000+500;
-  for(const k of ALL)if(!own||own.b.includes(k)){const i=k.indexOf(' ');d.push(mkBeast(owner,k.slice(0,i),k.slice(i+1)))}
-  for(const h in HELPERS)for(let i=0;i<(own?own.h[h]:HELPERS[h].count);i++)d.push({id:n++,kind:'helper',role:h});
+  const d=[],own=goodDeck(list)||surprise();let n=owner*1000+500;
+  for(const k of ALL)if(own.b.includes(k)){const i=k.indexOf(' ');d.push(mkBeast(owner,k.slice(0,i),k.slice(i+1)))}
+  for(const h in HELPERS)for(let i=0;i<own.h[h];i++)d.push({id:n++,kind:'helper',role:h});
   return shuffle(d);
 }
 /* First hand. No beast: show it, reshuffle, draw again. Each redo gives the other player an extra card. */
@@ -172,7 +173,7 @@ function deal(owner,list){let deck=makeDeck(owner,list),hand=deck.splice(0,RULES
   while(!hand.some(c=>c.kind==='beast')){deck=shuffle(deck.concat(hand));hand=deck.splice(0,RULES.hand);redo++}
   return{deck,hand,redo,size:all.length,beasts:all.filter(c=>c.kind==='beast').length}}
 /* What another device may know about a player's cards: only how many */
-const dealHidden=(redo,size=DECK,beasts=BEASTS)=>({hand:Array.from({length:RULES.hand},hidden),deck:Array.from({length:size-RULES.hand},hidden),redo,size,beasts});
+const dealHidden=(redo,size=DECK,beasts=28)=>({hand:Array.from({length:RULES.hand},hidden),deck:Array.from({length:size-RULES.hand},hidden),redo,size,beasts});
 function newGame(d=[deal(0),deal(1)],first=Math.random()<.5?0:1,names=['Player 1','Player 2']){
   const S={v:2,turn:1,cur:first,phase:'pass',attacked:false,arena:null,pend:null,winner:null,why:'',log:[],nid:5000,names,p:d.map(x=>({life:RULES.life,energy:0,deck:x.deck,hand:x.hand,field:[],played:[],beasts:x.beasts}))};
   d.forEach((x,i)=>{for(let k=0;k<x.redo;k++){draw(S.p[1-i]);say(S,`${names[i]} had no beast and drew a new hand. ${names[1-i]} gets an extra card.`)}});
@@ -422,9 +423,9 @@ function homeSheet(){
   if(V.net==='menu')return `<h2>Two devices</h2><label for="nname">Your name</label><input id="nname" maxlength="20" autocomplete="off" value="${V.name}">${btn('nhost','Start a game and get a code',{c:'go'})}
     <label for="ncode">Or type the code from the other device</label><input id="ncode" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">${btn('njoin','Join',{c:'go'})}<p id="nmsg" role="status"></p>
     <p>Once you’re connected, you can both tap <b>Talk</b> to hear each other. In the same room, leave it off or it will echo.</p>${btn('menu','Back',{c:'back'})}`;
-  if(V.net==='solo')return `<h2>Play against the computer</h2>${btn('solo1','Easy',{c:'go',s:'It makes mistakes'})}${btn('solo2','Hard',{c:'go',s:'It picks its best attack and blocks well'})}<p>You play with ${myDeck()?'your own deck':'all the cards'}. The computer has all the cards, and it never looks at your hand.</p>${btn('menu','Back',{c:'back'})}`;
+  if(V.net==='solo')return `<h2>Play against the computer</h2>${btn('solo1','Easy',{c:'go',s:'It makes mistakes'})}${btn('solo2','Hard',{c:'go',s:'It picks its best attack and blocks well'})}<p>You play with ${myDeck()?'your own deck':'a surprise deck, different every game'}. The computer has a surprise deck too, and it never looks at your hand.</p>${btn('menu','Back',{c:'back'})}`;
   const saved=V.back?null:readNet();
-  return `<h2>Elemental card game</h2>${V.note?`<p class="bad">${V.note}</p>`:''}${saved?btn('resume',`Continue your game with ${saved.opp}`,{c:'go'}):''}${btn('solomenu','One player',{s:'Play against the computer'})}${btn('new','One screen',{s:'Two players pass it back and forth'})}${CANNET?btn('netmenu','Two devices',{s:'Join with a 4-letter code, and talk if you like'}):`<p>To play on two devices, open <a href="${SITE}">${SITE.slice(8)}</a> on both.</p>`}${btn('deck','Build your own deck',{s:myDeck()?'You are using your own deck':'You are using all the cards'})}${V.back?btn('close','Back to the game',{c:'back'}):''}`}
+  return `<h2>Elemental card game</h2>${V.note?`<p class="bad">${V.note}</p>`:''}${saved?btn('resume',`Continue your game with ${saved.opp}`,{c:'go'}):''}${btn('solomenu','One player',{s:'Play against the computer'})}${btn('new','One screen',{s:'Two players pass it back and forth'})}${CANNET?btn('netmenu','Two devices',{s:'Join with a 4-letter code, and talk if you like'}):`<p>To play on two devices, open <a href="${SITE}">${SITE.slice(8)}</a> on both.</p>`}${btn('deck','Build your own deck',{s:myDeck()?'You are using your own deck':'You are using a surprise deck, different every game'})}${V.back?btn('close','Back to the game',{c:'back'}):''}`}
 /* Your own deck, saved on this device. Used against the computer and on two devices. */
 function readDeck(){try{return JSON.parse(localStorage.getItem(DKEY))}catch(e){return null}}
 const myDeck=()=>{const d=readDeck();return d&&d.on?goodDeck(d):null};
@@ -435,8 +436,8 @@ function deckSheet(){const l=V.deck,n=deckSize(l),max=RULES.myDeck,ok=n===max;
   <p class="count" role="status"><b>${n} of ${max} cards</b>${n<max?`, ${max-n} to go`:n>max?`, ${n-max} too many`:'. Ready!'}</p>
   ${ELEMENTS.map(e=>`<div class="dk"><b>${e}</b><div>${ALL.filter(k=>k.startsWith(e+' ')).map(k=>{const r=kindOf(k.slice(e.length+1)),on=l.b.includes(k);return `<button class="chip e-${e}" data-a="dbeast" data-k="${k}" aria-pressed="${on}">${on?'✓ ':''}${BEAST[k].n}<small>${r}</small></button>`}).join('')}</div></div>`).join('')}
   <div class="dk"><b>Helpers</b>${Object.keys(HELPERS).map(k=>`<div class="hp"><span><b>${k}</b><small>${HELPERS[k].text}</small></span><button data-a="dless" data-k="${k}" aria-label="One less ${k}" ${l.h[k]<1?'disabled':''}>−</button><output>${l.h[k]}</output><button data-a="dmore" data-k="${k}" aria-label="One more ${k}" ${l.h[k]>=RULES.maxCopies?'disabled':''}>+</button></div>`).join('')}</div>
-  ${btn('dfill','Fill the rest for me',{d:n>=max})}${btn('dsave','Save and use this deck',{c:'go',d:!ok,s:ok?'':`You need exactly ${max} cards`})}${btn('dall','Use all the cards instead',{c:'back'})}${btn('dclear','Take everything out',{c:'back',d:!n})}${btn('menu','Back without saving',{c:'back'})}`}
-function fillDeck(l){const left=()=>RULES.myDeck-deckSize(l),plan={Heal:2,Power:3,Shield:4,Fusion:3};
+  ${btn('dfill','Fill the rest for me',{d:n>=max})}${btn('dsave','Save and use this deck',{c:'go',d:!ok,s:ok?'':`You need exactly ${max} cards`})}${btn('dall','Use a surprise deck instead',{c:'back'})}${btn('dclear','Take everything out',{c:'back',d:!n})}${btn('menu','Back without saving',{c:'back'})}`}
+function fillDeck(l){const left=()=>RULES.myDeck-deckSize(l),plan=MIX;
   for(const k in plan)while(l.h[k]<plan[k]&&left()>0)l.h[k]++;
   for(const k of shuffle(Object.keys(BEAST).filter(k=>!l.b.includes(k))))if(left()>0)l.b.push(k)}
 function sheet(){
@@ -580,7 +581,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canClose()){close()
    Each device deals and keeps its own hand and deck. The other one only knows how many cards there are,
    and learns what a card is when it is played. Moves are sent as commands and checked by the same rules.
    Test without internet: add ?net=bc and open two tabs in the same browser. */
-const VER=11;               // raise this whenever a rule or message changes: both devices must match
+const VER=12;               // raise this whenever a rule or message changes: both devices must match
 const CODEABC='ABCDEFGHJKMNPQRSTUVWXYZ';
 let WAKE=null;
 const wakeOn=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible')WAKE=await navigator.wakeLock.request('screen')}catch(e){}};
@@ -645,7 +646,7 @@ function netHi(m){
 function netRx(m){if(!NET||!m||typeof m!=='object')return;
   if(m.t==='vc'){vcRx(m);return}
   if(m.t==='hi')return netHi(m);
-  if(m.t==='ready'){if(Number.isInteger(m.r)&&Number.isInteger(m.redo)&&(m.n===DECK||m.n===RULES.myDeck)&&Number.isInteger(m.b)&&m.b>=1&&m.b<=BEASTS){NET.ready[m.r]={redo:Math.max(0,Math.min(5,m.redo)),n:m.n,b:m.b};netTryGo()}return}
+  if(m.t==='ready'){if(Number.isInteger(m.r)&&Number.isInteger(m.redo)&&m.n===DECK&&Number.isInteger(m.b)&&m.b>=1&&m.b<=BEASTS){NET.ready[m.r]={redo:Math.max(0,Math.min(5,m.redo)),n:m.n,b:m.b};netTryGo()}return}
   if(m.t==='go'){if(!NET.host)netGo(m);return}
   if(m.t==='cmd'){if(!NET.on||m.r!==NET.round||m.i<=(S.n||0))return;if(m.i!==(S.n||0)+1)return netHold();netCmd(m.c);return}
   if(m.t==='away')return netHold();
