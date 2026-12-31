@@ -65,7 +65,7 @@ body.vc #game,body.vc #sheet{padding-bottom:84px}
 
 <script id="engine">
 /* ===== RULES ENGINE: no screen code here. Change numbers in RULES, ROLES and HELPERS. ===== */
-const RULES={life:30,hand:5,field:6,freeEnergy:1,arenaCost:2,arenaAttack:2,arenaDefense:2,weakPlus:2,blockMax:3,guard:2,secondEnergy:3};
+const RULES={life:30,hand:5,field:6,freeEnergy:1,arenaCost:2,arenaAttack:2,arenaDefense:2,weakPlus:2,blockMax:3,guard:2,backCards:1,backEnergy:2,secondEnergy:3};
 const ELEMENTS=['Fire','Ice','Void','Earth','Lightning','Water'];           // each one beats the next, Water beats Fire
 const beats=e=>ELEMENTS[(ELEMENTS.indexOf(e)+1)%6];
 const beatenBy=e=>ELEMENTS[(ELEMENTS.indexOf(e)+5)%6];
@@ -126,6 +126,7 @@ function newGame(d=[deal(0),deal(1)],first=Math.random()<.5?0:1,names=['Player 1
 function say(S,t){S.log.unshift(`Turn ${S.turn}: ${t}`)}
 function draw(p){if(p.deck.length)p.hand.push(p.deck.shift())}
 function begin(S){const p=S.p[S.cur];S.attacked=false;draw(p);p.gain=RULES.freeEnergy+p.field.length;p.energy+=p.gain;p.healed=0;
+  for(const b of p.field)if(b.rest)b.rest--;                   // 2: just made a big attack, 1: resting this turn
   const toad=p.field.find(b=>has(b,'Earth Caller'));            // SKILL Healing spores
   if(toad){for(const b of p.field)if(b!==toad&&b.dmg>0){b.dmg--;p.healed++}
     if(p.healed)say(S,`${nm(toad)} healed ${p.healed===1?'1 beast':p.healed+' beasts'}.`)}}
@@ -173,8 +174,9 @@ function defenseSum(S,t,boost){const L=[[t.broken?'Defense (broken)':'Defense',t
   if(boost){const g=boost*(t.guard?RULES.guard:1);n+=g;L.push([t.guard?`Guard skill: ${boost} energy \u00d7 ${RULES.guard}`:'Extra energy','+'+g])}
   return{total:n,lines:L}}
 function declare(S,aid,i,tid,boost){const p=S.p[S.cur],a=find(p,aid),t=find(S.p[1-S.cur],tid);
-  if(S.attacked||S.pend||!a||!t||boost<0||p.energy<costOf(a,i)+boost)return false;
-  p.energy-=costOf(a,i)+boost;S.attacked=true;const s=attackSum(S,a,t,i,boost);S.pend={aid,tid,total:s.total,lines:s.lines};return true}
+  if(S.attacked||S.pend||!a||!t||a.rest===1||boost<0||p.energy<costOf(a,i)+boost)return false;
+  p.energy-=costOf(a,i)+boost;S.attacked=true;if(a.fused&&i===1)a.rest=2;      // a fused beast is tired after its big attack
+  const s=attackSum(S,a,t,i,boost);S.pend={aid,tid,total:s.total,lines:s.lines};return true}
 function resolve(S,boost){const o=S.p[1-S.cur],{aid,tid,total}=S.pend,a=find(S.p[S.cur],aid),t=find(o,tid);
   boost=Math.max(0,Math.min(boost,o.energy,RULES.blockMax));o.energy-=boost;const d=defenseSum(S,t,boost),R={atk:total,def:d.total,dmg:0,ko:false,a:nm(a),t:nm(t),owner:1-S.cur};
   if(total>d.total){R.dmg=total-d.total;t.broken=true;t.dmg+=R.dmg;
@@ -182,6 +184,8 @@ function resolve(S,boost){const o=S.p[1-S.cur],{aid,tid,total}=S.pend,a=find(S.p
       if(S.arena&&S.arena.by===t.id){S.arena=null;R.arenaEnd=true}}}
   say(S,R.dmg?`${R.a} hit ${R.t}: ${total} attack, ${d.total} defense, ${R.dmg} damage.${R.ko?` Knocked out! ${S.names[1-S.cur]} lost ${R.life} life.`:''}`:`${R.t} blocked ${R.a}: ${total} attack, ${d.total} defense.`);
   if(R.dmg&&has(a,'Void Tank')&&o.energy>0){o.energy--;S.p[S.cur].energy++;R.steal=1;say(S,`${R.a} stole 1 energy.`)}      // SKILL Energy thief
+  if(R.ko&&o.life>0){R.back=Math.min(RULES.backCards,o.deck.length);for(let i=0;i<R.back;i++)draw(o);o.energy+=RULES.backEnergy;      // comeback rule
+    say(S,`Comeback: ${S.names[1-S.cur]} ${R.back?'draws 1 card and ':''}gets ${RULES.backEnergy} energy.`)}
   a.power=0;S.pend=null;check(S);return R}
 function check(S){S.p.forEach((p,i)=>{if(S.winner!==null)return;
   if(p.life<=0){S.winner=1-i;S.why=`${S.names[i]} has no life points left.`}
@@ -235,7 +239,7 @@ const step=max=>`<div class="step"><button data-a="less" aria-label="Less energy
 function slot(b,mine){
   if(!b)return '<div class="slot empty">Empty</div>';
   let k='';if(V.pick)k=pickable(b,mine)?'pick':'dim';
-  const left=b.hp-b.dmg,ex=[b.att?`Energy ${b.att}`:'',S.arena&&S.arena.by===b.id?'Arena':'',b.power?`+${b.power} attack`:''].filter(Boolean).join(', ');
+  const left=b.hp-b.dmg,ex=[b.att?`Energy ${b.att}`:'',S.arena&&S.arena.by===b.id?'Arena':'',b.power?`+${b.power} attack`:'',b.rest===1?'Resting':''].filter(Boolean).join(', ');
   return `<button class="slot e-${b.el} ${k}" data-a="beast" data-id="${b.id}" data-m="${mine?1:0}">${art(b)}${title(b)}<span>Health ${left}/${b.hp}</span><span>Defense ${b.broken?0:b.def}</span>${ex?`<span>${ex}</span>`:''}<div class="bar"><i style="width:${100*left/b.hp}%"></i></div></button>`}
 function pickable(b,mine){const k=V.pick;
   if(k.type==='attack')return !mine;
@@ -280,7 +284,7 @@ function sheet(){
   else if(V.res){const r=V.res;
     h=`<h2>${r.ko?`${r.t} is knocked out!`:r.dmg?`${r.dmg} damage!`:'Blocked!'}</h2><p>${r.a} attacked with ${r.atk}. ${r.t} had ${r.def} defense.</p>
     <p>${r.dmg?`${r.atk} − ${r.def} = ${r.dmg} damage${r.ko?'.':', and the defense is broken.'}`:'The attack was not bigger than the defense, so nothing gets through.'}</p>
-    ${r.ko?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.steal?`<p><b>${r.a} steals 1 energy!</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${btn('close','Continue',{c:'go'})}`}
+    ${r.ko?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.back!==undefined?`<p><b>Comeback!</b> ${S.names[r.owner]} ${r.back?'draws 1 card and ':''}gets ${RULES.backEnergy} energy.</p>`:''}${r.steal?`<p><b>${r.a} steals 1 energy!</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${btn('close','Continue',{c:'go'})}`}
   else if(V.sheet==='log')h=logs();
   else if(V.sheet==='wait')h=`<h2>New game</h2><p id="nmsg" role="status">Waiting for ${NET?NET.opp:'the other player'} to tap Play again…</p>${btn('netq','Stop playing together',{c:'back'})}`;
   else if(S.phase==='over'){full=true;h=`<h2>${S.names[S.winner]} wins!</h2><p>${S.why} The game took ${S.turn} turns.</p>${playing()&&!NET.live?`<p id="nmsg" role="status">${NET.opp} is not connected right now.</p>`:btn(playing()?'again':'new','Play again',{c:'go'})}${btn('log','See the history',{c:'back'})}${playing()?btn('netq','Stop playing together',{c:'back'}):''}`}
@@ -294,8 +298,8 @@ function sheet(){
     h=`<h2>Attack ${nm(t)}</h2>${sum(x,'Attack')}<p>Its defense is ${d.total} and it has ${t.hp-t.dmg} health left. ${opn} can add up to ${blockText(t,op)} more by blocking.</p>${step(me.energy-c)}
     ${btn('fire',`Attack for ${c+V.boost} energy`,{c:'go'})}${btn('close','Cancel',{c:'back'})}`}
   else if(V.sheet==='beast'){const own=find(S.p[m],V.id),b=own||find(S.p[1-m],V.id);
-    h=details(b)+(own&&myTurn()?b.atk.map((x,i)=>{const c=costOf(b,i);return btn('atk'+i,`${x.n}: ${x.p}`,{d:S.attacked||!op.field.length||me.energy<c,s:`Costs ${c} energy${b.att?` (${x.c} minus ${Math.min(b.att,x.c)} attached)`:''}`})}).join('')
-      +(S.attacked?'<p>You already attacked this turn.</p>':!op.field.length?'<p>There is nobody to attack yet.</p>':'')
+    h=details(b)+(own&&myTurn()?b.atk.map((x,i)=>{const c=costOf(b,i);return btn('atk'+i,`${x.n}: ${x.p}`,{d:S.attacked||b.rest===1||!op.field.length||me.energy<c,s:`Costs ${c} energy${b.att?` (${x.c} minus ${Math.min(b.att,x.c)} attached)`:''}${b.fused&&i===1?'. Then it rests for one turn':''}`})}).join('')
+      +(b.rest===1?'<p><b>It is resting after its big attack.</b> It can attack again next turn.</p>':S.attacked?'<p>You already attacked this turn.</p>':!op.field.length?'<p>There is nobody to attack yet.</p>':'')
       +(b.arena?btn('arena',`Turn the arena to ${b.el}`,{d:me.energy<RULES.arenaCost||inArena(S,b),s:inArena(S,b)?'It already is':`Costs ${RULES.arenaCost} energy`}):'')
       +btn('attach','Attach 1 energy',{d:me.energy<1,s:`Stays here and makes its attacks 1 cheaper every turn. You have ${me.energy}.`}):list(b))+btn('close','Close',{c:'back'})}
   else if(V.sheet==='card'){const c=S.p[m].hand.find(x=>x.id===V.id),go=myTurn();
@@ -312,6 +316,8 @@ function sheet(){
     <li>Tanks have the Guard skill: when a Tank is attacked, each energy adds ${RULES.guard} defense.</li>
     <li>An attack bigger than the defense breaks it, and the rest is damage. Damage and broken defense stay until a helper fixes them.</li>
     <li>When your beast is knocked out you lose its life points. A fused beast costs both, and keeps the skills of both.</li>
+    <li>Comeback: when you lose a beast, you draw ${RULES.backCards} card and get ${RULES.backEnergy} energy.</li>
+    <li>After a big attack, a fused beast rests: it can’t attack on your next turn. It can still block.</li>
     <li>An arena lasts until its beast is knocked out or another beast changes it.</li>
     <li>Whoever goes second starts with ${RULES.secondEnergy} extra energy.</li>
     <li>If you have no beasts left anywhere, you lose.</li></ul>
@@ -375,7 +381,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canClose()){close()
    Each device deals and keeps its own hand and deck. The other one only knows how many cards there are,
    and learns what a card is when it is played. Moves are sent as commands and checked by the same rules.
    Test without internet: add ?net=bc and open two tabs in the same browser. */
-const VER=6;               // raise this whenever a rule or message changes: both devices must match
+const VER=7;               // raise this whenever a rule or message changes: both devices must match
 const CODEABC='ABCDEFGHJKMNPQRSTUVWXYZ';
 let WAKE=null;
 const wakeOn=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible')WAKE=await navigator.wakeLock.request('screen')}catch(e){}};
