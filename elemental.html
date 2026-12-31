@@ -162,7 +162,8 @@ function useHelper(S,id,t1,t2){const p=S.p[S.cur],i=p.hand.findIndex(c=>c.id===i
     say(S,`${S.names[S.cur]} fused ${nm(a)} with ${nm(b)}.`)}
   else say(S,`${S.names[S.cur]} used ${h} on ${nm(a)}.`);
   p.hand.splice(i,1);return true}
-function attach(S,id){const p=S.p[S.cur],b=find(p,id);if(!b||p.energy<1)return false;p.energy--;b.att++;say(S,`${S.names[S.cur]} attached 1 energy to ${nm(b)}.`);return true}
+const attMax=b=>Math.max(...b.atk.map(a=>a.c));                 // more attached energy than this would do nothing
+function attach(S,id){const p=S.p[S.cur],b=find(p,id);if(!b||p.energy<1||b.att>=attMax(b))return false;p.energy--;b.att++;say(S,`${S.names[S.cur]} attached 1 energy to ${nm(b)}.`);return true}
 function changeArena(S,id){const p=S.p[S.cur],b=find(p,id);if(!b||!b.arena||p.energy<RULES.arenaCost||inArena(S,b))return false;
   p.energy-=RULES.arenaCost;S.arena={el:b.el,by:b.id};say(S,`${nm(b)} turned the arena to ${b.el}.`);return true}
 function attackSum(S,a,t,i,boost){
@@ -309,7 +310,7 @@ function sheet(){
     h=details(b)+(own&&myTurn()?b.atk.map((x,i)=>{const c=costOf(b,i);return btn('atk'+i,`${x.n}: ${x.p}`,{d:S.attacked||b.rest===1||!op.field.length||me.energy<c,s:`Costs ${c} energy${b.att?` (${x.c} minus ${Math.min(b.att,x.c)} attached)`:''}${b.fused&&i===1?'. Then it rests for one turn':''}`})}).join('')
       +(b.rest===1?'<p><b>It is resting after its big attack.</b> It can attack again next turn.</p>':S.attacked?'<p>You already attacked this turn.</p>':!op.field.length?'<p>There is nobody to attack yet.</p>':'')
       +(b.arena?btn('arena',`Turn the arena to ${b.el}`,{d:me.energy<RULES.arenaCost||inArena(S,b),s:inArena(S,b)?'It already is':`Costs ${RULES.arenaCost} energy`}):'')
-      +btn('attach','Attach 1 energy',{d:me.energy<1,s:`Stays here and makes its attacks 1 cheaper every turn. You have ${me.energy}.`}):list(b))+btn('close','Close',{c:'back'})}
+      +btn('attach','Attach 1 energy',{d:me.energy<1||b.att>=attMax(b),s:b.att>=attMax(b)?`It has all ${attMax(b)} it can use, so its attacks are already free`:`Stays here and makes its attacks 1 cheaper every turn. It has ${b.att} of ${attMax(b)}. You have ${me.energy}.`}):list(b))+btn('close','Close',{c:'back'})}
   else if(V.sheet==='card'){const c=S.p[m].hand.find(x=>x.id===V.id),go=myTurn();
     if(c.kind==='beast')h=details(c)+list(c)+(go?btn('play','Play this beast',{c:'go',d:me.field.length>=RULES.field,s:me.field.length>=RULES.field?'Your field is full':''}):'');
     else{const ok=go&&me.field.some(b=>canTarget(S,c.role,b)),no={Fusion:'You need two beasts of the same element',Heal:'None of your beasts is hurt',Power:S.attacked?'You already attacked this turn':!op.field.length?'There is nobody to attack yet':'You need a beast first',Shield:'You need a beast first'};
@@ -320,6 +321,7 @@ function sheet(){
     <li>Each turn you draw 1 card and get ${RULES.freeEnergy} energy, plus 1 for every beast you have in play. Energy you don’t use stays.</li>
     <li>Playing beasts and helpers is free. You can have ${RULES.field} beasts in play.</li>
     <li>Only one beast can attack each turn. Extra energy adds 1 attack each.</li>
+    <li>Energy you attach to a beast stays there and makes its attacks cheaper. You can attach only as much as its big attack costs.</li>
     <li>The other player can spend up to ${RULES.blockMax} energy to block. Each one adds 1 defense.</li>
     <li>Tanks have the Guard skill: when a Tank is attacked, each energy adds ${RULES.guard} defense.</li>
     <li>Healers have the Healing skill: at the start of your turn, each Healer heals 1 damage on every other beast you have.</li>
@@ -390,7 +392,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canClose()){close()
    Each device deals and keeps its own hand and deck. The other one only knows how many cards there are,
    and learns what a card is when it is played. Moves are sent as commands and checked by the same rules.
    Test without internet: add ?net=bc and open two tabs in the same browser. */
-const VER=8;               // raise this whenever a rule or message changes: both devices must match
+const VER=9;               // raise this whenever a rule or message changes: both devices must match
 const CODEABC='ABCDEFGHJKMNPQRSTUVWXYZ';
 let WAKE=null;
 const wakeOn=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible')WAKE=await navigator.wakeLock.request('screen')}catch(e){}};
