@@ -70,7 +70,7 @@ body.vc #game,body.vc #sheet{padding-bottom:84px}
 
 <script id="engine">
 /* ===== RULES ENGINE: no screen code here. Change numbers in RULES, ROLES and HELPERS. ===== */
-const RULES={life:30,hand:5,field:6,freeEnergy:1,arenaCost:2,arenaAttack:2,arenaDefense:2,weakPlus:2,blockMax:3,guard:2,backCards:1,backEnergy:2,secondEnergy:3,phoenixLife:false,phoenixBack:false,rage:5,digCost:1,quake:2,lendCost:1,lendBreaks:true,myDeck:40,maxCopies:5};
+const RULES={life:30,hand:5,field:6,freeEnergy:1,arenaCost:2,arenaAttack:2,arenaDefense:2,weakPlus:2,blockMax:3,guard:2,backCards:1,backEnergy:2,secondEnergy:3,phoenixLife:false,phoenixBack:false,rage:5,wreck:2,digCost:1,quake:2,lendCost:1,lendBreaks:true,myDeck:40,maxCopies:5};
 const ELEMENTS=['Fire','Ice','Void','Earth','Lightning','Water'];           // each one beats the next, Water beats Fire
 const beats=e=>ELEMENTS[(ELEMENTS.indexOf(e)+1)%6];
 const beatenBy=e=>ELEMENTS[(ELEMENTS.indexOf(e)+5)%6];
@@ -102,7 +102,8 @@ const BEAST={
   'Lightning Scout 2':{n:'Hummingbird',s:'⚡',a:['Spark jab','Lightning dart']},'Water Scout 2':{n:'Flying Fish',s:'🐟',a:['Fin slap','Wave leap']},
   'Ice Tank 2':{n:'Wolverine',s:'❄️',a:['Ice swipe','Frost claws']},'Water Tank 2':{n:'Lobster',s:'🦞',a:['Pinch','Crushing claw']},
   'Fire Tank 2':{n:'Fire Lion',s:'🦁',a:['Hot paw','Flaming roar']},'Earth Tank 2':{n:'Stone Rhino',s:'🦏',a:['Stomp','Stone charge']},
-  'Void Tank 2':{n:'Black Scorpion',s:'🦂',a:['Pincer snap','Shadow sting']},'Lightning Tank 2':{n:'Pangolin',s:'⚡',a:['Scale slam','Thunder roll']}
+  'Void Tank 2':{n:'Black Scorpion',s:'🦂',a:['Pincer snap','Shadow sting']},'Lightning Tank 2':{n:'Pangolin',s:'⚡',a:['Scale slam','Thunder roll']},
+  'Water Tank 3':{n:'Kraken',s:'🐙',a:['Tentacle slap','Shipwreck'],r:{atk:[{p:3,c:2},{p:8,c:5}]}}
 };
 /* Special skills that belong to one beast. A fused beast keeps both. The rules for each are marked SKILL below. */
 const SKILL={
@@ -121,6 +122,7 @@ const SKILL={
   'Lightning Scout 2':{n:'Nectar',t:'It gives you 1 extra energy every turn.'},
   'Water Scout 2':{n:'High leap',t:'Its attack jumps over the other beast’s own defense. Only energy, an arena or a Defender can block it.'},
   'Water Tank 2':{n:'Claw grip',t:'When its attack gets through, the beast it hit can’t attack on its next turn.'},
+  'Water Tank 3':{n:'Shipwreck',t:'Its big attack also does 2 damage to every other enemy beast, right past their defense. That part can’t knock them out.'},
   'Ice Tank 2':{n:'Rage',t:'+1 attack for every damage it has taken, up to +5.'}
 };
 const HELPERS={
@@ -234,8 +236,8 @@ function defenseSum(S,t,boost,by,a){const leap=!!a&&has(a,'Water Scout 2'),L=[[t
 function declare(S,aid,i,tid,boost){const p=S.p[S.cur],a=find(p,aid),t=find(S.p[1-S.cur],tid);
   if(S.attacked||S.pend||!a||!t||a.rest===1||boost<0||p.energy<costOf(a,i)+boost)return false;
   p.energy-=costOf(a,i)+boost;S.attacked=true;if(a.fused&&i===1)a.rest=2;      // a fused beast is tired after its big attack
-  const s=attackSum(S,a,t,i,boost);S.pend={aid,tid,total:s.total,lines:s.lines};return true}
-function resolve(S,boost,byId){const o=S.p[1-S.cur],{aid,tid,total}=S.pend,a=find(S.p[S.cur],aid),t=find(o,tid);
+  const s=attackSum(S,a,t,i,boost);S.pend={aid,tid,i,total:s.total,lines:s.lines};return true}
+function resolve(S,boost,byId){const o=S.p[1-S.cur],{aid,tid,i:big,total}=S.pend,a=find(S.p[S.cur],aid),t=find(o,tid);
   if(dodges(t)){t.dodged=true;a.burn=t.id;a.power=0;a.zap=0;S.pend=null;      // SKILL Burning trail
     say(S,`${nm(a)} missed ${nm(t)} and is burning now.`);return{miss:true,atk:total,def:0,dmg:0,ko:false,a:nm(a),t:nm(t),by:'',owner:1-S.cur}}
   let by=find(o,byId);if(!canLend(by,t)||o.energy<RULES.lendCost)by=null;if(by)o.energy-=RULES.lendCost;
@@ -250,6 +252,8 @@ function resolve(S,boost,byId){const o=S.p[1-S.cur],{aid,tid,total}=S.pend,a=fin
       if(S.arena&&S.arena.by===t.id){S.arena=null;R.arenaEnd=true}}}
   say(S,R.dmg?`${R.a} hit ${R.t}: ${total} attack, ${d.total} defense${by?` with help from ${nm(by)}`:''}, ${R.dmg} damage.${R.ko?` Knocked out!${R.life?` ${S.names[1-S.cur]} lost ${R.life} life.`:''}`:''}${R.reborn?' The Phoenix came back!':''}`:`${R.t} blocked ${R.a}: ${total} attack, ${d.total} defense${by?` with help from ${nm(by)}`:''}.`);
   if(R.dmg&&a.dmg&&has(a,'Void Scout 2')){R.drain=Math.min(a.dmg,R.dmg);a.dmg-=R.drain;say(S,`${R.a} healed ${R.drain} damage with Life drain.`)}      // SKILL Life drain
+  if(big===1&&has(a,'Water Tank 3')){R.wreck=0;for(const b of o.field)if(b!==t&&!(R.reborn&&!b.dmg&&b.role==='Healer'&&b.el==='Fire')){const n=Math.max(0,Math.min(RULES.wreck,b.hp-b.dmg-1));b.dmg+=n;R.wreck+=n}
+    if(R.wreck)say(S,`Shipwreck: the other beasts took ${R.wreck} damage in all.`)}      // SKILL Shipwreck
   if(R.dmg&&!R.ko&&has(a,'Water Tank 2')){t.rest=2;R.grip=true;say(S,`${R.a} is holding ${R.t}, so it can’t attack next turn.`)}      // SKILL Claw grip
   if(R.dmg&&has(a,'Void Tank')&&o.energy>0){o.energy--;S.p[S.cur].energy++;R.steal=1;say(S,`${R.a} stole 1 energy.`)}      // SKILL Energy thief
   if(R.ko&&o.life>0&&(!R.reborn||t.fused||RULES.phoenixBack)){R.back=Math.min(RULES.backCards,o.deck.length);for(let i=0;i<R.back;i++)draw(o);o.energy+=RULES.backEnergy;      // comeback rule
@@ -275,7 +279,7 @@ function cpuAim(S,hard){const me=S.p[S.cur],op=S.p[1-S.cur],all=[];if(S.attacked
     if((hard||Math.random()<.35)&&d+me.energy-c>=left)boost=Math.max(0,Math.min(me.energy-c,left-d+(hard?guard:0)));
     if(dodges(t)){all.push({a,t,i,boost:0,d:0,left,ko:false,v:1-c*.3-(a.life+a.hp)*.1});continue}      // send somebody small first
     const hit=d+boost,ko=hit>=left;if(hit<=0)continue;
-    all.push({a,t,i,boost,d,left,ko,v:(ko?20+t.life*2:Math.min(hit,left))-(c+boost)*.3-(a.fused&&i===1?1:0)})}
+    all.push({a,t,i,boost,d,left,ko,v:(ko?20+t.life*2:Math.min(hit,left))-(c+boost)*.3-(a.fused&&i===1?1:0)+(i===1&&has(a,'Water Tank 3')?(op.field.length-1)*1.2:0)})}
   all.sort((x,y)=>y.v-x.v);return all[hard?0:Math.floor(Math.random()*Math.min(5,all.length))]||null}
 function cpuMove(S,hard=true){if(S.pend)return cpuBlock(S,hard);
   const me=S.p[S.cur],op=S.p[1-S.cur],card=k=>me.hand.find(c=>c.kind==='helper'&&c.role===k),use=(role,t1,t2)=>({k:'use',role,t1:t1.id,t2:t2?t2.id:-1}),big=b=>b.atk[1].p;
@@ -410,7 +414,7 @@ function sheet(){
   else if(V.res){const r=V.res;
     h=`<h2>${r.ko?`${r.t} is knocked out!`:r.dmg?`${r.dmg} damage!`:'Blocked!'}</h2><p>${r.a} attacked with ${r.atk}. ${r.t} had ${r.def} defense${r.by?`, with help from ${r.by}`:''}.</p>
     <p>${r.dmg?`${r.atk} − ${r.def} = ${r.dmg} damage${r.ko?'.':', and the defense is broken.'}`:'The attack was not bigger than the defense, so nothing gets through.'}</p>${r.byBroke?`<p>${r.by}’s defense is broken too.</p>`:''}
-    ${r.ko&&r.life?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.back!==undefined?`<p><b>Comeback!</b> ${S.names[r.owner]} ${r.back?'draws 1 card and ':''}gets ${RULES.backEnergy} energy.</p>`:''}${r.reborn?`<p><b>The Phoenix rises again with full health${r.life?'':', and no life is lost'}!</b></p>`:''}${r.grip?`<p><b>${r.a} holds on tight! ${r.t} can’t attack next turn.</b></p>`:''}${r.drain?`<p><b>${r.a} heals ${r.drain} damage!</b></p>`:''}${r.steal?`<p><b>${r.a} steals 1 energy!</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${S.phase==='over'?'':`<p>Now it’s ${apart()&&S.cur===m?'your':S.names[r.owner]+'’s'} turn.</p>`}${btn('close','Continue',{c:'go'})}`}
+    ${r.ko&&r.life?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.back!==undefined?`<p><b>Comeback!</b> ${S.names[r.owner]} ${r.back?'draws 1 card and ':''}gets ${RULES.backEnergy} energy.</p>`:''}${r.reborn?`<p><b>The Phoenix rises again with full health${r.life?'':', and no life is lost'}!</b></p>`:''}${r.wreck?`<p><b>Shipwreck!</b> The other beasts took ${r.wreck} damage in all.</p>`:''}${r.grip?`<p><b>${r.a} holds on tight! ${r.t} can’t attack next turn.</b></p>`:''}${r.drain?`<p><b>${r.a} heals ${r.drain} damage!</b></p>`:''}${r.steal?`<p><b>${r.a} steals 1 energy!</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${S.phase==='over'?'':`<p>Now it’s ${apart()&&S.cur===m?'your':S.names[r.owner]+'’s'} turn.</p>`}${btn('close','Continue',{c:'go'})}`}
   else if(V.sheet==='log')h=logs();
   else if(V.sheet==='wait')h=`<h2>New game</h2><p id="nmsg" role="status">Waiting for ${NET?NET.opp:'the other player'} to tap Play again…</p>${btn('netq','Stop playing together',{c:'back'})}`;
   else if(S.phase==='over'){full=true;h=`<h2>${S.names[S.winner]} wins!</h2><p>${S.why} The game took ${S.turn} turns.</p>${playing()&&!NET.live?`<p id="nmsg" role="status">${NET.opp} is not connected right now.</p>`:btn(playing()?'again':S.cpu?'solo'+S.cpu:'new','Play again',{c:'go'})}${btn('log','See the history',{c:'back'})}${S.cpu?btn('menu','Menu',{c:'back'}):''}${playing()?btn('netq','Stop playing together',{c:'back'}):''}`}
