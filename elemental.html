@@ -94,6 +94,10 @@ const BEAST={
 /* Special skills that belong to one beast. A fused beast keeps both. The rules for each are marked SKILL below. */
 const SKILL={
   'Fire Healer':{n:'Rebirth',t:'The first time it is knocked out, it comes back with full health and you lose no life for it. Only once per game.'},
+  'Water Healer':{n:'Regrow',t:'It heals itself too, 1 damage at the start of your turn.'},
+  'Void Healer':{n:'White light',t:'Instead of attacking this turn, heal one of your other beasts completely.'},
+  'Ice Healer':{n:'Gift of energy',t:'It can pass the energy attached to it to another of your beasts.'},
+  'Lightning Healer':{n:'Healing zap',t:'Every beast it heals also gets +1 attack this turn.'},
   'Void Tank':{n:'Energy thief',t:'When its attack gets through, it steals 1 energy from the other player.'},
   'Lightning Scout':{n:'Quick spark',t:'Its small attack is free.'},
   'Void Caller':{n:'Eclipse',t:'When you play it, the arena goes back to normal.'}
@@ -129,11 +133,12 @@ function newGame(d=[deal(0),deal(1)],first=Math.random()<.5?0:1,names=['Player 1
 }
 function say(S,t){S.log.unshift(`Turn ${S.turn}: ${t}`)}
 function draw(p){if(p.deck.length)p.hand.push(p.deck.shift())}
-function begin(S){const p=S.p[S.cur];S.attacked=false;draw(p);p.gain=RULES.freeEnergy+p.field.length;p.energy+=p.gain;p.healed=0;p.healSum=0;
+function begin(S){const p=S.p[S.cur];S.attacked=false;draw(p);p.gain=RULES.freeEnergy+p.field.length;p.energy+=p.gain;p.healed=0;p.healSum=0;p.zapped=0;
   for(const b of p.field)if(b.rest)b.rest--;                   // 2: just made a big attack, 1: resting this turn
   const hs=p.field.filter(b=>b.heal);                          // SKILL Healers: each one heals your other beasts
-  for(const b of p.field){const n=Math.min(b.dmg,hs.reduce((t,x)=>t+(x===b?0:x.heal),0));if(n){b.dmg-=n;p.healed++;p.healSum+=n}}
-  if(p.healed)say(S,`${hs.map(nm).join(' and ')} healed ${p.healSum} damage.`)}
+  for(const b of p.field){const n=Math.min(b.dmg,hs.reduce((t,x)=>t+(x!==b?x.heal:has(b,'Water Healer')?1:0),0));      // SKILL Regrow
+    if(n){b.dmg-=n;p.healed++;p.healSum+=n;if(hs.some(x=>x!==b&&has(x,'Lightning Healer'))){b.zap=1;p.zapped++}}}      // SKILL Healing zap
+  if(p.healed)say(S,`${hs.map(nm).join(' and ')} healed ${p.healSum} damage.${p.zapped?` Healing zap: +1 attack for ${p.zapped===1?'1 beast':p.zapped+' beasts'}.`:''}`)}
 const kinds=b=>b.role.split(' + ').map(x=>`${b.el} ${x}`);          // a fused beast has two
 const nm=b=>{const k=kinds(b);if(k.length===1)return BEAST[k[0]]?BEAST[k[0]].n:k[0];
   return `${b.el} ${k.map(x=>(BEAST[x]?BEAST[x].n:x).split(' ').pop()).join(' + ')}`};
@@ -156,7 +161,7 @@ function useHelper(S,id,t1,t2){const p=S.p[S.cur],i=p.hand.findIndex(c=>c.id===i
   if(h==='Shield'){a.broken=false;a.def+=HELPERS.Shield.def}
   if(h==='Fusion'){if(!b||!canTarget(S,h,b,a))return false;
     const u={id:S.nid++,o:a.o,kind:'beast',el:a.el,role:`${a.role} + ${b.role}`,hp:a.hp+b.hp,dmg:a.dmg+b.dmg,def:(a.broken?0:a.def)+(b.broken?0:b.def),broken:false,
-      atk:a.atk.map((x,k)=>({n:x.n,p:x.p+b.atk[k].p,c:x.c+b.atk[k].c})),life:a.life+b.life,weak:Math.max(a.weak,b.weak),arena:a.arena||b.arena,guard:a.guard||b.guard,heal:a.heal+b.heal,att:a.att+b.att,power:a.power+b.power,fused:true};
+      atk:a.atk.map((x,k)=>({n:x.n,p:x.p+b.atk[k].p,c:x.c+b.atk[k].c})),life:a.life+b.life,weak:Math.max(a.weak,b.weak),arena:a.arena||b.arena,guard:a.guard||b.guard,heal:a.heal+b.heal,att:a.att+b.att,power:a.power+b.power,zap:(a.zap||0)+(b.zap||0),fused:true};
     if(S.arena&&(S.arena.by===a.id||S.arena.by===b.id))S.arena.by=u.id;
     p.field.splice(p.field.indexOf(a),1,u);p.field.splice(p.field.indexOf(b),1);
     say(S,`${S.names[S.cur]} fused ${nm(a)} with ${nm(b)}.`)}
@@ -164,12 +169,21 @@ function useHelper(S,id,t1,t2){const p=S.p[S.cur],i=p.hand.findIndex(c=>c.id===i
   p.hand.splice(i,1);return true}
 const attMax=b=>Math.max(...b.atk.map(a=>a.c));                 // more attached energy than this would do nothing
 function attach(S,id){const p=S.p[S.cur],b=find(p,id);if(!b||p.energy<1||b.att>=attMax(b))return false;p.energy--;b.att++;say(S,`${S.names[S.cur]} attached 1 energy to ${nm(b)}.`);return true}
+/* Skills that need a tap: whose turn it is, which beast uses it, and on which of your other beasts */
+const canLight=(S,b)=>has(b,'Void Healer')&&!S.attacked&&!S.pend&&b.rest!==1;
+const canGift=b=>has(b,'Ice Healer')&&b.att>0;
+const skillTarget=(k,b,t)=>b.id!==t.id&&(k==='light'?t.dmg>0:t.att<attMax(t));
+function whiteLight(S,id,tid){const p=S.p[S.cur],b=find(p,id),t=find(p,tid);if(!b||!t||!canLight(S,b)||!skillTarget('light',b,t))return false;      // SKILL White light
+  say(S,`${nm(b)} poured white light on ${nm(t)} and healed all ${t.dmg} damage.`);t.dmg=0;S.attacked=true;return true}
+function giveEnergy(S,id,tid){const p=S.p[S.cur],b=find(p,id),t=find(p,tid);if(!b||!t||!canGift(b)||!skillTarget('gift',b,t))return false;      // SKILL Gift of energy
+  const n=Math.min(b.att,attMax(t)-t.att);b.att-=n;t.att+=n;say(S,`${nm(b)} passed ${n} energy to ${nm(t)}.`);return true}
 function changeArena(S,id){const p=S.p[S.cur],b=find(p,id);if(!b||!b.arena||p.energy<RULES.arenaCost||inArena(S,b))return false;
   p.energy-=RULES.arenaCost;S.arena={el:b.el,by:b.id};say(S,`${nm(b)} turned the arena to ${b.el}.`);return true}
 function attackSum(S,a,t,i,boost){
   const L=[[a.atk[i].n,a.atk[i].p]];let n=a.atk[i].p;
   if(inArena(S,a)){n+=RULES.arenaAttack;L.push([`${a.el} arena`,'+'+RULES.arenaAttack])}
   if(a.power){n+=a.power;L.push(['Power card','+'+a.power])}
+  if(a.zap){n+=a.zap;L.push(['Healing zap','+'+a.zap])}
   if(boost){n+=boost;L.push(['Extra energy','+'+boost])}
   if(beats(a.el)===t.el){if(t.weak===2){n*=2;L.push([`${a.el} beats ${t.el}`,'double'])}
     if(t.weak===1){n+=RULES.weakPlus;L.push([`${a.el} beats ${t.el}`,'+'+RULES.weakPlus])}}
@@ -195,13 +209,13 @@ function resolve(S,boost){const o=S.p[1-S.cur],{aid,tid,total}=S.pend,a=find(S.p
   if(R.dmg&&has(a,'Void Tank')&&o.energy>0){o.energy--;S.p[S.cur].energy++;R.steal=1;say(S,`${R.a} stole 1 energy.`)}      // SKILL Energy thief
   if(R.ko&&o.life>0&&(!R.reborn||t.fused||RULES.phoenixBack)){R.back=Math.min(RULES.backCards,o.deck.length);for(let i=0;i<R.back;i++)draw(o);o.energy+=RULES.backEnergy;      // comeback rule
     say(S,`Comeback: ${S.names[1-S.cur]} ${R.back?'draws 1 card and ':''}gets ${RULES.backEnergy} energy.`)}
-  a.power=0;S.pend=null;check(S);return R}
+  a.power=0;a.zap=0;S.pend=null;check(S);return R}
 function check(S){S.p.forEach((p,i)=>{if(S.winner!==null)return;
   if(p.life<=0){S.winner=1-i;S.why=`${S.names[i]} has no life points left.`}
   else if(!p.field.length&&p.played.length>=BEASTS){S.winner=1-i;S.why=`${S.names[i]} has no beasts left.`}});
   if(S.winner!==null)S.phase='over'}
 const mustPlay=S=>{const p=S.p[S.cur];return !p.field.length&&p.hand.some(c=>c.kind==='beast')};
-function endTurn(S){if(mustPlay(S)||S.pend||S.phase!=='main')return false;S.p[S.cur].field.forEach(b=>b.power=0);S.cur=1-S.cur;S.turn++;S.phase='pass';begin(S);return true}
+function endTurn(S){if(mustPlay(S)||S.pend||S.phase!=='main')return false;S.p[S.cur].field.forEach(b=>{b.power=0;b.zap=0});S.cur=1-S.cur;S.turn++;S.phase='pass';begin(S);return true}
 /* Every move is a small command, so the same move can run on both devices. 'who' is the player it came from.
    far = it came from the other device: we only trust names and numbers we can check against our own rules. */
 function apply(S,who,c,far){const r=run(S,who,c,far);if(r!==false)S.n=(S.n||0)+1;return r}
@@ -215,6 +229,8 @@ function run(S,who,c,far){
   if(c.k==='use'){if(!Object.keys(HELPERS).includes(c.role)||!flip({id:-5,kind:'helper',role:c.role}))return false;
     const h=p.hand.find(x=>x.kind==='helper'&&x.role===c.role);return !!h&&useHelper(S,h.id,n(c.t1),n(c.t2))}
   if(c.k==='attach')return attach(S,n(c.id));
+  if(c.k==='light')return whiteLight(S,n(c.id),n(c.tid));
+  if(c.k==='gift')return giveEnergy(S,n(c.id),n(c.tid));
   if(c.k==='arena')return changeArena(S,n(c.id));
   if(c.k==='attack')return(c.i===0||c.i===1)&&declare(S,n(c.id),c.i,n(c.tid),n(c.boost));
   if(c.k==='end')return endTurn(S);
@@ -248,10 +264,11 @@ const step=max=>`<div class="step"><button data-a="less" aria-label="Less energy
 function slot(b,mine){
   if(!b)return '<div class="slot empty">Empty</div>';
   let k='';if(V.pick)k=pickable(b,mine)?'pick':'dim';
-  const left=b.hp-b.dmg,ex=[b.att?`Energy ${b.att}`:'',S.arena&&S.arena.by===b.id?'Arena':'',b.power?`+${b.power} attack`:'',b.rest===1?'Resting':''].filter(Boolean).join(', ');
+  const left=b.hp-b.dmg,ex=[b.att?`Energy ${b.att}`:'',S.arena&&S.arena.by===b.id?'Arena':'',b.power||b.zap?`+${(b.power||0)+(b.zap||0)} attack`:'',b.rest===1?'Resting':''].filter(Boolean).join(', ');
   return `<button class="slot e-${b.el} ${k}" data-a="beast" data-id="${b.id}" data-m="${mine?1:0}">${art(b)}${title(b)}<span>Health ${left}/${b.hp}</span><span>Defense ${b.broken?0:b.def}</span>${ex?`<span>${ex}</span>`:''}<div class="bar"><i style="width:${100*left/b.hp}%"></i></div></button>`}
 function pickable(b,mine){const k=V.pick;
   if(k.type==='attack')return !mine;
+  if(k.type==='skill')return mine&&skillTarget(k.k,find(S.p[S.cur],k.id),b);
   return mine&&canTarget(S,k.role,b,k.first?find(S.p[S.cur],k.first):null)}
 const row=(p,mine)=>`<div class="row">${Array.from({length:p.field.length>3?RULES.field:3},(_,i)=>slot(p.field[i],mine)).join('')}</div>`;
 const who=(i,mine)=>{const p=S.p[i];return `<div class="who"><b>${S.names[i]}${i!==S.cur?'':mine?', your turn':' is playing'}</b><span>Life <span class="num">${p.life}</span></span><span>Energy <span class="num">${p.energy}</span></span><span>${mine?'':`Hand ${p.hand.length}, `}Deck ${p.deck.length}</span></div>`};
@@ -308,8 +325,10 @@ function sheet(){
     ${btn('fire',`Attack for ${c+V.boost} energy`,{c:'go'})}${btn('close','Cancel',{c:'back'})}`}
   else if(V.sheet==='beast'){const own=find(S.p[m],V.id),b=own||find(S.p[1-m],V.id);
     h=details(b)+(own&&myTurn()?b.atk.map((x,i)=>{const c=costOf(b,i);return btn('atk'+i,`${x.n}: ${x.p}`,{d:S.attacked||b.rest===1||!op.field.length||me.energy<c,s:`Costs ${c} energy${b.att?` (${x.c} minus ${Math.min(b.att,x.c)} attached)`:''}${b.fused&&i===1?'. Then it rests for one turn':''}`})}).join('')
-      +(b.rest===1?'<p><b>It is resting after its big attack.</b> It can attack again next turn.</p>':S.attacked?'<p>You already attacked this turn.</p>':!op.field.length?'<p>There is nobody to attack yet.</p>':'')
+      +(b.rest===1?'<p><b>It is resting after its big attack.</b> It can attack again next turn.</p>':S.attacked?'<p>You already used your attack this turn.</p>':!op.field.length?'<p>There is nobody to attack yet.</p>':'')
       +(b.arena?btn('arena',`Turn the arena to ${b.el}`,{d:me.energy<RULES.arenaCost||inArena(S,b),s:inArena(S,b)?'It already is':`Costs ${RULES.arenaCost} energy`}):'')
+      +(has(b,'Void Healer')?btn('light','White light: heal one beast completely',{d:!canLight(S,b)||!me.field.some(t=>skillTarget('light',b,t)),s:S.attacked?'You already used your attack this turn':me.field.some(t=>skillTarget('light',b,t))?'Use this instead of attacking this turn':'None of your other beasts is hurt'}):'')
+      +(has(b,'Ice Healer')?btn('gift','Gift of energy: pass its energy',{d:!canGift(b)||!me.field.some(t=>skillTarget('gift',b,t)),s:!canGift(b)?'Attach energy to it first':me.field.some(t=>skillTarget('gift',b,t))?`It has ${b.att} attached. Pick who gets it`:'None of your other beasts has room for more'}):'')
       +btn('attach','Attach 1 energy',{d:me.energy<1||b.att>=attMax(b),s:b.att>=attMax(b)?`It has all ${attMax(b)} it can use, so its attacks are already free`:`Stays here and makes its attacks 1 cheaper every turn. It has ${b.att} of ${attMax(b)}. You have ${me.energy}.`}):list(b))+btn('close','Close',{c:'back'})}
   else if(V.sheet==='card'){const c=S.p[m].hand.find(x=>x.id===V.id),go=myTurn();
     if(c.kind==='beast')h=details(c)+list(c)+(go?btn('play','Play this beast',{c:'go',d:me.field.length>=RULES.field,s:me.field.length>=RULES.field?'Your field is full':''}):'');
@@ -338,7 +357,7 @@ function sheet(){
   if(sheet.h!==h){const k=(V.sheet||S.phase)+(V.net||''),y=el.scrollTop;el.innerHTML=h;el.scrollTop=sheet.k===k?y:0;sheet.h=h;sheet.k=k}
   if(h&&was)el.focus({preventScroll:true});
 }
-const healText=p=>p.healed?`<p>Your healers healed ${p.healSum} damage on ${p.healed===1?'1 beast':p.healed+' beasts'}.</p>`:'';
+const healText=p=>p.healed?`<p>Your healers healed ${p.healSum} damage on ${p.healed===1?'1 beast':p.healed+' beasts'}.${p.zapped?` ${p.zapped===1?'1 beast gets':p.zapped+' beasts get'} +1 attack this turn from the healing zap.`:''}</p>`:'';
 const gainText=p=>`${p.gain} energy: ${RULES.freeEnergy} free${p.gain>1?` and ${p.gain-1} from your beasts`:''}`;
 const logs=()=>`<h2>History</h2>${S.log.length?`<ul>${S.log.map(l=>`<li>${l}</li>`).join('')}</ul>`:'<p>Nothing has happened yet.</p>'}${btn('close','Close',{c:'go'})}`;
 const close=()=>{V={boost:0}};
@@ -346,7 +365,7 @@ const close=()=>{V={boost:0}};
 function move(c){const r=apply(S,c.k==='resolve'?1-S.cur:S.cur,c);if(r!==false&&playing()){const x={i:S.n,c};NET.hist.push(x);netSend({t:'cmd',r:NET.round,...x})}return r}
 function act(a,el){
   const me=S.p[mi()],id=+el.dataset.id;
-  const mineOnly=['play','use','atk0','atk1','arena','attach','fire','end'];
+  const mineOnly=['light','gift','play','use','atk0','atk1','arena','attach','fire','end'];
   if(mineOnly.includes(a)&&!myTurn())return;
   if(a==='less')V.boost--;
   else if(a==='more')V.boost++;
@@ -368,10 +387,12 @@ function act(a,el){
   else if(a==='beast'){const mine=el.dataset.m==='1';
     if(!V.pick)V={sheet:'beast',id,boost:0};
     else{const k=V.pick,b=find(S.p[mine?mi():1-mi()],id);if(!pickable(b,mine))return;
-      if(k.type==='attack')V={sheet:'aim',id:k.id,i:k.i,tid:id,boost:0};
+      if(k.type==='skill'){move({k:k.k,id:k.id,tid:id});close();V.msg=S.log[0].replace(/^Turn \d+: /,'')}
+      else if(k.type==='attack')V={sheet:'aim',id:k.id,i:k.i,tid:id,boost:0};
       else if(k.role==='Fusion'&&!k.first){k.first=id;k.text='Now tap the second beast.'}
       else{move({k:'use',role:k.role,t1:k.first||id,t2:id});close();V.msg=`${k.role} used.`}}}
   else if(a==='atk0'||a==='atk1')V={boost:0,pick:{type:'attack',id:V.id,i:+a[3],text:'Tap the beast you want to attack.'}};
+  else if(a==='light'||a==='gift')V={boost:0,pick:{type:'skill',k:a,id:V.id,text:a==='light'?'Tap the beast to heal completely.':'Tap the beast that gets the energy.'}};
   else if(a==='arena'){move({k:'arena',id:V.id});close();V.msg=`The arena is now ${S.arena.el}.`}
   else if(a==='attach')move({k:'attach',id:V.id});
   else if(a==='fire'){move({k:'attack',id:V.id,i:V.i,tid:V.tid,boost:V.boost});close()}
