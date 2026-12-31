@@ -425,7 +425,7 @@ function homeSheet(){
     <p>Once you’re connected, you can both tap <b>Talk</b> to hear each other. In the same room, leave it off or it will echo.</p>${btn('menu','Back',{c:'back'})}`;
   if(V.net==='solo')return `<h2>Play against the computer</h2>${btn('solo1','Easy',{c:'go',s:'It makes mistakes'})}${btn('solo2','Hard',{c:'go',s:'It picks its best attack and blocks well'})}<p>You play with ${myDeck()?'your own deck':'a surprise deck, different every game'}. The computer has a surprise deck too, and it never looks at your hand.</p>${btn('menu','Back',{c:'back'})}`;
   const saved=V.back?null:readNet();
-  return `<h2>Elemental card game</h2>${V.note?`<p class="bad">${V.note}</p>`:''}${saved?btn('resume',`Continue your game with ${saved.opp}`,{c:'go'}):''}${btn('solomenu','One player',{s:'Play against the computer'})}${btn('new','One screen',{s:'Two players pass it back and forth'})}${CANNET?btn('netmenu','Two devices',{s:'Join with a 4-letter code, and talk if you like'}):`<p>To play on two devices, open <a href="${SITE}">${SITE.slice(8)}</a> on both.</p>`}${btn('deck','Build your own deck',{s:myDeck()?'You are using your own deck':'You are using a surprise deck, different every game'})}${V.back?btn('close','Back to the game',{c:'back'}):''}`}
+  return `<h2>Elemental card game</h2>${V.note?`<p class="bad">${V.note}</p>`:''}${saved?btn('resume',`Continue your game with ${saved.opp}`,{c:'go'}):''}${btn('solomenu','One player',{s:'Play against the computer'})}${btn('new','One screen',{s:'Two players pass it back and forth'})}${CANNET?btn('netmenu','Two devices',{s:'Join with a 4-letter code, and talk if you like'}):`<p>To play on two devices, open <a href="${SITE}">${SITE.slice(8)}</a> on both.</p>`}${btn('deck','Build your own deck',{s:myDeck()?'You are using your own deck':'You are using a surprise deck, different every game'})}${lastLog()?btn('last','See the last game',{s:'Its whole history, to read or copy'}):''}${V.back?btn('close','Back to the game',{c:'back'}):''}`}
 /* Your own deck, saved on this device. Used against the computer and on two devices. */
 function readDeck(){try{return JSON.parse(localStorage.getItem(DKEY))}catch(e){return null}}
 const myDeck=()=>{const d=readDeck();return d&&d.on?goodDeck(d):null};
@@ -452,6 +452,7 @@ function sheet(){
     <p>${r.dmg?`${r.atk} − ${r.def} = ${r.dmg} damage${r.ko?'.':`, ${r.curl?'but its defense never breaks.':'and the defense is broken.'}`}`:'The attack was not bigger than the defense, so nothing gets through.'}</p>${r.shell?`<p><b>Rock shell!</b> ${r.t} stays in play with 1 health.</p>`:''}${r.crack?`<p><b>${r.a} cracked the defense of ${r.t}!</b></p>`:''}${r.hypno?`<p><b>Hypnosis!</b> ${r.t} has 3 less attack on its next turn.</p>`:''}${r.byBroke?`<p>${r.by}’s defense is broken too.</p>`:''}
     ${r.ko&&r.life?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.back!==undefined?`<p><b>Comeback!</b> ${S.names[r.owner]} ${r.back?'draws 1 card and ':''}gets ${RULES.backEnergy} energy.</p>`:''}${r.reborn?`<p><b>The Phoenix rises again with full health${r.life?'':', and no life is lost'}!</b></p>`:''}${r.poison?`<p><b>${r.t} is poisoned!</b></p>`:''}${r.wreck?`<p><b>Shipwreck!</b> The other beasts took ${r.wreck} damage in all.</p>`:''}${r.grip?`<p><b>${r.a} holds on tight! ${r.t} can’t attack next turn.</b></p>`:''}${r.drain?`<p><b>${r.a} heals ${r.drain} damage!</b></p>`:''}${r.steal?`<p><b>${r.a} steals 1 energy!</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${S.phase==='over'?'':`<p>Now it’s ${apart()&&S.cur===m?'your':S.names[r.owner]+'’s'} turn.</p>`}${btn('close','Continue',{c:'go'})}`}
   else if(V.sheet==='log')h=logs();
+  else if(V.sheet==='last'){const l=lastLog();h=`<h2>The last game</h2>${l?`<p>${l.names.map(esc).join(' and ')}, ${l.log.length} moves</p>${histList(l.log.map(x=>String(x).replace(/[<>&]/g,'')))}`:'<p>There is no saved game.</p>'}${btn('menu','Back',{c:'go'})}`}
   else if(V.sheet==='wait')h=`<h2>New game</h2><p id="nmsg" role="status">Waiting for ${NET?NET.opp:'the other player'} to tap Play again…</p>${btn('netq','Stop playing together',{c:'back'})}`;
   else if(S.phase==='over'){full=true;h=`<h2>${S.names[S.winner]} wins!</h2><p>${S.why} The game took ${S.turn} turns.</p>${playing()&&!NET.live?`<p id="nmsg" role="status">${NET.opp} is not connected right now.</p>`:btn(playing()?'again':S.cpu?'solo'+S.cpu:'new','Play again',{c:'go'})}${btn('log','See the history',{c:'back'})}${S.cpu?btn('menu','Menu',{c:'back'}):''}${playing()?btn('netq','Stop playing together',{c:'back'}):''}`}
   else if(S.phase==='pass'){full=true;h=`<h2>${S.names[S.cur]}, your turn</h2><p>Pass the screen to ${S.names[S.cur]}. You draw a card and get ${gainText(me)}.</p>${soreText(me)}${healText(me)}${btn('ready','I’m ready',{c:'go'})}`}
@@ -503,7 +504,14 @@ function sheet(){
 const healText=p=>p.healed?`<p>Your healers healed ${p.healSum} damage on ${p.healed===1?'1 beast':p.healed+' beasts'}.${p.zapped?` ${p.zapped===1?'1 beast gets':p.zapped+' beasts get'} +1 attack this turn from the healing zap.`:''}</p>`:'';
 const soreText=p=>p.sore?`<p>Your beasts took ${p.sore} damage from an earthquake, burning or poison.</p>`:'';
 const gainText=p=>`${p.gain} energy: ${RULES.freeEnergy} free${p.gain>1?` and ${p.gain-1} from your beasts`:''}`;
-const logs=()=>`<h2>History</h2>${S.log.length?`<ul>${S.log.map(l=>`<li>${l}</li>`).join('')}</ul>`:'<p>Nothing has happened yet.</p>'}${btn('close','Close',{c:'go'})}`;
+/* The last game's history stays on this device, also when the other player leaves or a new game starts */
+const LKEY='elemental-last';
+function keepLog(){if(S&&S.turn>1&&S.log.length)try{localStorage.setItem(LKEY,JSON.stringify({names:S.names,turn:S.turn,log:S.log}))}catch(e){}}
+function lastLog(){try{const l=JSON.parse(localStorage.getItem(LKEY));return l&&Array.isArray(l.log)&&Array.isArray(l.names)?l:null}catch(e){return null}}
+const histList=log=>`<ul id="hist">${log.map(l=>`<li>${l}</li>`).join('')}</ul>${btn('copylog','Copy the history')}`;
+function copyLog(){const ul=$('#hist'),b=$('[data-a=copylog]');if(!ul||!b)return;const t=[...ul.children].map(x=>x.textContent).join('\n'),done=ok=>{b.textContent=ok?'Copied':'Copying didn’t work. Select the text above instead.'},old=()=>{const a=document.createElement('textarea');a.value=t;b.after(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();done(ok)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>done(true),old);else old()}
+const logs=()=>`<h2>History</h2>${S.log.length?histList(S.log):'<p>Nothing has happened yet.</p>'}${btn('close','Close',{c:'go'})}`;
 const close=()=>{V=V.res&&V.sheet==='turn'?{sheet:'turn',boost:0,drew:V.drew,did:V.did}:{boost:0}};      // after an attack: first the result, then your turn
 /* When the other player is somewhere else, nobody passes the screen: go straight on */
 function goOn(r){if(S.phase==='pass'){S.phase='main';if(S.cur===mi())turnSheet();else V={boost:0}}if(r)V.res=r}
@@ -520,7 +528,7 @@ function cpuStep(){if(!cpuNeeds())return;const c=cpuMove(S,S.cpu===2),r=move(c);
   else if(S.pend)close();
   render()}
 const soloName=()=>{let n='';try{n=esc(localStorage.getItem('rr-name')||'')}catch(e){}return n&&n!=='Computer'?n:'Player'};
-function soloGame(level){S=newGame([deal(0,myDeck()),deal(1)],undefined,[soloName(),'Computer']);S.cpu=level;S.phase='main';close();if(S.cur===0)turnSheet();else V.msg='The computer goes first.'}
+function soloGame(level){keepLog();S=newGame([deal(0,myDeck()),deal(1)],undefined,[soloName(),'Computer']);S.cpu=level;S.phase='main';close();if(S.cur===0)turnSheet();else V.msg='The computer goes first.'}
 function act(a,el){
   const me=S.p[mi()],id=+el.dataset.id;
   const mineOnly=['light','gift','play','use','atk0','atk1','arena','attach','fire','end'];
@@ -538,7 +546,9 @@ function act(a,el){
   else if(a==='dsave'){const l=goodDeck(V.deck);if(!l)return;const ok=saveDeck(l,true);V={sheet:'home',boost:0,back:S.phase==='main',note:ok?'':'This browser can’t save your deck.'}}
   else if(a==='dall'){const d=readDeck();if(d)saveDeck(d,false);V={sheet:'home',boost:0,back:S.phase==='main'}}
   else if(a==='ready'){S.phase='main';close()}
-  else if(a==='new'){S=newGame();close()}
+  else if(a==='new'){keepLog();S=newGame();close()}
+  else if(a==='last')V={sheet:'last',boost:0};
+  else if(a==='copylog')return copyLog();
   else if(a==='menu'&&NET&&!NET.live)return netQuit();
   else if(a==='menu')V=playing()?{sheet:'quit',boost:0}:{sheet:'home',boost:0,back:S.phase==='main'};
   else if(a==='netmenu'){let n='';try{n=esc(localStorage.getItem('rr-name')||'')}catch(e){}V={sheet:'home',net:'menu',boost:0,name:n}}
@@ -615,7 +625,7 @@ function netHold(){const n=NET;if(!n)return;
 
 /* Each round: both deal their own cards and say "ready"; the host then picks who starts.
    Ready messages are filed by round number, so an old one can never start or block a rematch. */
-function netDeal(){NET.round++;NET.on=false;dropNet(NET.host);NET.mine=deal(NET.host?0:1,myDeck());V={sheet:'wait',boost:0};render();
+function netDeal(){if(NET.on)keepLog();NET.round++;NET.on=false;dropNet(NET.host);NET.mine=deal(NET.host?0:1,myDeck());V={sheet:'wait',boost:0};render();
   netSend({t:'ready',r:NET.round,redo:NET.mine.redo,n:NET.mine.size,b:NET.mine.beasts});netTryGo()}
 function netTryGo(){const r=NET.round;if(!NET.host||!NET.mine||NET.ready[r]===undefined)return;
   const m={t:'go',r,first:Math.random()<.5?0:1,g:hex(8)};netSend(m);netGo(m)}
@@ -651,8 +661,8 @@ function netRx(m){if(!NET||!m||typeof m!=='object')return;
   if(m.t==='cmd'){if(!NET.on||m.r!==NET.round||m.i<=(S.n||0))return;if(m.i!==(S.n||0)+1)return netHold();netCmd(m.c);return}
   if(m.t==='away')return netHold();
   if(m.t==='bye')netLost(`${NET.opp} stopped playing together.`)}
-function netLost(note,keep){if(!NET)return;const n=NET;if(keep){try{sessionStorage.removeItem('el-net')}catch(e){}}else dropNet(n.host);vcEnd();NET=null;try{n.close()}catch(e){}S=newGame();V={sheet:'home',boost:0,note};render()}
-function netQuit(){netSend({t:'bye'});const n=NET;if(n&&n.on)dropNet(n.host);vcEnd();NET=null;
+function netLost(note,keep){if(!NET)return;if(NET.on)keepLog();const n=NET;if(keep){try{sessionStorage.removeItem('el-net')}catch(e){}}else dropNet(n.host);vcEnd();NET=null;try{n.close()}catch(e){}S=newGame();V={sheet:'home',boost:0,note};render()}
+function netQuit(){if(NET&&NET.on)keepLog();netSend({t:'bye'});const n=NET;if(n&&n.on)dropNet(n.host);vcEnd();NET=null;
   setTimeout(()=>{try{n&&n.close()}catch(e){}},300);S=newGame();V={sheet:'home',boost:0};render()}
 function netWire(n,send,onData,onClose){const link=n.link={},mine=()=>NET===n&&n.link===link;n.tx=send;onData(m=>{if(mine())netRx(m)});onClose(()=>{if(mine())netHold()})}
 function netBase(name,host){vcEnd();if(NET)try{NET.close()}catch(e){}NET={name,host,opp:'Friend',me:0,round:0,ready:{},mine:null,on:false,live:false,started:false,gid:'',hist:[],code:'',relay:false,link:null,tx:()=>{},close:()=>{}};return NET}
