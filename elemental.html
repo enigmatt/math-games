@@ -78,7 +78,7 @@ const ROLES={
   Tank:  {hp:11,def:3,atk:[{n:'Small attack',p:3,c:2},{n:'Big attack',p:7,c:5}],life:9,weak:2,arena:false,guard:true},
   Healer:{hp:6, def:1,atk:[{n:'Small attack',p:2,c:1},{n:'Big attack',p:4,c:3}],life:4,weak:1,arena:false,heal:1}
 };
-/* Every beast's name and picture. y: which part of the tall picture the big view shows, in % */
+/* Every beast's name and picture. y: which part of the tall picture the big view shows, in %. x: the same sideways, for wide pictures */
 const BEAST={
   'Earth Scout':{n:'Obsidian Badger',f:'obsidian-badger',y:36},'Earth Shaper':{n:'Bramble Stag',f:'bramble-stag',y:22},'Earth Tank':{n:'Quartz Golem',f:'quartz-golem',y:28},
   'Fire Scout':{n:'Cinder Hound',f:'cinder-hound',y:22},'Fire Shaper':{n:'Ash Moth',f:'ash-moth',y:38},'Fire Tank':{n:'Magma Tortoise',f:'magma-tortoise',y:58},
@@ -89,7 +89,7 @@ const BEAST={
   'Earth Healer':{n:'Spore Toad',f:'spore-toad',y:25,v:1},'Fire Caller':{n:'Ember Fox',f:'ember-fox',y:20,v:1},'Water Caller':{n:'Siren Jellyfish',f:'siren-jellyfish',y:10,v:1},
   'Void Caller':{n:'Eclipse Raven',f:'eclipse-raven',y:25},'Ice Caller':{n:'Aurora Crane',f:'aurora-crane',y:14},'Lightning Caller':{n:'Thunder Chameleon',f:'thunder-chameleon',y:12,v:1},
   // s: a stand-in until the picture arrives. Then replace it with f and y
-  'Earth Caller':{n:'Armadillo',f:'armadillo',y:45},'Fire Healer':{n:'Phoenix',s:'🔥'},'Water Healer':{n:'Starfish',s:'⭐'},'Void Healer':{n:'Black Hawk',s:'🦅'},'Ice Healer':{n:'Snowy Reindeer',s:'🦌'},'Lightning Healer':{n:'Electric Eel',s:'⚡'}
+  'Earth Caller':{n:'Armadillo',f:'armadillo',x:22,y:45},'Fire Healer':{n:'Phoenix',s:'🔥'},'Water Healer':{n:'Starfish',s:'⭐'},'Void Healer':{n:'Black Hawk',s:'🦅'},'Ice Healer':{n:'Snowy Reindeer',s:'🦌'},'Lightning Healer':{n:'Electric Eel',s:'⚡'}
 };
 /* Special skills that belong to one beast. A fused beast keeps both. The rules for each are marked SKILL below. */
 const SKILL={
@@ -234,7 +234,7 @@ const pics=b=>kinds(b).map(k=>BEAST[k]);                             // a fused 
 const art=(b,big)=>`<div class="${big?'big':'pic'} e-${b.el}">${pics(b).map(a=>a.s?`<div class="stand" aria-hidden="true">${a.s}${big?'<small>Picture coming soon</small>':''}</div>`:big?bigPic(a):`<img src="elemental-art/${a.f}-small.webp" alt="">`).join('')}</div>`;
 /* v:1 means there is also a short video, shown in the big view only */
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const bigPic=a=>a.v&&!still?`<video src="elemental-art/${a.f}.mp4" poster="elemental-art/${a.f}.webp" autoplay muted loop playsinline style="object-position:50% ${a.y}%"></video>`:`<img src="elemental-art/${a.f}.webp" alt="" style="object-position:50% ${a.y}%">`;
+const bigPic=a=>a.v&&!still?`<video src="elemental-art/${a.f}.mp4" poster="elemental-art/${a.f}.webp" autoplay muted loop playsinline style="object-position:${a.x||50}% ${a.y}%"></video>`:`<img src="elemental-art/${a.f}.webp" alt="" style="object-position:${a.x||50}% ${a.y}%">`;
 const HELPART={Shield:{f:'shield',y:50,v:1},Heal:{f:'heal',y:60,v:1},Power:{f:'power',y:45,v:1},Fusion:{f:'fusion',y:50,v:1}};
 const helpArt=(c,big)=>{const a=HELPART[c.role];return a?`<div class="${big?'big':'pic'}">${big?bigPic(a):`<img src="elemental-art/${a.f}-small.webp" alt="">`}</div>`:''};
 const title=b=>`<b>${nm(b)}</b>${tag(b)?`<span>${b.fused?b.el:tag(b)}</span>`:''}`;
