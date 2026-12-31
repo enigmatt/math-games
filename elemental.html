@@ -84,7 +84,7 @@ const BEAST={
   'Void Scout':{n:'Rift Mantis',f:'rift-mantis',y:28},'Void Shaper':{n:'Hollow Owl',f:'hollow-owl',y:14},'Void Tank':{n:'Null Leech',f:'null-leech',y:23},
   'Ice Scout':{n:'Frost Lynx',f:'frost-lynx',y:28},'Ice Shaper':{n:'Sleet Viper',f:'sleet-viper',y:36},'Ice Tank':{n:'Glacier Walrus',f:'glacier-walrus',y:14},
   'Lightning Scout':{n:'Volt Hare',f:'volt-hare',y:32},'Lightning Shaper':{n:'Storm Condor',f:'storm-condor',y:46},'Lightning Tank':{n:'Arc Beetle',f:'arc-beetle',y:32},
-  'Earth Caller':{n:'Spore Toad',f:'spore-toad',y:25},'Fire Caller':{n:'Ember Fox',f:'ember-fox',y:20},'Water Caller':{n:'Siren Jellyfish',f:'siren-jellyfish',y:10},
+  'Earth Caller':{n:'Spore Toad',f:'spore-toad',y:25,v:1},'Fire Caller':{n:'Ember Fox',f:'ember-fox',y:20,v:1},'Water Caller':{n:'Siren Jellyfish',f:'siren-jellyfish',y:10,v:1},
   'Void Caller':{n:'Eclipse Raven',f:'eclipse-raven',y:25},'Ice Caller':{n:'Aurora Crane',f:'aurora-crane',y:14},'Lightning Caller':{n:'Thunder Chameleon',f:'thunder-chameleon',y:12,v:1}
 };
 /* Special skills that belong to one beast. A fused beast keeps both. The rules for each are marked SKILL below. */
@@ -223,7 +223,7 @@ const art=(b,big)=>`<div class="${big?'big':'pic'} e-${b.el}">${pics(b).map(a=>b
 /* v:1 means there is also a short video, shown in the big view only */
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const bigPic=a=>a.v&&!still?`<video src="elemental-art/${a.f}.mp4" poster="elemental-art/${a.f}.webp" autoplay muted loop playsinline style="object-position:50% ${a.y}%"></video>`:`<img src="elemental-art/${a.f}.webp" alt="" style="object-position:50% ${a.y}%">`;
-const HELPART={Shield:{f:'shield',y:50,v:1}};
+const HELPART={Shield:{f:'shield',y:50,v:1},Heal:{f:'heal',y:60,v:1}};
 const helpArt=(c,big)=>{const a=HELPART[c.role];return a?`<div class="${big?'big':'pic'}">${big?bigPic(a):`<img src="elemental-art/${a.f}-small.webp" alt="">`}</div>`:''};
 const title=b=>`<b>${nm(b)}</b>${tag(b)?`<span>${b.fused?b.el:tag(b)}</span>`:''}`;
 const esc=t=>String(t).replace(/[&<>"'`]/g,'').trim().slice(0,20);  // player names are shown inside HTML
