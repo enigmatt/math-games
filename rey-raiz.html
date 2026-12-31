@@ -98,6 +98,7 @@ body.vc{padding-bottom:76px}body.vc .modal{padding-bottom:76px}body.vc .panel{ma
 .qhead{display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:800;color:var(--soft);font-size:14px}
 .dots{display:flex;gap:6px}.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}.dots i.done{background:var(--ok)}.dots i.now{background:var(--gold)}
 .qrow{display:flex;gap:12px;align-items:flex-start;margin-top:8px}.qrow h2{flex:1}
+.goal{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:10px 0 0;padding:8px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 24%,var(--card))}.goal span{font-size:14px;font-weight:800;color:var(--soft)}.goal b{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:21px;font-weight:600}
 .es{margin:-4px 0 8px;color:var(--soft);font-size:14px;font-style:italic}
 .ans{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:40px;text-align:center;border:3px solid var(--line);border-radius:16px;margin:6px 0 10px;min-height:66px;line-height:56px}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -307,8 +308,8 @@ Object.assign(SP,{
   {q:`2 × ${l} = ?`,kind:'num',ans:2*l,hint:`Double it: ${l} + ${l}.`}]}}},
  frac2:{name:'Kraken Fraction',text:"Takes a tricky fraction (¾, ⅝, ⅔, ⅘ or ⅚) of the other HP. If none fit, 40.",plan(c){const h=c.h,ok=Object.keys(FR).filter(k=>h%+k.split('/')[1]==0);
   if(!ok.length)return{dmg:40,explain:`${h} doesn't fit any of the fractions → 40`,steps:[{q:`Does ${h} divide evenly by 4?`,kind:'yn',ans:false,hint:'A number divides by 4 if its last two digits do.'}]};
-  const k=pick(ok),[nu,de]=k.split('/').map(Number),x=h/de,d=x*nu;return{dmg:d,explain:`${FR[k][0]} of ${h}: ${h} ÷ ${de} = ${x}, × ${nu} = ${d}`,steps:[
-  {q:`To find ${FR[k][0]} of ${h}, first: ${h} ÷ ${de} = ?`,say:`To find ${FR[k][1]} of ${h}, first do ${h} divided by ${de}.`,es:'fracción de un número',kind:'num',ans:x,hint:`How many ${de}s fit into ${h}? ${de} × ${x-1} = ${de*(x-1)}…`},
+  const k=pick(ok),[nu,de]=k.split('/').map(Number),x=h/de,d=x*nu;return{dmg:d,goal:`${FR[k][0]} of ${h} = ?`,explain:`${FR[k][0]} of ${h}: ${h} ÷ ${de} = ${x}, × ${nu} = ${d}`,steps:[
+  {q:`First: ${h} ÷ ${de} = ?`,say:`To find ${FR[k][1]} of ${h}, first do ${h} divided by ${de}.`,es:'fracción de un número',kind:'num',ans:x,hint:`How many ${de}s fit into ${h}? ${de} × ${x-1} = ${de*(x-1)}…`},
   {q:`Now ${x} × ${nu} = ?`,kind:'num',ans:d,hint:`${FR[k][0]} means split into ${de} parts and take ${nu} of them.`}]}}},
  pow2:{name:'Maximum Power',text:"Damage = a big power: 2, 3, 5 or 10 to a power.",plan(){const [b,n]=pick([[3,3],[3,4],[2,6],[2,7],[5,2],[5,3],[10,2],[4,3]]),d=b**n,tw=Array(n).fill(b).join(' × ');return{dmg:d,explain:`${b}${sup(n)} = ${tw} = ${d}`,steps:[
   {q:`What is ${b}${sup(n)}?`,say:`What is ${b} to the power of ${n}?`,es:'potencias',kind:'num',ans:d,hint:`${b}${sup(n)} means ${tw}.`}]}}},
@@ -377,14 +378,14 @@ const hrs=n=>`${n} hour${n>1?'s':''}`;
 Object.assign(SP,{
  clock:{name:'Tick-Tock Trap',text:"Add minutes to a clock. Clocks carry at 60, not 10! Damage = the minutes added.",plan(){let h,m,D;do{h=7+rnd(13);m=5*(1+rnd(11));D=5*(5+rnd(14))}while((m+D<60&&Math.random()<.85)||h+Math.floor((m+D)/60)>23);
   const sum=m+D,H=Math.floor(sum/60),m2=sum%60,h2=h+H,steps=[
-  {q:`${clk(h,m)} + ${D} minutes. Minutes first: ${m} + ${D} = ?`,say:`${clk(h,m)} plus ${D} minutes. Do the minutes first: ${m} plus ${D} equals what?`,es:`son ${esTime(h,m)}`,kind:'num',ans:sum,hint:`${m} + ${D}: add the tens, then the ones.`}];
+  {q:`Minutes first: ${m} + ${D} = ?`,say:`${clk(h,m)} plus ${D} minutes. Do the minutes first: ${m} plus ${D} equals what?`,es:`son ${esTime(h,m)}`,kind:'num',ans:sum,hint:`${m} + ${D}: add the tens, then the ones.`}];
   if(H)steps.push({q:`${sum} minutes = ${hrs(H)} and ? minutes`,say:`${sum} minutes is ${hrs(H)} and how many minutes?`,es:'60 minutos = 1 hora',kind:'num',ans:m2,hint:`A clock carries at <b>60</b>, not 10. ${sum} − ${60*H} = ${m2}.`},
-   {q:`So the clock shows ?:${String(m2).padStart(2,'0')}. What is the hour?`,say:`The hour goes up by ${H}. What hour does the clock show now?`,es:`serán ${esTime(h2,m2)}`,kind:'num',ans:h2,hint:`It was ${h} o'clock, and you carried ${hrs(H)}: ${h} + ${H} = ${h2}.`});
-  return{dmg:D,explain:`${clk(h,m)} + ${D} min = ${clk(h2,m2)} → ${D} damage`,steps}}},
+   {q:`Carry ${hrs(H)}. The clock shows ?:${String(m2).padStart(2,'0')}. What is the hour?`,say:`The clock started at ${clk(h,m)}, and you carry ${hrs(H)}. What hour does the clock show now?`,es:`serán ${esTime(h2,m2)}`,kind:'num',ans:h2,hint:`It was ${h} o'clock, and you carried ${hrs(H)}: ${h} + ${H} = ${h2}.`});
+  return{dmg:D,goal:`${clk(h,m)} + ${D} minutes = ?`,explain:`${clk(h,m)} + ${D} min = ${clk(h2,m2)} → ${D} damage`,steps}}},
  clock2:{name:'Mega Minute Sweep',text:"How long from one time to another on the 24-hour clock? Damage = the minutes, up to 100.",plan(){let h,m,T;do{h=8+rnd(13);m=5*(1+rnd(11));T=5*(8+rnd(13))}while(h+Math.floor((m+T)/60)>23||60-m>=T);
   const a=60-m,b=T-a,e=m+T,h2=h+Math.floor(e/60),m2=e%60;
-  return{dmg:Math.min(T,100),explain:`${clk(h,m)} → ${h+1}:00 is ${a} min, then ${b} min to ${clk(h2,m2)}: ${a} + ${b} = ${T}${T>100?' → max 100':''}`,steps:[
-  {q:`From ${clk(h,m)} to ${clk(h2,m2)}. First, ${clk(h,m)} → ${h+1}:00 is how many minutes?`,say:`How long from ${clk(h,m)} to ${clk(h2,m2)}? First, from ${clk(h,m)} to ${h+1} o'clock is how many minutes?`,es:`de ${esTime(h,m)} a ${esTime(h2,m2)}`,kind:'num',ans:a,hint:`Count up to the next full hour: 60 − ${m} = ${a}.`},
+  return{dmg:Math.min(T,100),goal:`${clk(h,m)} → ${clk(h2,m2)} = ? minutes`,explain:`${clk(h,m)} → ${h+1}:00 is ${a} min, then ${b} min to ${clk(h2,m2)}: ${a} + ${b} = ${T}${T>100?' → max 100':''}`,steps:[
+  {q:`First: ${clk(h,m)} → ${h+1}:00 is how many minutes?`,say:`How long from ${clk(h,m)} to ${clk(h2,m2)}? First, from ${clk(h,m)} to ${h+1} o'clock is how many minutes?`,es:`de ${esTime(h,m)} a ${esTime(h2,m2)}`,kind:'num',ans:a,hint:`Count up to the next full hour: 60 − ${m} = ${a}.`},
   {q:`${h+1}:00 → ${clk(h2,m2)} is how many minutes?`,kind:'num',ans:b,hint:h2>h+1?`${h+1}:00 → ${h2}:00 is ${60*(h2-h-1)} minutes, then ${m2} more: ${60*(h2-h-1)} + ${m2} = ${b}.`:`From the hour to :${String(m2).padStart(2,'0')} is just ${m2} minutes.`},
   {q:`Total: ${a} + ${b} = ?`,kind:'num',ans:T,hint:`Add the two parts: ${a} + ${b}.`}]}}}});
 
@@ -427,11 +428,11 @@ Object.assign(SP,{
 /* Pi-thon and Pi-conda: circles with π = 3.14 */
 const circleFig=r=>`<svg class="qfig" viewBox="-70 -62 140 124" aria-hidden="true"><circle r="54" fill="none" stroke="currentColor" stroke-width="3"/><circle r="3" fill="currentColor"/><line x1="0" y1="0" x2="54" y2="0" stroke="#e0413a" stroke-width="3"/><text x="27" y="-8" text-anchor="middle" font-size="15" font-weight="800" fill="#e0413a">r = ${r} cm</text></svg>`;
 Object.assign(SP,{
- circ:{name:'Coil Squeeze',text:"Coil around a circle! Damage = its circumference: 3.14 × the diameter, rounded.",plan(){const r=3+rnd(12),d=2*r,C=+fixN(3.14*d),D=Math.round(C);return{dmg:D,explain:`r = ${r} → d = ${d} → 3.14 × ${d} = ${C} ≈ ${D}`,steps:[
-  {q:`A circle has radius ${r} cm. Diameter = 2 × r = ?`,fig:circleFig(r),say:`A circle has a radius of ${r} centimetres. The diameter is 2 times the radius. What is it?`,es:'radio y diámetro',kind:'num',ans:d,hint:`The diameter goes all the way across: 2 × ${r} = ${d}.`},
+ circ:{name:'Coil Squeeze',text:"Coil around a circle! Damage = its circumference: 3.14 × the diameter, rounded.",plan(){const r=3+rnd(12),d=2*r,C=+fixN(3.14*d),D=Math.round(C);return{dmg:D,goal:`Circumference of a circle, radius ${r} cm = ?`,explain:`r = ${r} → d = ${d} → 3.14 × ${d} = ${C} ≈ ${D}`,steps:[
+  {q:`First: diameter = 2 × r = ?`,fig:circleFig(r),say:`A circle has a radius of ${r} centimetres. The diameter is 2 times the radius. What is it?`,es:'radio y diámetro',kind:'num',ans:d,hint:`The diameter goes all the way across: 2 × ${r} = ${d}.`},
   {q:`Circumference = 3.14 × ${d} = ?`,say:`The circumference is 3.14 times ${d}. What is it?`,es:'longitud de la circunferencia (π ≈ 3,14)',kind:'num',dec:true,ans:C,hint:`Split 3.14 into 3 and 0.14:<br>3 × ${d} = ${3*d}<br>0.14 × ${d} = ${fixN(.14*d)} (14 × ${d} = ${14*d}, then hop the point 2 places left)<br>${3*d} + ${fixN(.14*d)} = <b>${C}</b>`}]}}},
- circ2:{name:'Constrictor Area',text:"Squeeze a whole circle! Damage = its area: 3.14 × r × r, rounded.",plan(){const r=3+rnd(4),s=r*r,A=+fixN(3.14*s),D=Math.round(A);return{dmg:D,explain:`r = ${r} → r × r = ${s} → 3.14 × ${s} = ${A} ≈ ${D}`,steps:[
-  {q:`Radius ${r} cm. First: r × r = ?`,fig:circleFig(r),say:`A circle has a radius of ${r} centimetres. First, ${r} times ${r} equals what?`,es:'área del círculo',kind:'num',ans:s,hint:`${r} × ${r} = ${s}.`},
+ circ2:{name:'Constrictor Area',text:"Squeeze a whole circle! Damage = its area: 3.14 × r × r, rounded.",plan(){const r=3+rnd(4),s=r*r,A=+fixN(3.14*s),D=Math.round(A);return{dmg:D,goal:`Area of a circle, radius ${r} cm = ?`,explain:`r = ${r} → r × r = ${s} → 3.14 × ${s} = ${A} ≈ ${D}`,steps:[
+  {q:`First: r × r = ?`,fig:circleFig(r),say:`A circle has a radius of ${r} centimetres. First, ${r} times ${r} equals what?`,es:'área del círculo',kind:'num',ans:s,hint:`${r} × ${r} = ${s}.`},
   {q:`Area = 3.14 × ${s} = ?`,say:`The area is 3.14 times ${s}. What is it?`,es:'área = π × r × r',kind:'num',dec:true,ans:A,hint:`3 × ${s} = ${3*s}<br>0.14 × ${s} = ${fixN(.14*s)}<br>${3*s} + ${fixN(.14*s)} = <b>${A}</b> square centimetres`}]}}}});
 
 /* Angle-gator and Megagator: angles */
@@ -677,7 +678,7 @@ function listen(s,cb){const h=$('#heard'),b=panel.querySelector('[data-mic]'),op
 
 /* ---------- Quiz ----------
    quiz.power = share of the damage earned: each step counts 1 if right first try (hints are fine), 1/2 on the second try, 0 if the answer was shown. */
-function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',pts=0,tries=0,val='',sel=new Set(),done=false,t0=0,fOk=null,fMs=0,fAns='',hb=false;const qid=++QID;
+function quiz(title,steps,lk,goal){return new Promise(res=>{let i=0,q='star',pts=0,tries=0,val='',sel=new Set(),done=false,t0=0,fOk=null,fMs=0,fAns='',hb=false;const qid=++QID;
  const fmt=s=>s.kind=='say'?s.words:s.kind=='yn'?(s.ans?'Yes':'No'):s.kind=='pick'?s.opts.find(o=>o[0]==s.ans)[1]:s.kind=='multi'?(s.ans.length?s.ans.map(x=>'÷ '+x).join(', '):'none of them'):s.ans;
  const inp=s=>s.kind=='num'?`<div class="ans" id="ans" aria-live="polite">&nbsp;</div>${padKeys(s.dec)}`
   :s.kind=='yn'?`<div class="yn"><button data-yn="1" class="yes">Yes</button><button data-yn="0" class="no">No</button></div>`
@@ -685,7 +686,7 @@ function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',pts=0,tr
   :s.kind=='pick'?`<div class="chips"${s.cols?` style="grid-template-columns:repeat(${s.cols},minmax(0,1fr))"`:''}>${s.opts.map(o=>`<button data-p="${o[0]}">${o[1]}</button>`).join('')}</div>`
   :`<div class="chips">${s.opts.map(o=>`<button data-m="${o}" aria-pressed="false">÷ ${o}</button>`).join('')}</div><button class="go" data-k="ok">Check</button>`;
  const show=()=>{const s=steps[i];tries=0;val='';sel=new Set();done=false;t0=Date.now();fOk=null;hb=false;
-  panel.innerHTML=`<div class="qhead"><span>${title}</span><span class="dots">${steps.map((_,j)=>`<i class="${j<i?'done':j==i?'now':''}"></i>`).join('')}</span></div><div class="qrow"><h2>${s.q}</h2><button class="say" id="qsay" aria-label="Read question aloud">${SPK}</button></div>${s.fig||''}${s.es?`<p class="es">En español: ${s.es}</p>`:''}${inp(s)}<div id="fb" class="fb" aria-live="polite"></div><div id="hint" class="hint" hidden>${s.hint||''}</div><button class="ghost" id="hbtn">Show hint</button>${s.kind=='num'?'<button class="ghost" id="wbtn">Worksheet</button>':''}${lk?`<button class="ghost" id="lbtn">ⓘ Lesson</button>`:''}<div id="ws" class="ws" hidden></div>`;
+  panel.innerHTML=`<div class="qhead"><span>${title}</span><span class="dots">${steps.map((_,j)=>`<i class="${j<i?'done':j==i?'now':''}"></i>`).join('')}</span></div>${goal?`<p class="goal"><span>The problem</span><b>${goal}</b></p>`:''}<div class="qrow"><h2>${s.q}</h2><button class="say" id="qsay" aria-label="Read question aloud">${SPK}</button></div>${s.fig||''}${s.es?`<p class="es">En español: ${s.es}</p>`:''}${inp(s)}<div id="fb" class="fb" aria-live="polite"></div><div id="hint" class="hint" hidden>${s.hint||''}</div><button class="ghost" id="hbtn">Show hint</button>${s.kind=='num'?'<button class="ghost" id="wbtn">Worksheet</button>':''}${lk?`<button class="ghost" id="lbtn">ⓘ Lesson</button>`:''}<div id="ws" class="ws" hidden></div>`;
   open();if(auto)speak(s.say||s.q)};
  const upd=()=>{const a=$('#ans');if(a)a.textContent=val||' '};
  const next=()=>{stopMic();i++;if(i<steps.length)show();else{window.onkeydown=null;quiz.power=pts/steps.length;res(q)}};
@@ -693,7 +694,7 @@ function quiz(title,steps,lk){return new Promise(res=>{let i=0,q='star',pts=0,tr
   if(s.kind=='num'){if(val==='')return;ok=sameNum(val,s.ans)}else if(s.kind=='yn'||s.kind=='pick'||s.kind=='say')ok=v===s.ans;else ok=s.ans.length==sel.size&&s.ans.every(x=>sel.has(x));
   const fb=$('#fb');
   if(fOk===null){fOk=ok;fMs=Date.now()-t0;fAns=s.kind=='num'?val:s.kind=='yn'?(v?'yes':'no'):s.kind=='pick'?v:s.kind=='say'?(v===s.ans?s.words:String(v)):[...sel].sort((a,b)=>a-b).join('/')||'none'}
-  const lg=rev=>rec({src:'battle',qid,topic:lk||'',title,q:s.q,ans:Array.isArray(s.ans)?(s.ans.join('/')||'none'):s.kind=='say'?s.words:s.kind=='yn'?(s.ans?'yes':'no'):s.ans,a:fAns,ok:fOk?1:0,ms:fMs,hint:hb?1:0,tries:rev?tries:tries+1,rev:rev?1:0,step:i+1,of:steps.length});
+  const lg=rev=>rec({src:'battle',qid,topic:lk||'',title,q:goal?`${goal} · ${s.q}`:s.q,ans:Array.isArray(s.ans)?(s.ans.join('/')||'none'):s.kind=='say'?s.words:s.kind=='yn'?(s.ans?'yes':'no'):s.ans,a:fAns,ok:fOk?1:0,ms:fMs,hint:hb?1:0,tries:rev?tries:tries+1,rev:rev?1:0,step:i+1,of:steps.length});
   if(ok){lg(0);done=true;pts+=tries?.5:1;fb.className='fb good';fb.textContent=pick(['Yes! Nailed it.','Correct!','Exactly right!','You got it!']);setTimeout(next,850);return}
   tries++;
   if(tries==1){if(q=='star')q='hint';fb.className='fb bad';fb.textContent="Not quite. Here's a hint, try again.";$('#hint').hidden=false;val='';upd();return}
@@ -783,7 +784,7 @@ async function hit(side,d,pierce){const t=S[side].team[S[side].act];
 async function attack(kind){if(S.turn!='P'||S.busy||S.over)return;S.busy=true;render();const a=me();let d,label,pw=1,lock=false,pierce=false;
  if(kind=='simple'){d=a.simple[1]+20*cnt(a,'claws');label=a.simple[0]}
  else{const sp=SP[a.special],pl=sp.plan({h:foe().hp,m:a.hp,ko:ko('P')});label=sp.name;
-  const q=await quiz(`${a.name} · ${sp.name}`,pl.steps,lessonFor(a.special));close();d=pl.dmg;pw=quiz.power;
+  const q=await quiz(`${a.name} · ${sp.name}`,pl.steps,lessonFor(a.special),pl.goal);close();d=pl.dmg;pw=quiz.power;
   if(q=='star')star();lock=!!pl.lock&&q!='reveal';pierce=!!pl.ko&&q!='reveal';
   if(q=='star')label+=' (★ Brain Star!)';else if(pw<1)label+=pw?` (some answers missed: ${Math.round(pw*100)}% power)`:' (every answer missed: just a tap)'}
  let extra='';if(kind=='special'&&cnt(a,'helmet')){d+=10*cnt(a,'helmet');extra+=' with Prime Helmet power'}if(a.plus){d+=a.plus;extra+=` +${a.plus} from the Detector`;a.plus=0}if(a.dbl){d*=2;extra+=', doubled by Times Tonic';a.dbl=false}
