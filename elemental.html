@@ -101,7 +101,7 @@ const BEAST={
 const SKILL={
   'Fire Healer':{n:'Rebirth',t:'The first time it is knocked out, it comes back with full health and you lose no life for it. Only once per game.'},
   'Water Healer':{n:'Regrow',t:'It heals itself too, 1 damage at the start of your turn.'},
-  'Void Healer':{n:'White light',t:'Instead of attacking this turn, heal one of your other beasts completely.'},
+  'Void Healer':{n:'White light',t:'Instead of attacking, heal one of your other beasts completely. Like an attack, it ends your turn.'},
   'Ice Healer':{n:'Gift of energy',t:'It can pass the energy attached to it to another of your beasts.'},
   'Lightning Healer':{n:'Healing zap',t:'Every beast it heals also gets +1 attack this turn.'},
   'Void Tank':{n:'Energy thief',t:'When its attack gets through, it steals 1 energy from the other player.'},
@@ -258,6 +258,7 @@ function cpuMove(S,hard=true){if(S.pend)return cpuBlock(S,hard);
   if(hard&&go&&go.a.arena&&!inArena(S,go.a)&&me.energy>=costOf(go.a,go.i)+RULES.arenaCost+(go.ko?go.boost:0))return{k:'arena',id:go.a.id};
   const hawk=me.field.find(x=>canLight(S,x)),worst=hawk&&me.field.filter(x=>skillTarget('light',hawk,x)).sort((x,y)=>y.dmg-x.dmg)[0];
   if(worst&&worst.dmg>=5&&!(go&&go.ko))return{k:'light',id:hawk.id,tid:worst.id};
+  if(go&&star.att<attMax(star)&&me.energy-costOf(go.a,go.i)-go.boost>(hard?3:1))return{k:'attach',id:star.id};      // before attacking, because the attack ends the turn
   if(go)return{k:'attack',id:go.a.id,i:go.i,tid:go.t.id,boost:go.boost};
   if(star.att<attMax(star)&&me.energy>(hard?2:1))return{k:'attach',id:star.id};
   return{k:'end'}}
@@ -266,7 +267,8 @@ function cpuMove(S,hard=true){if(S.pend)return cpuBlock(S,hard);
 function apply(S,who,c,far){const r=run(S,who,c,far);if(r!==false)S.n=(S.n||0)+1;return r}
 function run(S,who,c,far){
   if(!c||S.phase==='over')return false;const p=S.p[who],n=x=>Number.isInteger(x)?x:-1;
-  if(c.k==='resolve')return S.pend&&who===1-S.cur?resolve(S,n(c.boost),n(c.by)):false;
+  const last=r=>{if(r&&S.phase==='main')endTurn(S);return r};      // an attack, or white light, is always the last thing in a turn
+  if(c.k==='resolve')return S.pend&&who===1-S.cur?last(resolve(S,n(c.boost),n(c.by))):false;
   if(who!==S.cur||S.pend)return false;
   const flip=card=>{if(!far)return true;const i=p.hand.findIndex(x=>x.kind==='hidden');if(i<0)return false;p.hand[i]=card;return true};
   if(c.k==='play'){if(!ELEMENTS.includes(c.el)||!ROLE.includes(c.role)||p.field.length>=RULES.field)return false;
@@ -274,7 +276,7 @@ function run(S,who,c,far){
   if(c.k==='use'){if(!Object.keys(HELPERS).includes(c.role)||!flip({id:-5,kind:'helper',role:c.role}))return false;
     const h=p.hand.find(x=>x.kind==='helper'&&x.role===c.role);return !!h&&useHelper(S,h.id,n(c.t1),n(c.t2))}
   if(c.k==='attach')return attach(S,n(c.id));
-  if(c.k==='light')return whiteLight(S,n(c.id),n(c.tid));
+  if(c.k==='light')return last(whiteLight(S,n(c.id),n(c.tid)));
   if(c.k==='gift')return giveEnergy(S,n(c.id),n(c.tid));
   if(c.k==='arena')return changeArena(S,n(c.id));
   if(c.k==='attack')return(c.i===0||c.i===1)&&declare(S,n(c.id),c.i,n(c.tid),n(c.boost));
@@ -374,7 +376,7 @@ function sheet(){
   else if(V.res){const r=V.res;
     h=`<h2>${r.ko?`${r.t} is knocked out!`:r.dmg?`${r.dmg} damage!`:'Blocked!'}</h2><p>${r.a} attacked with ${r.atk}. ${r.t} had ${r.def} defense${r.by?`, with help from ${r.by}`:''}.</p>
     <p>${r.dmg?`${r.atk} − ${r.def} = ${r.dmg} damage${r.ko?'.':', and the defense is broken.'}`:'The attack was not bigger than the defense, so nothing gets through.'}</p>${r.byBroke?`<p>${r.by}’s defense is broken too.</p>`:''}
-    ${r.ko&&r.life?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.back!==undefined?`<p><b>Comeback!</b> ${S.names[r.owner]} ${r.back?'draws 1 card and ':''}gets ${RULES.backEnergy} energy.</p>`:''}${r.reborn?`<p><b>The Phoenix rises again with full health${r.life?'':', and no life is lost'}!</b></p>`:''}${r.steal?`<p><b>${r.a} steals 1 energy!</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${btn('close','Continue',{c:'go'})}`}
+    ${r.ko&&r.life?`<p><b>${S.names[r.owner]} loses ${r.life} life points.</b></p>`:''}${r.back!==undefined?`<p><b>Comeback!</b> ${S.names[r.owner]} ${r.back?'draws 1 card and ':''}gets ${RULES.backEnergy} energy.</p>`:''}${r.reborn?`<p><b>The Phoenix rises again with full health${r.life?'':', and no life is lost'}!</b></p>`:''}${r.steal?`<p><b>${r.a} steals 1 energy!</b></p>`:''}${r.arenaEnd?'<p>The arena goes back to normal.</p>':''}${S.phase==='over'?'':`<p>Now it’s ${apart()&&S.cur===m?'your':S.names[r.owner]+'’s'} turn.</p>`}${btn('close','Continue',{c:'go'})}`}
   else if(V.sheet==='log')h=logs();
   else if(V.sheet==='wait')h=`<h2>New game</h2><p id="nmsg" role="status">Waiting for ${NET?NET.opp:'the other player'} to tap Play again…</p>${btn('netq','Stop playing together',{c:'back'})}`;
   else if(S.phase==='over'){full=true;h=`<h2>${S.names[S.winner]} wins!</h2><p>${S.why} The game took ${S.turn} turns.</p>${playing()&&!NET.live?`<p id="nmsg" role="status">${NET.opp} is not connected right now.</p>`:btn(playing()?'again':S.cpu?'solo'+S.cpu:'new','Play again',{c:'go'})}${btn('log','See the history',{c:'back'})}${S.cpu?btn('menu','Menu',{c:'back'}):''}${playing()?btn('netq','Stop playing together',{c:'back'}):''}`}
@@ -383,15 +385,15 @@ function sheet(){
   else if(S.pend){const t=find(op,S.pend.tid),by=find(op,V.by),d=defenseSum(S,t,V.boost,by),max=Math.min(op.energy-(by?RULES.lendCost:0),RULES.blockMax);
     h=`<h2>${opn}, block?</h2><p>Your ${nm(t)} has ${t.hp-t.dmg} health left. You have ${op.energy} energy and can use up to ${RULES.blockMax} to block.${t.guard?` <b>It has the Guard skill, so each energy blocks ${RULES.guard}.</b>`:''}</p>${sum(S.pend,'Attack')}${sum(d,'Defense')}${op.field.filter(x=>canLend(x,t)).map(x=>`<button class="act" data-a="lend" data-id="${x.id}" aria-pressed="${V.by===x.id}" ${V.by===x.id||op.energy>=RULES.lendCost?'':'disabled'}>${V.by===x.id?`✓ ${nm(x)} is helping`:`${nm(x)}: give its ${x.def} defense`}<small>${V.by===x.id?'Tap to take it back':`Costs ${RULES.lendCost} energy. If the attack still gets through, its defense breaks too`}</small></button>`).join('')}${step(max)}
     <p><b>${S.pend.total>d.total?`${S.pend.total-d.total} damage gets through${S.pend.total-d.total>=t.hp-t.dmg?`. ${nm(t)} is knocked out!`:'.'}`:'Fully blocked.'}</b></p>${btn('resolve',V.boost||by?`Block with ${V.boost+(by?RULES.lendCost:0)} energy`:'Spend no energy',{c:'go'})}`}
-  else if(V.sheet==='turn')h=`<h2>Your turn!</h2><p>You get ${gainText(me)}.</p>${healText(me)}<p>${V.drew?`You drew <b>${V.drew}</b>.`:'Your deck is empty, so you don’t draw.'}</p>${btn('close','Let’s go',{c:'go'})}`;
+  else if(V.sheet==='turn')h=`<h2>Your turn!</h2>${V.did?`<p>${V.did}</p>`:''}<p>You get ${gainText(me)}.</p>${healText(me)}<p>${V.drew?`You drew <b>${V.drew}</b>.`:'Your deck is empty, so you don’t draw.'}</p>${btn('close','Let’s go',{c:'go'})}`;
   else if(V.sheet==='aim'){const a=find(me,V.id),t=find(op,V.tid),c=costOf(a,V.i),x=attackSum(S,a,t,V.i,V.boost),d=defenseSum(S,t,0);
     h=`<h2>Attack ${nm(t)}</h2>${sum(x,'Attack')}<p>Its defense is ${d.total} and it has ${t.hp-t.dmg} health left. ${opn} can add up to ${blockText(t,op)} more by blocking.</p>${step(me.energy-c)}
-    ${btn('fire',`Attack for ${c+V.boost} energy`,{c:'go'})}${btn('close','Cancel',{c:'back'})}`}
+    ${btn('fire',`Attack for ${c+V.boost} energy`,{c:'go',s:'This ends your turn'})}${btn('close','Cancel',{c:'back'})}`}
   else if(V.sheet==='beast'){const own=find(S.p[m],V.id),b=own||find(S.p[1-m],V.id);
     h=details(b)+(own&&myTurn()?b.atk.map((x,i)=>{const c=costOf(b,i);return btn('atk'+i,`${x.n}: ${x.p}`,{d:S.attacked||b.rest===1||!op.field.length||me.energy<c,s:`Costs ${c} energy${b.att?` (${x.c} minus ${Math.min(b.att,x.c)} attached)`:''}${b.fused&&i===1?'. Then it rests for one turn':''}`})}).join('')
       +(b.rest===1?'<p><b>It is resting after its big attack.</b> It can attack again next turn.</p>':S.attacked?'<p>You already used your attack this turn.</p>':!op.field.length?'<p>There is nobody to attack yet.</p>':'')
       +(b.arena?btn('arena',`Turn the arena to ${b.el}`,{d:me.energy<RULES.arenaCost||inArena(S,b),s:inArena(S,b)?'It already is':`Costs ${RULES.arenaCost} energy`}):'')
-      +(has(b,'Void Healer')?btn('light','White light: heal one beast completely',{d:!canLight(S,b)||!me.field.some(t=>skillTarget('light',b,t)),s:S.attacked?'You already used your attack this turn':me.field.some(t=>skillTarget('light',b,t))?'Use this instead of attacking this turn':'None of your other beasts is hurt'}):'')
+      +(has(b,'Void Healer')?btn('light','White light: heal one beast completely',{d:!canLight(S,b)||!me.field.some(t=>skillTarget('light',b,t)),s:S.attacked?'You already used your attack this turn':me.field.some(t=>skillTarget('light',b,t))?'Use this instead of attacking. It ends your turn':'None of your other beasts is hurt'}):'')
       +(has(b,'Ice Healer')?btn('gift','Gift of energy: pass its energy',{d:!canGift(b)||!me.field.some(t=>skillTarget('gift',b,t)),s:!canGift(b)?'Attach energy to it first':me.field.some(t=>skillTarget('gift',b,t))?`It has ${b.att} attached. Pick who gets it`:'None of your other beasts has room for more'}):'')
       +btn('attach','Attach 1 energy',{d:me.energy<1||b.att>=attMax(b),s:b.att>=attMax(b)?`It has all ${attMax(b)} it can use, so its attacks are already free`:`Stays here and makes its attacks 1 cheaper every turn. It has ${b.att} of ${attMax(b)}. You have ${me.energy}.`}):list(b))+btn('close','Close',{c:'back'})}
   else if(V.sheet==='card'){const c=S.p[m].hand.find(x=>x.id===V.id),go=myTurn();
@@ -404,6 +406,7 @@ function sheet(){
     <li>Each turn you draw 1 card and get ${RULES.freeEnergy} energy, plus 1 for every beast you have in play. Energy you don’t use stays.</li>
     <li>Playing beasts and helpers is free. You can have ${RULES.field} beasts in play.</li>
     <li>Only one beast can attack each turn. Extra energy adds 1 attack each.</li>
+    <li><b>Attacking ends your turn</b>, so play your cards and use your energy first. You can also end your turn without attacking.</li>
     <li>Energy you attach to a beast stays there and makes its attacks cheaper. You can attach only as much as its big attack costs.</li>
     <li>The other player can spend up to ${RULES.blockMax} energy to block. Each one adds 1 defense.</li>
     <li>Tanks have the Guard skill: when a Tank is attacked, each energy adds ${RULES.guard} defense.</li>
@@ -425,7 +428,9 @@ function sheet(){
 const healText=p=>p.healed?`<p>Your healers healed ${p.healSum} damage on ${p.healed===1?'1 beast':p.healed+' beasts'}.${p.zapped?` ${p.zapped===1?'1 beast gets':p.zapped+' beasts get'} +1 attack this turn from the healing zap.`:''}</p>`:'';
 const gainText=p=>`${p.gain} energy: ${RULES.freeEnergy} free${p.gain>1?` and ${p.gain-1} from your beasts`:''}`;
 const logs=()=>`<h2>History</h2>${S.log.length?`<ul>${S.log.map(l=>`<li>${l}</li>`).join('')}</ul>`:'<p>Nothing has happened yet.</p>'}${btn('close','Close',{c:'go'})}`;
-const close=()=>{V={boost:0}};
+const close=()=>{V=V.res&&V.sheet==='turn'?{sheet:'turn',boost:0,drew:V.drew,did:V.did}:{boost:0}};      // after an attack: first the result, then your turn
+/* When the other player is somewhere else, nobody passes the screen: go straight on */
+function goOn(r){if(S.phase==='pass'){S.phase='main';if(S.cur===mi())turnSheet();else V={boost:0}}if(r)V.res=r}
 /* Play one of my moves here, and send it to the other device when there is one */
 function move(c){const r=apply(S,c.k==='resolve'?1-S.cur:S.cur,c);if(r!==false&&playing()){const x={i:S.n,c};NET.hist.push(x);netSend({t:'cmd',r:NET.round,...x})}return r}
 /* The computer's turn: one move at a time, and it waits while you are reading something */
@@ -434,8 +439,8 @@ function cpuNeeds(){return !!(S&&S.cpu&&!NET&&S.phase==='main'&&!V.sheet&&!V.res
 function cpuTick(){clearTimeout(CPUT);if(cpuNeeds())CPUT=setTimeout(cpuStep,S.pend?700:1100)}
 function cpuStep(){if(!cpuNeeds())return;const c=cpuMove(S,S.cpu===2),r=move(c);
   if(r===false){if(S.pend)move({k:'resolve',boost:0});else move({k:'end'})}        // should never happen
-  if(c.k==='resolve'){close();V.res=r}
-  else if(S.phase==='pass'){S.phase='main';turnSheet()}
+  if(c.k==='resolve'){V={boost:0};goOn(r)}
+  else if(S.phase==='pass')goOn();
   else if(S.pend)close();
   render()}
 const soloName=()=>{let n='';try{n=esc(localStorage.getItem('rr-name')||'')}catch(e){}return n&&n!=='Computer'?n:'Player'};
@@ -474,7 +479,7 @@ function act(a,el){
   else if(a==='beast'){const mine=el.dataset.m==='1';
     if(!V.pick)V={sheet:'beast',id,boost:0};
     else{const k=V.pick,b=find(S.p[mine?mi():1-mi()],id);if(!pickable(b,mine))return;
-      if(k.type==='skill'){move({k:k.k,id:k.id,tid:id});close();V.msg=S.log[0].replace(/^Turn \d+: /,'')}
+      if(k.type==='skill'){move({k:k.k,id:k.id,tid:id});close();if(apart())goOn();V.msg=k.k==='light'?lightLine():S.log[0].replace(/^Turn \d+: /,'')}
       else if(k.type==='attack')V={sheet:'aim',id:k.id,i:k.i,tid:id,boost:0};
       else if(k.role==='Fusion'&&!k.first){k.first=id;k.text='Now tap the second beast.'}
       else{move({k:'use',role:k.role,t1:k.first||id,t2:id});close();V.msg=`${k.role} used.`}}}
@@ -483,8 +488,8 @@ function act(a,el){
   else if(a==='arena'){move({k:'arena',id:V.id});close();V.msg=`The arena is now ${S.arena.el}.`}
   else if(a==='attach')move({k:'attach',id:V.id});
   else if(a==='fire'){move({k:'attack',id:V.id,i:V.i,tid:V.tid,boost:V.boost});close()}
-  else if(a==='resolve'){if(!S.pend||(apart()&&S.cur===mi()))return;const r=move({k:'resolve',boost:V.boost,by:V.by||-1});close();V.res=r}
-  else if(a==='end'){if(mustPlay(S))V.msg='You need at least one beast in play before you end your turn.';else{move({k:'end'});close();if(apart())S.phase='main'}}
+  else if(a==='resolve'){if(!S.pend||(apart()&&S.cur===mi()))return;const r=move({k:'resolve',boost:V.boost,by:V.by||-1});V={boost:0};if(apart())goOn(r);else V.res=r}
+  else if(a==='end'){if(mustPlay(S))V.msg='You need at least one beast in play before you end your turn.';else{move({k:'end'});close();if(apart())goOn()}}
   render();
   if(a==='ready'||a==='new')scrollTo(0,0);
 }
@@ -500,7 +505,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&canClose()){close()
    Each device deals and keeps its own hand and deck. The other one only knows how many cards there are,
    and learns what a card is when it is played. Moves are sent as commands and checked by the same rules.
    Test without internet: add ?net=bc and open two tabs in the same browser. */
-const VER=9;               // raise this whenever a rule or message changes: both devices must match
+const VER=10;               // raise this whenever a rule or message changes: both devices must match
 const CODEABC='ABCDEFGHJKMNPQRSTUVWXYZ';
 let WAKE=null;
 const wakeOn=async()=>{try{if(navigator.wakeLock&&document.visibilityState==='visible')WAKE=await navigator.wakeLock.request('screen')}catch(e){}};
@@ -542,12 +547,13 @@ function netGo(m){const r=NET.round;if(m.r!==r||!NET.mine||NET.ready[r]===undefi
   const mine=NET.mine,q=NET.ready[r],their=dealHidden(q.redo,q.n,q.b);NET.mine=null;NET.me=NET.host?0:1;NET.on=true;NET.gid=m.g;NET.hist=[];
   S=newGame(NET.host?[mine,their]:[their,mine],m.first,NET.host?[NET.name,NET.opp]:[NET.opp,NET.name]);S.phase='main';
   close();if(S.cur===NET.me)turnSheet();else V.msg=`${NET.opp} goes first.`;render();scrollTo(0,0)}
-function turnSheet(){const p=S.p[mi()],c=p.hand[p.hand.length-1];V={sheet:'turn',boost:0,drew:c?(c.kind==='beast'?nm(c):c.role):''}}
+const lightLine=()=>(S.log.slice(0,4).find(l=>l.startsWith(`Turn ${S.turn-1}:`)&&l.includes('poured white light'))||'').replace(/^Turn \d+: /,'');
+function turnSheet(){const p=S.p[mi()],c=p.hand[p.hand.length-1];V={sheet:'turn',boost:0,drew:c?(c.kind==='beast'?nm(c):c.role):'',did:lightLine()}}
 function netCmd(c){
-  const ended=c&&c.k==='end',res=c&&c.k==='resolve',r=apply(S,1-NET.me,c,true);
+  const res=c&&c.k==='resolve',r=apply(S,1-NET.me,c,true);
   if(r===false)return netLost('The two games got out of step. Please start a new one.');
-  if(ended){S.phase='main';const old=V.res;turnSheet();if(old)V.res=old}
-  else if(res){close();V.res=r}
+  if(res){V={boost:0};goOn(r)}
+  else if(S.phase==='pass')goOn(V.res)
   else if(S.pend)close();
   else if(V.sheet==='beast'&&!S.p.some(p=>find(p,V.id)))close();
   render()}
