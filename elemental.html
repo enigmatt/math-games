@@ -235,7 +235,7 @@ const art=(b,big)=>`<div class="${big?'big':'pic'} e-${b.el}">${pics(b).map(a=>a
 /* v:1 means there is also a short video, shown in the big view only */
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const bigPic=a=>a.v&&!still?`<video src="elemental-art/${a.f}.mp4" poster="elemental-art/${a.f}.webp" autoplay muted loop playsinline style="object-position:50% ${a.y}%"></video>`:`<img src="elemental-art/${a.f}.webp" alt="" style="object-position:50% ${a.y}%">`;
-const HELPART={Shield:{f:'shield',y:50,v:1},Heal:{f:'heal',y:60,v:1}};
+const HELPART={Shield:{f:'shield',y:50,v:1},Heal:{f:'heal',y:60,v:1},Power:{f:'power',y:45,v:1},Fusion:{f:'fusion',y:50,v:1}};
 const helpArt=(c,big)=>{const a=HELPART[c.role];return a?`<div class="${big?'big':'pic'}">${big?bigPic(a):`<img src="elemental-art/${a.f}-small.webp" alt="">`}</div>`:''};
 const title=b=>`<b>${nm(b)}</b>${tag(b)?`<span>${b.fused?b.el:tag(b)}</span>`:''}`;
 const esc=t=>String(t).replace(/[&<>"'`]/g,'').trim().slice(0,20);  // player names are shown inside HTML
