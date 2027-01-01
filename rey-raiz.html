@@ -168,6 +168,11 @@ body.vc{padding-bottom:76px}body.vc .modal{padding-bottom:76px}body.vc .panel{ma
 @media(prefers-reduced-motion:reduce){.chip,.drow{transition:none}}
 @media(max-width:600px){.lrow{grid-template-columns:minmax(0,1fr)}.drow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:16px;padding:8px 12px}.drow span:first-child{font-weight:700}.drow .mk{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.hurt,.dmg{animation:none}.bar i{transition:none}}
+.rp,.rp img{display:block;width:100%}.rp .face{display:none}
+.art:has(.rp){height:auto;display:block}.art .full{aspect-ratio:4/3;object-fit:cover}
+.evoshow .full{border-radius:12px;aspect-ratio:4/3;object-fit:cover}
+.tile .tart .rp{width:64px}.tile .tart .full{display:none}.tile .tart .face{display:block;height:64px;object-fit:cover;border-radius:10px}
+@media(max-width:640px){.tile .tart .rp{width:48px}.tile .tart .face{height:48px}}
 @media(max-width:640px){.side{grid-template-columns:minmax(0,1fr)}.bench{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{grid-template-columns:48px minmax(0,1fr)}.tile .tart svg{width:48px;height:44px}.art{height:120px}.art svg{height:112px}}
 .ws{margin-top:12px;border:3px dashed var(--line);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,var(--gold) 8%,var(--card))}
 .ws h3{margin:0 0 4px;font-size:18px}.ws .wsn{color:var(--soft);font-size:14px;margin:0 0 8px}
@@ -569,8 +574,11 @@ const isOn=r=>RZON[r.name]!==undefined?RZON[r.name]:!r.off;
 const live=()=>REZ.filter(isOn);
 const saveOn=()=>{try{localStorage.setItem('rr-on',JSON.stringify(RZON))}catch(e){}};
 
+/* Painted pictures: raiz-art/NAME.webp (4:3) and raiz-art/NAME-face.webp (square). Anything not listed uses the drawn shape. */
+const PIC=Object.fromEntries(['Pemdragon','Pemdasdrake','Factorpillar','Butterfactor','Primosaur','Kilosaur','Remaindeer','Remainmoose','Divisibat','Count Divisula','Squarezilla','Cubezilla','Commonwhale','Common Leviathan','Fractopus','Fractokraken','Exponox','Exponox Maximus','Romanticore','Millicore','Multiplicat','Multiplitiger','Decimeerkat','Decimeer-King','Zap Joey','Zap Boomer','Manecilla Mouse','Megacilla','Howie the Howler','Howler Megaphone','Pi-thon','Pi-conda','Angle-gator','Megagator'].map(n=>[n,n.toLowerCase().replace(/ /g,'-')]));
 let sid=0;
-function sprite(r){const id='g'+(sid++),C=r.color,D=shade(C,-.35),L=shade(C,.5),Fs=(r.feats||[r.feat]).map(f=>FEAT[f]||{});
+function sprite(r){if(PIC[r.name])return `<span class="rp"><img class="full" src="raiz-art/${PIC[r.name]}.webp" alt=""><img class="face" src="raiz-art/${PIC[r.name]}-face.webp" alt=""></span>`;
+ const id='g'+(sid++),C=r.color,D=shade(C,-.35),L=shade(C,.5),Fs=(r.feats||[r.feat]).map(f=>FEAT[f]||{});
  return `<svg viewBox="0 0 120 110" aria-hidden="true"><defs><radialGradient id="${id}" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="${L}"/><stop offset=".55" stop-color="${C}"/><stop offset="1" stop-color="${D}"/></radialGradient></defs>${r.evo?`<polygon points="${starPts(60,58,57,42,16)}" fill="#ffd23f" opacity=".45"/>`:''}<ellipse cx="60" cy="101" rx="36" ry="6" fill="#000" opacity=".18"/>${Fs.map(F=>F.back?F.back(C,D,L):'').join('')}<ellipse cx="60" cy="62" rx="34" ry="32" fill="url(#${id})"/><ellipse cx="60" cy="75" rx="19" ry="14" fill="${L}" opacity=".55"/><ellipse cx="48" cy="56" rx="8" ry="9" fill="#fff"/><ellipse cx="72" cy="56" rx="8" ry="9" fill="#fff"/><circle cx="50" cy="58" r="4.5" fill="#1a1a2a"/><circle cx="74" cy="58" r="4.5" fill="#1a1a2a"/><circle cx="51.6" cy="56" r="1.6" fill="#fff"/><circle cx="75.6" cy="56" r="1.6" fill="#fff"/><path d="M52 76 Q60 83 68 76" stroke="#1a1a2a" stroke-width="3" fill="none" stroke-linecap="round"/>${Fs.map(F=>F.front?F.front(C,D,L):'').join('')}${r.evo?'<path d="M39 44 L55 50 M81 44 L65 50" stroke="#1a1a2a" stroke-width="3.5" stroke-linecap="round"/>':''}</svg>`}
 
 /* ---------- Assistinators ---------- */
