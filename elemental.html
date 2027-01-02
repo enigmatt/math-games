@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:dark;--field:#2d2830;--deep:#1d191f;--ink:#fbf7f2;--soft:#d3cad2;--go:#fbf7f2}
-body[data-arena=Fire]{--field:#5b2114;--deep:#35110a}body[data-arena=Water]{--field:#143f78;--deep:#0a2347}body[data-arena=Ice]{--field:#2b6676;--deep:#143a45}
-body[data-arena=Void]{--field:#402263;--deep:#231038}body[data-arena=Earth]{--field:#573f1d;--deep:#33240e}body[data-arena=Lightning]{--field:#665008;--deep:#3b2e02}
+[data-arena=Fire]{--field:#5b2114;--deep:#35110a}[data-arena=Water]{--field:#143f78;--deep:#0a2347}[data-arena=Ice]{--field:#2b6676;--deep:#143a45}
+[data-arena=Void]{--field:#402263;--deep:#231038}[data-arena=Earth]{--field:#573f1d;--deep:#33240e}[data-arena=Lightning]{--field:#665008;--deep:#3b2e02}
 *{box-sizing:border-box;min-width:0}
 html,body{overscroll-behavior-y:none}      /* a swipe down must not reload the page */
 body{margin:0;background:var(--field);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;transition:background .4s;overflow-x:clip}
@@ -29,7 +29,7 @@ header{display:flex;align-items:center;gap:8px}h1{font-size:16px;font-weight:700
 .who{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;font-size:15px}.who b{font-size:17px}.who .num{font-weight:700;font-size:20px}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .slot{min-height:82px;padding:6px 8px;text-align:left;font-size:13px;line-height:1.25;display:flex;flex-direction:column;gap:2px;position:relative}
-.slot b{font-size:14px}.pic{display:flex;width:calc(100% + 16px);aspect-ratio:2.4;margin:-6px -8px 2px;border-radius:10px 10px 0 0;overflow:hidden;isolation:isolate;flex:none}.pic img,.big img,.big video{flex:1 1 0;width:0;height:100%;object-fit:cover;display:block}.slot.empty{background:var(--deep);opacity:.55;min-height:56px;border-radius:10px;align-items:center;justify-content:center}
+.slot b{font-size:14px}.pic{display:flex;width:calc(100% + 16px);aspect-ratio:2.4;margin:-6px -8px 2px;border-radius:10px 10px 0 0;overflow:hidden;isolation:isolate;flex:none}.pic img,.big img,.big video{flex:1 1 0;width:0;height:100%;object-fit:cover;display:block}.slot.empty{background:color-mix(in srgb,var(--deep) 45%,transparent);border:2px dashed color-mix(in srgb,var(--line) 40%,transparent);min-height:56px;border-radius:10px}.top{display:grid;gap:8px}
 .slot.pick{outline:4px solid #fff;outline-offset:1px}.slot.dim{opacity:.35}
 .bar{height:6px;border-radius:3px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:auto}.bar i{display:block;height:100%;background:currentColor}
 #arena{background:var(--deep);border-radius:10px;padding:8px 12px;font-size:15px}
@@ -38,7 +38,34 @@ header{display:flex;align-items:center;gap:8px}h1{font-size:16px;font-weight:700
 #foot{display:flex;gap:8px}#foot button{flex:1}#foot .buy{background:#2f2832;color:#fff;border:1px solid #6d6272;font-size:15px}#foot .buy:disabled{opacity:.5}
 .main{background:var(--go);color:#241d22;font-weight:700;padding:0 16px}
 #msg{min-height:22px;font-size:15px;color:var(--soft)}
+/* The mat: a lattice under the board. Each arena has its own, and it spreads out from the beast that changed the arena. */
+.mat{position:fixed;inset:0;z-index:-1;background:var(--field) center/auto;background-image:var(--lat)}
+:root{--line:#e7dbe6;--lat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M0 28L28 0L56 28L28 56Z' fill='none' stroke='%23e7dbe6' stroke-opacity='0.13' stroke-width='1.5'/%3E%3C/svg%3E")}
+[data-arena=Fire]{--line:#ff9a5c;--lat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='72'%3E%3Cpath d='M24 0C24 18 48 18 48 36S24 54 24 72M24 0C24 18 0 18 0 36S24 54 24 72' fill='none' stroke='%23ff9a5c' stroke-opacity='0.3' stroke-width='1.5'/%3E%3C/svg%3E")}
+[data-arena=Water]{--line:#7fc0ff;--lat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M0 30A30 30 0 0 1 60 30M12 30A18 18 0 0 1 48 30M-30 60A30 30 0 0 1 30 60M-18 60A18 18 0 0 1 18 60M30 60A30 30 0 0 1 90 60M42 60A18 18 0 0 1 78 60' fill='none' stroke='%237fc0ff' stroke-opacity='0.24' stroke-width='1.5'/%3E%3C/svg%3E")}
+[data-arena=Ice]{--line:#c9f4ff;--lat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='104'%3E%3Cpath d='M0 0L60 104M60 0L0 104M0 52H60M0 0H60M0 104H60' fill='none' stroke='%23c9f4ff' stroke-opacity='0.24' stroke-width='1.5'/%3E%3C/svg%3E")}
+[data-arena=Void]{--line:#cda4ff;--lat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M0 32A32 32 0 0 1 64 32A32 32 0 0 1 0 32M32 0A32 32 0 0 1 0 32M32 0A32 32 0 0 0 64 32M0 32A32 32 0 0 1 32 64M64 32A32 32 0 0 0 32 64' fill='none' stroke='%23cda4ff' stroke-opacity='0.24' stroke-width='1.5'/%3E%3C/svg%3E")}
+[data-arena=Earth]{--line:#e6bd7c;--lat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='90'%3E%3Cpath d='M26 60L0 45V15L26 0L52 15V45L26 60V90' fill='none' stroke='%23e6bd7c' stroke-opacity='0.24' stroke-width='1.5'/%3E%3C/svg%3E")}
+[data-arena=Lightning]{--line:#ffe36b;--lat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='80'%3E%3Cpath d='M16 0L6 36H26L16 80M48 -40L38 -4H58L48 40L38 76H58L48 120' fill='none' stroke='%23ffe36b' stroke-opacity='0.28' stroke-width='1.5'/%3E%3C/svg%3E")}
+.slot.lit{box-shadow:0 0 0 3px var(--line)}      /* gets the arena bonus */
+.slot.pick{box-shadow:none}
+.who,#msg{background:color-mix(in srgb,var(--deep) 72%,transparent);border-radius:10px;padding:5px 12px}
+@media (max-width:699px){.slot.more{display:none}.who,#msg{padding:1px 8px}.who{column-gap:10px}}
+@media (min-width:700px){#game{max-width:none;padding:12px 16px 20px}.row{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.row .slot{min-height:170px}#hand{gap:10px}#hand .slot{flex-basis:150px}}
+/* Laptops: everything fits in the window. What is going on is on the left, the cards are on the right. */
+@media (min-width:960px) and (min-height:560px){
+  #game{height:100dvh;min-height:610px;padding:14px 18px;gap:10px 18px;grid-template-columns:clamp(230px,20vw,320px) minmax(0,1fr);
+    grid-template-rows:minmax(150px,2fr) minmax(min-content,1fr) minmax(min-content,1fr) minmax(min-content,1fr) auto;
+    grid-template-areas:"top foe" "arena mine" "me mine" "msg hand" "foot hand"}
+  .top{grid-area:top;display:flex;flex-direction:column;gap:10px}header{flex-wrap:wrap}h1{flex:1 0 100%;font-size:20px}header .ghost{flex:1 1 auto;padding:0 8px}
+  .row{align-items:stretch}.row.foe{grid-area:foe}.row.mine{grid-area:mine}.row .slot{min-height:0;overflow:hidden}.row .pic{flex:1 1 60px;aspect-ratio:auto;min-height:22px}.row .slot>*{flex-shrink:0}.row .slot>.pic{flex-shrink:1}
+  #arena{grid-area:arena;align-self:center}#arena b{display:block;font-size:18px}.who.me{grid-area:me;align-self:end}.who b{flex:1 0 100%}
+  #msg{grid-area:msg;align-self:start}#foot{grid-area:foot;flex-direction:column;align-self:end}#foot button{flex:none}
+  #hand{grid-area:hand;align-items:stretch;padding:4px 3px 6px}#hand .slot{flex:0 0 clamp(120px,10vw,180px)}#hand .slot>*{flex-shrink:0}#hand .pic{flex:1 1 50px;aspect-ratio:auto;max-height:170px}
+  body #veil{align-items:center}body #sheet{border-radius:18px}
+  body.vc #game{height:calc(100dvh - 60px);padding-bottom:10px}}
 </style>
+<div id="mat"><div class="mat"></div></div>
 <div id="game"></div>
 <style>
 #veil{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5}
@@ -387,24 +414,31 @@ const btn=(a,label,o={})=>`<button class="act ${o.c||''}" data-a="${a}" ${o.d?'d
 const sum=(x,label)=>`<div class="sum">${x.lines.map(l=>`<div><span>${l[0]}</span><span>${l[1]}</span></div>`).join('')}<div class="t"><span>${label}</span><span>${x.total}</span></div></div>`;
 const step=max=>`<div class="step"><button data-a="less" aria-label="Less energy" ${V.boost<1?'disabled':''}>−</button><output>${V.boost}</output><button data-a="more" aria-label="More energy" ${V.boost>=max?'disabled':''}>+</button><span>extra energy</span></div>`;
 
-function slot(b,mine){
-  if(!b)return '<div class="slot empty">Empty</div>';
-  let k='';if(V.pick)k=pickable(b,mine)?'pick':'dim';
+function slot(b,mine,more){
+  if(!b)return `<div class="slot empty ${more?'more':''}" aria-hidden="true"></div>`;
+  let k='';if(V.pick)k=pickable(b,mine)?'pick':'dim';if(inArena(S,b))k+=' lit';
   const left=b.hp-b.dmg,ex=[b.att?`Energy ${b.att}`:'',S.arena&&S.arena.by===b.id?'Arena':'',b.power||b.zap?`+${(b.power||0)+(b.zap||0)} attack`:'',b.rest===1?'Can’t attack':'',b.burn?'Burning':'',b.poison?'Poisoned':'',b.daze?'Hypnotized':''].filter(Boolean).join(', ');
   return `<button class="slot e-${b.el} ${k}" data-a="beast" data-id="${b.id}" data-m="${mine?1:0}">${art(b)}${title(b)}<span>Health ${left}/${b.hp}</span><span>Defense ${b.broken?0:b.def}</span>${ex?`<span>${ex}</span>`:''}<div class="bar"><i style="width:${100*left/b.hp}%"></i></div></button>`}
 function pickable(b,mine){const k=V.pick;
   if(k.type==='attack')return !mine;
   if(k.type==='skill')return mine&&skillTarget(k.k,find(S.p[S.cur],k.id),b);
   return mine&&canTarget(S,k.role,b,k.first?find(S.p[S.cur],k.first):null)}
-const row=(p,mine)=>`<div class="row">${Array.from({length:p.field.length>3?RULES.field:3},(_,i)=>slot(p.field[i],mine)).join('')}</div>`;
-const who=(i,mine)=>{const p=S.p[i];return `<div class="who"><b>${S.names[i]}${i!==S.cur?'':mine?', your turn':' is playing'}</b><span>Life <span class="num">${p.life}</span></span><span>Energy <span class="num">${p.energy}</span></span><span>${mine?'':`Hand ${p.hand.length}, `}Deck ${p.deck.length}</span></div>`};
+const row=(p,mine)=>`<div class="row ${mine?'mine':'foe'}">${Array.from({length:RULES.field},(_,i)=>slot(p.field[i],mine,i>2&&p.field.length<4)).join('')}</div>`;
+const who=(i,mine)=>{const p=S.p[i];return `<div class="who ${mine?'me':''}"><b>${S.names[i]}${i!==S.cur?'':mine?', your turn':' is playing'}</b><span>Life <span class="num">${p.life}</span></span><span>Energy <span class="num">${p.energy}</span></span><span>${mine?'':`Hand ${p.hand.length}, `}Deck ${p.deck.length}</span></div>`};
 
+/* Lay the lattice of the current arena. A new one spreads from the beast that made it. */
+let matOn;
+function setMat(){const el=S.arena?S.arena.el:'';if(el===matOn)return;const first=matOn===undefined,box=$('#mat'),n=document.createElement('div');matOn=el;
+  n.className='mat';if(el){n.dataset.arena=el;document.body.dataset.arena=el}else delete document.body.dataset.arena;box.append(n);
+  const done=()=>{while(n.parentNode&&box.firstChild!==n)box.firstChild.remove()};
+  if(first||!n.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return done();
+  const b=el&&document.querySelector(`#game [data-a=beast][data-id="${+S.arena.by}"]`),r=b&&b.getBoundingClientRect(),at=r?`${r.x+r.width/2}px ${r.y+r.height/2}px`:'50% 50%';
+  n.animate(el?[{clipPath:`circle(0 at ${at})`},{clipPath:`circle(150% at ${at})`}]:[{opacity:0},{opacity:1}],{duration:el?1100:500,easing:'ease-out'}).onfinish=done}
 function render(){
-  if(S.arena)document.body.dataset.arena=S.arena.el;else delete document.body.dataset.arena;
   const m=mi(),me=S.p[m],hide=!apart()&&(S.phase!=='main'||S.pend||V.sheet==='home');
   const sx=$('#hand')?.scrollLeft||0;
-  $('#game').innerHTML=`<header><h1>Elemental card game</h1><button class="ghost" data-a="menu">Menu</button><button class="ghost" data-a="rules">Rules</button><button class="ghost" data-a="log">History</button></header>
-  ${who(1-m)}${row(S.p[1-m])}
+  $('#game').innerHTML=`<div class="top"><header><h1>Elemental card game</h1><button class="ghost" data-a="menu">Menu</button><button class="ghost" data-a="rules">Rules</button><button class="ghost" data-a="log">History</button></header>
+  ${who(1-m)}</div>${row(S.p[1-m])}
   <div id="arena">${S.arena?`<b>${S.arena.el} arena.</b> ${S.arena.el} beasts get +${RULES.arenaAttack} attack and +${RULES.arenaDefense} defense.`:'<b>Normal arena.</b> No element is boosted.'}</div>
   ${row(me,true)}${who(m,true)}
   <div id="msg" role="status">${V.pick?V.pick.text:V.msg||(apart()&&S.cur!==m?S.log[0]||`${S.names[1-m]} is playing.`:'Tap a card in your hand to play it, or a beast to attack.')}</div>
@@ -412,7 +446,7 @@ function render(){
     ?`<button class="slot e-${c.el}" data-a="card" data-id="${c.id}">${art(c)}${title(c)}<span>Health ${c.hp}</span><span>Defense ${c.def}</span>${c.arena?'<span>Arena skill</span>':c.guard?'<span>Guard skill</span>':c.heal?'<span>Healing skill</span>':c.lend?'<span>Bodyguard skill</span>':''}${skills(c).map(k=>`<span><b>${k.n}</b></span>`).join('')}</button>`
     :`<button class="slot e-Helper" data-a="card" data-id="${c.id}">${helpArt(c)}<b>${c.role}</b><span>Helper</span></button>`).join('')}</div>
   <div id="foot">${V.pick?'<button class="main" data-a="cancel">Cancel</button>':`${myTurn()&&S.phase==='main'&&!S.pend&&!S.bought&&S.p[m].deck.length?`<button class="buy" data-a="buy" ${canBuy(S)?'':'disabled'}>Draw a card for ${RULES.drawCost} energy</button>`:''}<button class="main" data-a="end" ${myTurn()?'':'disabled'}>${S.cur===m?'End turn':`Waiting for ${S.names[1-m]}`}</button>`}</div>`;
-  $('#hand').scrollLeft=sx;
+  $('#hand').scrollLeft=sx;setMat();
   sheet();
   if(playing())saveNet();
   if(!NET)try{localStorage.setItem(KEY,JSON.stringify({S,home:V.sheet==='home'||V.sheet==='deck'}))}catch(e){}
