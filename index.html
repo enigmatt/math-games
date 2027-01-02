@@ -19,9 +19,9 @@ body{margin:0;background:var(--page);color:var(--ink);font:17px/1.5 Nunito,syste
 h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600}
 .hero{background:radial-gradient(120% 90% at 30% 0%,var(--mat) 0%,var(--mat2) 75%);color:#fff;padding:clamp(20px,4vw,44px) max(5vw,16px) clamp(26px,4vw,48px)}
 .wrap{max-width:1000px;margin:0 auto}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:clamp(16px,4vw,44px);align-items:center}
-.king{width:100%;max-width:260px;justify-self:center}
-.king svg{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 0 rgba(0,0,0,.18))}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(16px,4vw,44px);align-items:center}
+.king{width:100%;max-width:420px;justify-self:center}
+.king img{width:100%;height:auto;display:block;border:4px solid var(--gold);border-radius:24px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
 h1{margin:0;font-size:clamp(40px,7vw,62px);line-height:1}
 h1 span{color:var(--gold)}
 .tag{margin:6px 0 16px;font-size:clamp(17px,2.4vw,20px);opacity:.92}
@@ -38,13 +38,14 @@ h2{font-size:24px;margin:26px 0 12px;display:flex;align-items:center;gap:10px}
 h2 svg{flex:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
 a.game{display:flex;flex-direction:column;gap:4px;background:var(--card);border:3px solid var(--line);border-radius:20px;padding:16px 18px 18px;color:inherit;text-decoration:none;box-shadow:0 5px 0 var(--line);transition:transform .15s,border-color .15s}
+a.game{overflow:hidden}a.game img{display:block;width:calc(100% + 36px);max-width:none;margin:-16px -18px 10px;aspect-ratio:16/10;object-fit:cover}
 a.game:hover{transform:translateY(-3px);border-color:var(--gold)}
 a.game b{font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:22px;color:var(--title)}
 a.game span{color:var(--soft);font-size:16px}
 a.game.star{border-color:var(--gold);box-shadow:0 5px 0 var(--gold2)}
 a.game .badge{align-self:flex-start;background:var(--gold);color:#141a33;font-weight:800;font-size:13px;border-radius:999px;padding:2px 10px;margin-bottom:4px}
 footer{text-align:center;color:var(--soft);font-size:14px;padding:6px 16px 34px}
-@media (max-width:640px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.king{max-width:180px}.bubble::before{left:40px;top:-14px;border:14px solid transparent;border-bottom-color:#fff;border-top:0}}
+@media (max-width:640px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.king{max-width:340px}.bubble::before{left:40px;top:-14px;border:14px solid transparent;border-bottom-color:#fff;border-top:0}}
 @media (prefers-reduced-motion:reduce){a.game{transition:none}}
 </style>
 </head>
@@ -52,34 +53,7 @@ footer{text-align:center;color:var(--soft);font-size:14px;padding:6px 16px 34px}
 <section class="hero">
  <div class="wrap">
   <div class="king">
-   <svg viewBox="0 0 220 230" role="img" aria-label="Rey Raíz, the King of Math, smiling and holding a scroll">
-    <defs>
-     <radialGradient id="face" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffe0c2"/><stop offset="1" stop-color="#f2b98d"/></radialGradient>
-     <linearGradient id="robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e5452d"/><stop offset="1" stop-color="#b8301d"/></linearGradient>
-    </defs>
-    <ellipse cx="110" cy="222" rx="80" ry="8" fill="#000" opacity=".2"/>
-    <path d="M40 222 Q46 150 110 140 Q174 150 180 222Z" fill="url(#robe)"/>
-    <path d="M40 222 Q46 150 110 140 Q174 150 180 222" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="2 9" stroke-linecap="round" opacity=".9"/>
-    <path d="M110 142 L110 222" stroke="#ffd23f" stroke-width="6"/>
-    <ellipse cx="64" cy="100" rx="8" ry="11" fill="#f2b98d"/><ellipse cx="156" cy="100" rx="8" ry="11" fill="#f2b98d"/>
-    <ellipse cx="110" cy="98" rx="46" ry="44" fill="url(#face)"/>
-    <path d="M62 112 Q66 168 110 172 Q154 168 158 112 Q134 132 110 130 Q86 132 62 112Z" fill="#f4f1ea" stroke="#d9d3c4" stroke-width="2"/>
-    <path d="M88 84 q8 -6 16 0 M116 84 q8 -6 16 0" stroke="#7a5a3a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    <path d="M90 97 q6 -6 12 0 M118 97 q6 -6 12 0" stroke="#1a1a2a" stroke-width="4" fill="none" stroke-linecap="round"/>
-    <circle cx="82" cy="110" r="7" fill="#ff8f86" opacity=".45"/><circle cx="138" cy="110" r="7" fill="#ff8f86" opacity=".45"/>
-    <path d="M110 114 q-14 -4 -26 6 q14 2 26 -4 q12 6 26 4 q-12 -10 -26 -6Z" fill="#f4f1ea" stroke="#d9d3c4" stroke-width="1.5"/>
-    <path d="M100 128 q10 8 20 0" stroke="#7a3b2e" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    <g transform="rotate(-8 160 182)">
-     <rect x="128" y="160" width="66" height="44" rx="6" fill="#fff8e4" stroke="#c9a24a" stroke-width="3"/>
-     <path d="M138 184 l6 6 l8 -18 h30" fill="none" stroke="#2350d8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-     <text x="168" y="196" font-family="Fredoka,sans-serif" font-size="17" font-weight="700" fill="#141a33" text-anchor="middle">9</text>
-    </g>
-    <path d="M66 62 L60 22 L84 44 L110 10 L136 44 L160 22 L154 62Z" fill="#ffd23f" stroke="#141a33" stroke-width="4" stroke-linejoin="round"/>
-    <rect x="64" y="58" width="92" height="14" rx="4" fill="#ffd23f" stroke="#141a33" stroke-width="4"/>
-    <circle cx="110" cy="44" r="6.5" fill="#e0413a" stroke="#141a33" stroke-width="2"/>
-    <circle cx="84" cy="52" r="4.5" fill="#2350d8"/><circle cx="136" cy="52" r="4.5" fill="#2350d8"/>
-    <circle cx="60" cy="22" r="5" fill="#ffd23f" stroke="#141a33" stroke-width="3"/><circle cx="110" cy="10" r="5" fill="#ffd23f" stroke="#141a33" stroke-width="3"/><circle cx="160" cy="22" r="5" fill="#ffd23f" stroke="#141a33" stroke-width="3"/>
-   </svg>
+   <img src="home-art/rey-raiz.webp" width="1000" height="750" alt="Rey Raíz, the King of Math, smiling with a staff made from a living root and holding out his hand">
   </div>
   <div>
    <h1>Rey <span>Raíz</span></h1>
@@ -99,18 +73,18 @@ footer{text-align:center;color:var(--soft);font-size:14px;padding:6px 16px 34px}
 <main class="wrap">
  <h2><svg viewBox="0 0 48 42" width="30" height="26" aria-hidden="true"><path d="M5 32 L3 8 L15 20 L24 4 L33 20 L45 8 L43 32Z" fill="#ffd23f" stroke="#141a33" stroke-width="3" stroke-linejoin="round"/><rect x="5" y="32" width="38" height="7" rx="2" fill="#ffd23f" stroke="#141a33" stroke-width="3"/></svg>Play</h2>
  <div class="grid">
-  <a class="game star" href="rey-raiz.html"><span class="badge">The king's card game</span><b>Rey Raíz battle</b><span>Lead your Raizinators against Robo-Rival. Every big attack is a math problem: factors, primes, fractions, powers and more.</span></a>
-  <a class="game" href="elemental.html"><b>Elemental card game</b><span>Play beasts, change the arena and fuse creatures to beat a friend, on one screen or two devices. An early test version.</span></a>
-  <a class="game" href="say-it-build-it.html"><b>Say It, Build It</b><span>Read big numbers out loud, then build them from word tiles.</span></a>
-  <a class="game" href="eight-arms.html"><b>Eight Arms</b><span>Learn to type with an octopus: one arm for each finger. Letters are spoken in English or Spanish.</span></a>
+  <a class="game star" href="rey-raiz.html"><img src="raiz-art/pemdragon.webp" alt="" loading="lazy" style="object-position:50% 20%"><span class="badge">The king's card game</span><b>Rey Raíz battle</b><span>Lead your Raizinators against Robo-Rival. Every big attack is a math problem: factors, primes, fractions, powers and more.</span></a>
+  <a class="game" href="elemental.html"><img src="elemental-art/fire-lion.webp" alt="" loading="lazy" style="object-position:50% 22%"><b>Elemental card game</b><span>Play beasts, change the arena and fuse creatures to beat a friend, on one screen or two devices. An early test version.</span></a>
+  <a class="game" href="say-it-build-it.html"><img src="home-art/say-it-build-it.webp" alt="" loading="lazy" style="object-position:50% 30%"><b>Say It, Build It</b><span>Read big numbers out loud, then build them from word tiles.</span></a>
+  <a class="game" href="eight-arms.html"><img src="home-art/eight-arms.webp" alt="" loading="lazy" style="object-position:50% 30%"><b>Eight Arms</b><span>Learn to type with an octopus: one arm for each finger. Letters are spoken in English or Spanish.</span></a>
  </div>
  <h2><svg viewBox="0 0 48 42" width="30" height="26" aria-hidden="true"><rect x="6" y="6" width="36" height="30" rx="4" fill="#fff8e4" stroke="#141a33" stroke-width="3"/><path d="M13 22 l4 4 l6 -14 h14" fill="none" stroke="#2350d8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Practice</h2>
  <div class="grid">
-  <a class="game" href="times-tables.html"><b>Times tables</b><span>Learn every fact with dot pictures and tricks, then earn minutes for fast answers.</span></a>
-  <a class="game" href="number-detective.html"><b>Number detective</b><span>Divisibility rules, divisors, primes, prime factors and guessing digits for long division.</span></a>
-  <a class="game" href="long-division.html"><b>Long division, American and Spanish</b><span>Watch it done step by step in both layouts, then solve your own.</span></a>
-  <a class="game" href="rounding-coach.html"><b>Rounding coach</b><span>Rounding in four steps, with a size check and the tricky 9s.</span></a>
-  <a class="game" href="roman-numerals.html"><b>Roman numerals</b><span>The seven letters and the rules, then convert numbers to Roman and back.</span></a>
+  <a class="game" href="times-tables.html"><img src="home-art/times-tables.webp" alt="" loading="lazy" style="object-position:50% 60%"><b>Times tables</b><span>Learn every fact with dot pictures and tricks, then earn minutes for fast answers.</span></a>
+  <a class="game" href="number-detective.html"><img src="home-art/number-detective.webp" alt="" loading="lazy" style="object-position:50% 30%"><b>Number detective</b><span>Divisibility rules, divisors, primes, prime factors and guessing digits for long division.</span></a>
+  <a class="game" href="long-division.html"><img src="home-art/long-division.webp" alt="" loading="lazy" style="object-position:50% 30%"><b>Long division, American and Spanish</b><span>Watch it done step by step in both layouts, then solve your own.</span></a>
+  <a class="game" href="rounding-coach.html"><img src="home-art/rounding-coach.webp" alt="" loading="lazy" style="object-position:50% 30%"><b>Rounding coach</b><span>Rounding in four steps, with a size check and the tricky 9s.</span></a>
+  <a class="game" href="roman-numerals.html"><img src="home-art/roman-numerals.webp" alt="" loading="lazy" style="object-position:50% 30%"><b>Roman numerals</b><span>The seven letters and the rules, then convert numbers to Roman and back.</span></a>
  </div>
 </main>
 <footer>Free to play and share under the MIT license. No ads, no sign-up, nothing collected.</footer>

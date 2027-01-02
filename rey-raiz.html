@@ -72,6 +72,7 @@ button.move:disabled{opacity:.55;cursor:default}
 .log .say{background:rgba(0,0,0,.1);color:#141a33}
 .hand{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px}
 .acard{flex:0 0 230px;scroll-snap-align:start;background:var(--card);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;border:3px solid var(--gold)}
+.acard img{display:block;width:calc(100% + 28px);max-width:none;margin:-12px -14px 4px;aspect-ratio:16/10;object-fit:cover;border-radius:14px 14px 0 0}
 .acard h3{margin:0;font-size:19px;line-height:1.15}
 .acard p{margin:0;font-size:14px;color:var(--soft);flex:1}
 .arow{display:flex;gap:8px;align-items:center}.arow .say{margin-left:0}
@@ -117,7 +118,7 @@ body.vc{padding-bottom:76px}body.vc .modal{padding-bottom:76px}body.vc .panel{ma
 .fb{min-height:26px;font-weight:800;margin-top:10px}.fb.good{color:var(--ok)}.fb.bad{color:var(--bad)}
 .hint{background:color-mix(in srgb,var(--gold) 24%,var(--card));border-radius:14px;padding:12px 14px;margin-top:10px}
 .lad{border-collapse:collapse;margin:8px 0;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px}.lad td{padding:0 12px}.lad td:first-child{border-right:3px solid var(--ink);text-align:right}
-.robo{background:var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;display:grid;gap:4px}.robo b{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px;font-weight:600}
+.robo{background:var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;display:grid;gap:4px}.robo{grid-template-columns:64px minmax(0,1fr);column-gap:12px;align-content:center}.robo img{grid-row:1/3;width:64px;height:64px;border-radius:14px;display:block}.robo b{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px;font-weight:600}
 .pick{display:grid;gap:10px}
 .how{padding-left:22px;margin:0}.how li{margin-bottom:8px}
 .dmg{position:absolute;left:50%;top:34%;transform:translateX(-50%);background:var(--bad);color:#fff;font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:700;font-size:40px;padding:0 16px;border-radius:999px;animation:rise 1.1s forwards;pointer-events:none}
@@ -576,6 +577,7 @@ const saveOn=()=>{try{localStorage.setItem('rr-on',JSON.stringify(RZON))}catch(e
 
 /* Painted pictures: raiz-art/NAME.webp (4:3) and raiz-art/NAME-face.webp (square). Anything not listed uses the drawn shape. */
 const PIC=Object.fromEntries(['Pemdragon','Pemdasdrake','Factorpillar','Butterfactor','Primosaur','Kilosaur','Remaindeer','Remainmoose','Divisibat','Count Divisula','Squarezilla','Cubezilla','Commonwhale','Common Leviathan','Fractopus','Fractokraken','Exponox','Exponox Maximus','Romanticore','Millicore','Multiplicat','Multiplitiger','Decimeerkat','Decimeer-King','Zap Joey','Zap Boomer','Manecilla Mouse','Megacilla','Howie the Howler','Howler Megaphone','Pi-thon','Pi-conda','Angle-gator','Megagator'].map(n=>[n,n.toLowerCase().replace(/ /g,'-')]));
+const CARDPIC=new Set(['potion','shield','swap','detect','tree','rocket','tonic','helmet','armor','ring','claws','compare','simplify']);   // raiz-art/card-ID.webp
 let sid=0;
 function sprite(r){if(PIC[r.name])return `<span class="rp"><img class="full" src="raiz-art/${PIC[r.name]}.webp" alt=""><img class="face" src="raiz-art/${PIC[r.name]}-face.webp" alt=""></span>`;
  const id='g'+(sid++),C=r.color,D=shade(C,-.35),L=shade(C,.5),Fs=(r.feats||[r.feat]).map(f=>FEAT[f]||{});
@@ -667,7 +669,7 @@ function render(){if(!S)return;const OPP=NET?NET.opp:'Robo-Rival';$('#oLbl').tex
  $('#oBench').innerHTML=S.O.team.map((r,i)=>i==S.O.act?'':tile(r,i)).join('');
  $('#pBench').innerHTML=S.P.team.map((r,i)=>i==S.P.act?'':tile(r,i)).join('');
  const can=S.turn=='P'&&!S.busy&&!S.over;
- $('#hand').innerHTML=S.P.hand.length?S.P.hand.map((id,i)=>{const a=ASB[id],ok=can&&!(a.gear?S.usedG:S.usedA)&&(!a.need||a.need());return `<article class="acard"><h3>${a.name}</h3><p>${a.text}</p><div class="arow"><button class="say" data-asay="${id}" aria-label="Read card aloud">${SPK}</button><button class="play" data-play="${i}" ${ok?'':'disabled'}>${a.gear?'Attach':'Play'}</button></div></article>`}).join(''):'<p class="empty">No cards right now. You draw one each turn.</p>';
+ $('#hand').innerHTML=S.P.hand.length?S.P.hand.map((id,i)=>{const a=ASB[id],ok=can&&!(a.gear?S.usedG:S.usedA)&&(!a.need||a.need());return `<article class="acard">${CARDPIC.has(id)?`<img src="raiz-art/card-${id}.webp" alt="">`:''}<h3>${a.name}</h3><p>${a.text}</p><div class="arow"><button class="say" data-asay="${id}" aria-label="Read card aloud">${SPK}</button><button class="play" data-play="${i}" ${ok?'':'disabled'}>${a.gear?'Attach':'Play'}</button></div></article>`}).join(''):'<p class="empty">No cards right now. You draw one each turn.</p>';
  $('#turn').textContent=S.over?'Game over':S.setup?'Getting ready':S.turn=='P'?'Your turn':`${OPP}'s turn`;$('#starN').textContent=total;if(NET&&S.turn=='P'&&!S.setup)netState()}
 
 /* ---------- Microphone for Howie's attacks (same idea as Say It, Build It) ---------- */
@@ -808,7 +810,7 @@ async function playA(i){if(S.turn!='P'||S.busy||S.over)return;const a=ASB[S.P.ha
  S.P.hand.splice(i,1);if(a.gear)S.usedG=true;else S.usedA=true;const over=await pl.apply(q);if(over)return;
  if(q=='star')$('#log').textContent+=' ★ Brain Star!';S.busy=false;render()}
 
-function check(f,sp,text){return new Promise(res=>{panel.innerHTML=`<div class="qhead"><span>Robo-Rival's turn</span></div><div class="qrow"><h2>${f.name} uses ${sp.name}!</h2><button class="say" id="csay" aria-label="Read aloud">${SPK}</button></div><p class="es" style="font-style:normal">${sp.text}</p><div class="robo"><span>Robo-Rival worked it out:</span><b>${text}</b></div><p><b>Is the robot's math right?</b> Catch a mistake to block the attack.</p><div id="chk"><div class="yn"><button class="yes" data-v="1">Right</button><button class="no" data-v="0">Wrong!</button></div>${lessonFor(f.special)?`<button class="ghost" id="clearn">ⓘ Lesson: ${LESSONS[lessonFor(f.special)].title}</button>`:''}</div>`;open();
+function check(f,sp,text){return new Promise(res=>{panel.innerHTML=`<div class="qhead"><span>Robo-Rival's turn</span></div><div class="qrow"><h2>${f.name} uses ${sp.name}!</h2><button class="say" id="csay" aria-label="Read aloud">${SPK}</button></div><p class="es" style="font-style:normal">${sp.text}</p><div class="robo"><img src="raiz-art/robo-rival-face.webp" alt=""><span>Robo-Rival worked it out:</span><b>${text}</b></div><p><b>Is the robot's math right?</b> Catch a mistake to block the attack.</p><div id="chk"><div class="yn"><button class="yes" data-v="1">Right</button><button class="no" data-v="0">Wrong!</button></div>${lessonFor(f.special)?`<button class="ghost" id="clearn">ⓘ Lesson: ${LESSONS[lessonFor(f.special)].title}</button>`:''}</div>`;open();
  if(auto)speak(`${f.name} uses ${sp.name}. Robo-Rival says: ${text}. Is the robot right?`);
  panel.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='clearn')return openLesson(lessonFor(f.special));if(b.id=='csay')return speak(`${sp.text}. Robo-Rival says: ${text}. Is the robot right?`);if(b.dataset.v!==undefined)res(b.dataset.v=='1')}})}
 function outcome(html){return new Promise(res=>{$('#chk').innerHTML=`<div class="fb">${html}</div><button class="go" id="okb">OK</button>`;if(auto)speak(html);panel.onclick=e=>{if(e.target.id=='okb')res()}})}
@@ -819,7 +821,7 @@ const DPAIRS=[['0.45','0.5'],['0.7','0.65'],['0.125','0.13'],['2.5','2.45'],['0.
 const padD=(x,y)=>{const a=(x.split('.')[1]||'').length,b=(y.split('.')[1]||'').length;return b>a?x+'0'.repeat(b-a):x};
 function boast(f){return new Promise(res=>{const [p,q]=shuffle(pick(DPAIRS).slice()),big=+p>+q?p:q,small=big==p?q:p,lie=!S.lastFib&&Math.random()<.5,A=lie?small:big,B=lie?big:small;
  S.lastFib=lie;const text=`${A} is bigger than ${B}, so my next attack gets +20!`,ct=Date.now();
- panel.innerHTML=`<div class="qhead"><span>Robo-Rival's turn</span></div><div class="qrow"><h2>Robo-Rival boasts!</h2><button class="say" id="bsay" aria-label="Read aloud">${SPK}</button></div><div class="robo"><span>Robo-Rival says:</span><b>${text}</b></div><p><b>Is the robot right?</b> Catch a fib to stop the power-up.</p><div id="chk"><div class="yn"><button class="yes" data-v="1">Right</button><button class="no" data-v="0">Wrong!</button></div><button class="ghost" id="blearn">ⓘ Lesson: Comparing decimals</button></div>`;open();
+ panel.innerHTML=`<div class="qhead"><span>Robo-Rival's turn</span></div><div class="qrow"><h2>Robo-Rival boasts!</h2><button class="say" id="bsay" aria-label="Read aloud">${SPK}</button></div><div class="robo"><img src="raiz-art/robo-rival-face.webp" alt=""><span>Robo-Rival says:</span><b>${text}</b></div><p><b>Is the robot right?</b> Catch a fib to stop the power-up.</p><div id="chk"><div class="yn"><button class="yes" data-v="1">Right</button><button class="no" data-v="0">Wrong!</button></div><button class="ghost" id="blearn">ⓘ Lesson: Comparing decimals</button></div>`;open();
  if(auto)speak(`Robo-Rival boasts: ${text} Is the robot right?`);
  panel.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='blearn')return openLesson('cmpdec');if(b.id=='bsay')return speak(`Robo-Rival says: ${text} Is the robot right?`);if(b.dataset.v===undefined)return;
   const right=b.dataset.v=='1',pad=`${padD(A,B)} and ${padD(B,A)}`;rec({src:'check',topic:'cmpdec',title:'Decimal boast',q:`${A} > ${B}?`,ans:lie?'wrong':'right',a:right?'right':'wrong',ok:(lie?!right:right)?1:0,ms:Date.now()-ct,hint:0,tries:1,rev:0,step:1,of:1});
