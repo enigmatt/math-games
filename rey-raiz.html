@@ -118,7 +118,7 @@ body.vc{padding-bottom:76px}body.vc .modal{padding-bottom:76px}body.vc .panel{ma
 .fb{min-height:26px;font-weight:800;margin-top:10px}.fb.good{color:var(--ok)}.fb.bad{color:var(--bad)}
 .hint{background:color-mix(in srgb,var(--gold) 24%,var(--card));border-radius:14px;padding:12px 14px;margin-top:10px}
 .lad{border-collapse:collapse;margin:8px 0;font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px}.lad td{padding:0 12px}.lad td:first-child{border-right:3px solid var(--ink);text-align:right}
-.robo{background:var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;display:grid;gap:4px}.robo{grid-template-columns:64px minmax(0,1fr);column-gap:12px;align-content:center}.robo img{grid-row:1/3;width:64px;height:64px;border-radius:14px;display:block}.robo b{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px;font-weight:600}
+.robo{background:var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;display:grid;gap:4px}.robo{grid-template-columns:64px minmax(0,1fr);column-gap:12px;align-content:center}.robo img{grid-row:1/3;width:64px;height:64px;border-radius:14px;display:block}.facts{margin:8px 0 0}.robo b{font-family:Fredoka,Nunito,system-ui,sans-serif;font-size:20px;font-weight:600}
 .pick{display:grid;gap:10px}
 .how{padding-left:22px;margin:0}.how li{margin-bottom:8px}
 .dmg{position:absolute;left:50%;top:34%;transform:translateX(-50%);background:var(--bad);color:#fff;font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:700;font-size:40px;padding:0 16px;border-radius:999px;animation:rise 1.1s forwards;pointer-events:none}
@@ -261,11 +261,11 @@ const SP={
  remainder:{name:'Remainder Kick',text:"20 + 10 × the remainder of the other HP ÷ 7.",plan(c){const r=c.h%7,q=Math.floor(c.h/7),d=20+10*r;return{dmg:d,explain:`${c.h} ÷ 7 = ${q} remainder ${r} → 20 + 10 × ${r} = ${d}`,steps:[
   {q:`What is the remainder of ${c.h} ÷ 7?`,es:'el resto',kind:'num',ans:r,hint:`7 × ${q} = ${7*q}. How much is left over to reach ${c.h}?`},
   {q:`20 + 10 × ${r} = ?`,kind:'num',ans:d,hint:`Multiply first: 10 × ${r} = ${10*r}. Then add 20.`}]}}},
- div3:{name:'Divisibility Lock',text:"Always does 20. If the other HP divides evenly by 3, it also skips its next turn!",plan(c){const s=String(c.h).split('').map(Number),sum=s.reduce((a,b)=>a+b,0),y=c.h%3==0;return{dmg:20,lock:y,noFib:true,explain:`${s.join(' + ')} = ${sum} → ${y?'divides by 3, locked!':'does not divide by 3'}`,steps:[
+ div3:{name:'Divisibility Lock',text:"Always does 20. If the other HP divides evenly by 3, it also skips its next turn!",plan(c){const s=String(c.h).split('').map(Number),sum=s.reduce((a,b)=>a+b,0),y=c.h%3==0;return{dmg:20,lock:y,noFib:true,explain:`${c.h}: ${s.join(' + ')} = ${sum} → ${y?'divides by 3, locked!':'does not divide by 3'}`,steps:[
   {q:`Does ${c.h} divide evenly by 3?`,es:'¿es divisible entre 3?',kind:'yn',ans:y,hint:`Trick: add the digits. ${s.join(' + ')} = ${sum}. If that sum is in the 3 times table, the number divides by 3.`}]}}},
  square:{name:'Perfect Square',text:"If the other HP is a perfect square: knocked out! If not, 5 × the root of the biggest square below it.",plan(c){const r=Math.floor(Math.sqrt(c.h)),S2=r*r,first={q:`Is ${c.h} a perfect square?`,es:'cuadrado perfecto',kind:'yn',ans:S2==c.h,hint:sqHint(c.h)};
   if(S2==c.h)return{dmg:c.h,noFib:true,ko:true,explain:`${c.h} = ${r} × ${r} → knocked out!`,steps:[first]};
-  return{dmg:5*r,explain:`Not a square. Biggest square below: ${S2} = ${r} × ${r} → 5 × ${r} = ${5*r}`,steps:[first,
+  return{dmg:5*r,explain:`${c.h} is not a square. Biggest square below: ${S2} = ${r} × ${r} → 5 × ${r} = ${5*r}`,steps:[first,
   {q:`What is the biggest perfect square below ${c.h}?`,kind:'num',ans:S2,hint:sqHint(c.h)},
   {q:`5 × √${S2} = ?`,say:`5 times the square root of ${S2} equals what?`,es:'raíz cuadrada',kind:'num',ans:5*r,hint:`√${S2} = ${r}, because ${r} × ${r} = ${S2}. Now do 5 × ${r}.`}]}}},
  gcf:{name:'Common Ground',text:"2 × the greatest common factor of both Raizinators' HP.",plan(c){const g=gcd(c.m,c.h);return{dmg:2*g,explain:`GCF of ${c.m} and ${c.h} is ${g} → 2 × ${g} = ${2*g}`,steps:[
@@ -274,7 +274,7 @@ const SP={
  frac:{name:'Fraction Bite',text:"Takes ⅗ of the other HP if it divides by 5. If not, ½ if it divides by 2. If not, 20.",plan(c){const h=c.h,s=[{q:`Does ${h} divide evenly by 5?`,es:'divisible entre 5',kind:'yn',ans:h%5==0,hint:'Numbers that divide by 5 end in 0 or 5.'}];
   if(h%5==0){const d=h/5*3;s.push({q:`What is ⅗ of ${h}?`,say:`What is three fifths of ${h}?`,es:'tres quintos',kind:'num',ans:d,hint:`First ${h} ÷ 5 = ${h/5}. Then × 3.`});return{dmg:d,explain:`${h} ÷ 5 = ${h/5}, × 3 = ${d}`,steps:s}}
   s.push({q:`Does ${h} divide evenly by 2?`,kind:'yn',ans:h%2==0,hint:'Even numbers end in 0, 2, 4, 6 or 8.'});
-  if(h%2==0){const t=h-h%10;s.push({q:`What is ½ of ${h}?`,say:`What is half of ${h}?`,es:'la mitad',kind:'num',ans:h/2,hint:`Half of ${t} is ${t/2}. Half of ${h%10} is ${h%10/2}. Add them.`});return{dmg:h/2,explain:`Not ÷ 5, but even → ½ of ${h} = ${h/2}`,steps:s}}
+  if(h%2==0){const t=h-h%10;s.push({q:`What is ½ of ${h}?`,say:`What is half of ${h}?`,es:'la mitad',kind:'num',ans:h/2,hint:`Half of ${t} is ${t/2}. Half of ${h%10} is ${h%10/2}. Add them.`});return{dmg:h/2,explain:`${h} does not divide by 5, but it is even → ½ of ${h} = ${h/2}`,steps:s}}
   return{dmg:20,explain:`${h} doesn't divide by 5 or 2 → 20`,steps:s}}},
  pow:{name:'Exponent Surge',text:"A random power, like 2⁴ or 3³. Each knocked-out teammate makes the power one bigger. The comeback move!",plan(c){let [b,n]=pick([[2,3],[2,4],[2,5],[3,2],[3,3],[4,2],[5,2],[6,2],[7,2]]);for(let k=c.ko;k>0&&b**(n+1)<=81;k--)n++;const d=b**n,tw=Array(n).fill(b).join(' × ');return{dmg:d,explain:`${b}${sup(n)} = ${tw} = ${d}`,steps:[
   {q:`What is ${b}${sup(n)}?`,say:`What is ${b} to the power of ${n}?`,es:'potencias',kind:'num',ans:d,hint:`${b}${sup(n)} means ${tw}. Multiply them one at a time.`}]}}},
@@ -306,7 +306,7 @@ Object.assign(SP,{
   {q:`20 + 20 × ${k} = ?`,kind:'num',ans:d,hint:`Multiply first: 20 × ${k} = ${20*k}. Then add 20.`}]}}},
  cube:{name:'Cube Crush',text:"If the other HP is a perfect cube: knocked out! If not, 10 × the cube root of the biggest cube below it.",plan(c){let r=1;while((r+1)**3<=c.h)r++;const C3=r**3,first={q:`Is ${c.h} a perfect cube?`,say:`Is ${c.h} a perfect cube? That means a number times itself times itself.`,es:'cubo perfecto',kind:'yn',ans:C3==c.h,hint:cubeHint(c.h)};
   if(C3==c.h)return{dmg:c.h,noFib:true,ko:true,explain:`${c.h} = ${r} × ${r} × ${r} → knocked out!`,steps:[first]};
-  return{dmg:10*r,explain:`Biggest cube below: ${C3} = ${r} × ${r} × ${r} → 10 × ${r} = ${10*r}`,steps:[first,
+  return{dmg:10*r,explain:`${c.h} is not a cube. Biggest cube below: ${C3} = ${r} × ${r} × ${r} → 10 × ${r} = ${10*r}`,steps:[first,
   {q:`Biggest perfect cube below ${c.h}?`,kind:'num',ans:C3,hint:cubeHint(c.h)},
   {q:`10 × ∛${C3} = ?`,say:`10 times the cube root of ${C3} equals what?`,es:'raíz cúbica',kind:'num',ans:10*r,hint:`∛${C3} = ${r}, because ${r} × ${r} × ${r} = ${C3}. Now do 10 × ${r}.`}]}}},
  lcm:{name:'Tidal Multiple',text:"2 × the least common multiple of two numbers from the deep.",plan(){const [a,b]=pick([[4,6],[6,8],[4,10],[6,9],[8,12],[6,10],[9,12],[10,15],[12,15],[4,9],[5,6],[3,8]]),l=a*b/gcd(a,b);return{dmg:2*l,explain:`LCM of ${a} and ${b} is ${l} → 2 × ${l} = ${2*l}`,steps:[
@@ -810,9 +810,9 @@ async function playA(i){if(S.turn!='P'||S.busy||S.over)return;const a=ASB[S.P.ha
  S.P.hand.splice(i,1);if(a.gear)S.usedG=true;else S.usedA=true;const over=await pl.apply(q);if(over)return;
  if(q=='star')$('#log').textContent+=' ★ Brain Star!';S.busy=false;render()}
 
-function check(f,sp,text){return new Promise(res=>{panel.innerHTML=`<div class="qhead"><span>Robo-Rival's turn</span></div><div class="qrow"><h2>${f.name} uses ${sp.name}!</h2><button class="say" id="csay" aria-label="Read aloud">${SPK}</button></div><p class="es" style="font-style:normal">${sp.text}</p><div class="robo"><img src="raiz-art/robo-rival-face.webp" alt=""><span>Robo-Rival worked it out:</span><b>${text}</b></div><p><b>Is the robot's math right?</b> Catch a mistake to block the attack.</p><div id="chk"><div class="yn"><button class="yes" data-v="1">Right</button><button class="no" data-v="0">Wrong!</button></div>${lessonFor(f.special)?`<button class="ghost" id="clearn">ⓘ Lesson: ${LESSONS[lessonFor(f.special)].title}</button>`:''}</div>`;open();
- if(auto)speak(`${f.name} uses ${sp.name}. Robo-Rival says: ${text}. Is the robot right?`);
- panel.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='clearn')return openLesson(lessonFor(f.special));if(b.id=='csay')return speak(`${sp.text}. Robo-Rival says: ${text}. Is the robot right?`);if(b.dataset.v!==undefined)res(b.dataset.v=='1')}})}
+function check(f,sp,text,facts){return new Promise(res=>{panel.innerHTML=`<div class="qhead"><span>Robo-Rival's turn</span></div><div class="qrow"><h2>${f.name} uses ${sp.name}!</h2><button class="say" id="csay" aria-label="Read aloud">${SPK}</button></div><p class="es" style="font-style:normal">${sp.text}</p>${facts?`<p class="facts"><b>${facts}.</b></p>`:''}<div class="robo"><img src="raiz-art/robo-rival-face.webp" alt=""><span>Robo-Rival worked it out:</span><b>${text}</b></div><p><b>Is the robot's math right?</b> Catch a mistake to block the attack.</p><div id="chk"><div class="yn"><button class="yes" data-v="1">Right</button><button class="no" data-v="0">Wrong!</button></div>${lessonFor(f.special)?`<button class="ghost" id="clearn">ⓘ Lesson: ${LESSONS[lessonFor(f.special)].title}</button>`:''}</div>`;open();
+ if(auto)speak(`${f.name} uses ${sp.name}. ${facts?facts+'. ':''}Robo-Rival says: ${text}. Is the robot right?`);
+ panel.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='clearn')return openLesson(lessonFor(f.special));if(b.id=='csay')return speak(`${sp.text}. ${facts?facts+'. ':''}Robo-Rival says: ${text}. Is the robot right?`);if(b.dataset.v!==undefined)res(b.dataset.v=='1')}})}
 function outcome(html){return new Promise(res=>{$('#chk').innerHTML=`<div class="fb">${html}</div><button class="go" id="okb">OK</button>`;if(auto)speak(html);panel.onclick=e=>{if(e.target.id=='okb')res()}})}
 
 
@@ -838,13 +838,15 @@ async function oppTurn(){if(S.over)return;S.turn='O';S.busy=true;render();const 
  say("Robo-Rival's turn…");await wait(1000);
  let boost=0;if(Math.random()<.1){boost=await boast(f);render()}
  if(S.oTurns%2==0&&f.gear.length<3)await attach('O',pick(Object.keys(GEAR)));
- const sp=SP[f.special],pl=sp.plan({h:me().hp,m:f.hp,ko:ko('O')});
+ const sp=SP[f.special],used={},pl=sp.plan({get h(){used.h=1;return me().hp},get m(){used.m=1;return f.hp},ko:ko('O')}),
+  /* the HP numbers this attack used, so the player can check them */
+  facts=[used.h&&`Your ${me().name} has ${me().hp} HP`,used.m&&`${f.name} has ${f.hp} HP`].filter(Boolean).join('. ');
  const useSp=pl.dmg>=f.simple[1]?Math.random()<.85:Math.random()<.25;
  if(!useSp){const sd=f.simple[1]+20*cnt(f,'claws')+boost;say(`${f.name} uses ${f.simple[0]} for ${sd} damage.`);await wait(700);if(await hit('P',sd))return;return startP()}
  const fib=!pl.noFib&&!S.lastFib&&Math.random()<.25;S.lastFib=fib;let claimed=pl.dmg;
  if(fib){claimed=pl.dmg+pick([10,-10,5,-5,20]);if(claimed<=0)claimed=pl.dmg+10}
  const text=fib?pl.explain.replace(/\d+(?!.*\d)/,claimed):pl.explain;
- const ct=Date.now(),right=await check(f,sp,text);rec({src:'check',topic:lessonFor(f.special)||'',title:sp.name,q:text,ans:fib?'wrong':'right',a:right?'right':'wrong',ok:(fib?!right:right)?1:0,ms:Date.now()-ct,hint:0,tries:1,rev:0,step:1,of:1});let d=pl.dmg+10*cnt(f,'helmet')+boost,msg;
+ const ct=Date.now(),right=await check(f,sp,text,facts);rec({src:'check',topic:lessonFor(f.special)||'',title:sp.name,q:text,ans:fib?'wrong':'right',a:right?'right':'wrong',ok:(fib?!right:right)?1:0,ms:Date.now()-ct,hint:0,tries:1,rev:0,step:1,of:1});let d=pl.dmg+10*cnt(f,'helmet')+boost,msg;
  if(fib&&!right){star();d=0;msg=`You caught the robot! The real answer was ${pl.dmg}. ${sp.name} fizzles. ★ Brain Star!`}
  else if(fib)msg=`The robot fibbed! It said ${claimed}, but the real answer is ${pl.dmg}. Always double-check!`;
  else if(right)msg='Right. Good checking!';
@@ -1180,18 +1182,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(b.id=='help')return intro();
  if(b.id=='report')return openReport()});
 
-/* ---------- Play a friend: two devices take turns over the home network ----------
+/* ---------- Play a friend: two devices take turns, at home or far apart ----------
    PeerJS (WebRTC) finds the other device with a 4-letter code; after that the game data
-   goes straight between the two devices over your Wi-Fi. Whoever's turn it is runs their own
+   goes straight between the two devices. If a network blocks that, it takes the relay detour below. Whoever's turn it is runs their own
    math on their own device; the other device watches the questions live.
    Test mode without internet: add ?rrnet=bc and open two tabs in the same browser. */
 const NETBC=/[?&]rrnet=bc\b/.test(location.search);
 const CODEABC='ABCDEFGHJKMNPQRSTUVWXYZ';
 let WAKE=null;
 const wakeOn=async()=>{try{if(navigator.wakeLock&&document.visibilityState=='visible')WAKE=await navigator.wakeLock.request('screen')}catch(e){}};
-document.addEventListener('visibilitychange',()=>{if(NET&&NET.live)wakeOn()});
+document.addEventListener('visibilitychange',()=>{if(!NET)return;wakeOn();if(document.visibilityState=='visible'){if(NET.wake)NET.wake();if(NET.rl)NET.rl.wake()}});
 const addScript=(src,sri)=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;if(sri){s.integrity=sri;s.crossOrigin='anonymous'}s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)});
-function loadPeer(){return Promise.all([window.Peer||NETBC?0:addScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'),window.DOMPurify?0:addScript('https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js','sha384-DOUwTXbuiiQxlONuue5N42674XXDfjIJ/LTPtJMZ2ZV1Ir4NRQ3OnM/yM505YQAc')])}
+function loadPeer(){return Promise.all([window.Peer||NETBC?0:addScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR'),window.DOMPurify?0:addScript('https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js','sha384-DOUwTXbuiiQxlONuue5N42674XXDfjIJ/LTPtJMZ2ZV1Ir4NRQ3OnM/yM505YQAc')])}
 function netSend(o){try{if(NET&&NET.live)NET.tx(o)}catch(e){}}
 const svgCache={};
 function reSvg(r){const k=r.name+'|'+r.color+'|'+(r.feats||[]).join(',');return svgCache[k]||(svgCache[k]=sprite(r))}
@@ -1315,34 +1317,123 @@ function netGo(m){if(m.r!==NET.round||!S||!S.setup)return;const o=NET.ready[m.r]
 function netLost(msg){if(!NET)return;stopMirror();vcEnd();const n=NET;NET=null;try{n.close()}catch(e){}if(S){S.over=true;S.busy=true}
  panel.classList.remove('spect');peekBtn(false);panel.innerHTML=`<h2>Not connected</h2><p>${esc(msg)}</p><button class="go" id="lostn">Connect again</button> <button class="ghost" id="lostr">Play Robo-Rival</button>`;open();
  panel.onclick=e=>{if(e.target.id=='lostn')netMenu();if(e.target.id=='lostr'){close();newGame()}};render()}
-function netQuit(){netSend({t:'bye'});vcEnd();const n=NET;NET=null;try{n&&n.close()}catch(e){}stopMirror();close();$('#oLbl').textContent='Robo-Rival';intro()}
+function netQuit(){netSend({t:'bye'});vcEnd();const n=NET;NET=null;setTimeout(()=>{try{n&&n.close()}catch(e){}},300);stopMirror();close();$('#oLbl').textContent='Robo-Rival';intro()}
 
 /* Connecting */
-function netWire(n,send,onData,onClose){n.tx=send;onData(m=>netRx(m));onClose(()=>{if(NET===n)netLost(`Lost the connection to ${n.opp||'the other device'}. Check that both are on the same Wi-Fi and awake.`)})}
+function netWire(n,send,onData,onClose){n.tx=send;onData(m=>netRx(m));onClose(()=>{if(NET===n)netLost(lostMsg(n))})}
 function netMenu(){let nm='';try{nm=localStorage.getItem('rr-name')||''}catch(e){}
- panel.classList.remove('spect');panel.innerHTML=`<h2>🤝 Play a friend</h2><p>Two devices, one game, taking turns. Each player answers their own math on their own screen.</p><div class="netf"><label for="nname">Your name</label><input id="nname" maxlength="20" value="${esc(nm)}" placeholder="Reznor" autocomplete="off"></div><button class="go" id="nhost">Start a game and get a code</button><div class="netf"><label for="ncode">Or type the code from the other device</label><input id="ncode" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></div><button class="go" id="njoin">Join</button> <button class="ghost" id="nback">Back</button><p class="netmsg" id="nmsg" aria-live="polite"></p><p class="tpnote">Both devices need the internet for a moment to find each other. After that the game travels straight between them.</p><p class="tpnote">🎙️ Not in the same room? Once you're connected, you can both tap <b>Talk</b> to hear each other. In the same room, leave it off or it will echo.</p>`;open();
- const msg=(t,bad)=>{const e=$('#nmsg');if(e){e.textContent=t;e.className='netmsg'+(bad?' bad':'')}};
+ panel.classList.remove('spect');panel.innerHTML=`<h2>🤝 Play a friend</h2><p>Two devices, one game, taking turns. Each player answers their own math on their own screen.</p><div class="netf"><label for="nname">Your name</label><input id="nname" maxlength="20" value="${esc(nm)}" placeholder="Reznor" autocomplete="off"></div><button class="go" id="nhost">Start a game and get a code</button><div class="netf"><label for="ncode">Or type the code from the other device</label><input id="ncode" class="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></div><button class="go" id="njoin">Join</button> <button class="ghost" id="nback">Back</button><p class="netmsg" id="nmsg" aria-live="polite"></p><p class="tpnote">The other player can be in the same room or far away. Both devices need the internet. Some phone networks block voice, but the game still works.</p><p class="tpnote">🎙️ Not in the same room? Once you're connected, you can both tap <b>Talk</b> to hear each other. In the same room, leave it off or it will echo.</p>`;open();
  const myName=()=>{const v=($('#nname').value||'').trim().slice(0,20)||'Player';try{localStorage.setItem('rr-name',v)}catch(e){}return v};
  panel.onclick=async e=>{const id=e.target.closest('button')?.id;
   if(id=='nback')return intro();
-  if(id=='nhost')return netHost(myName(),msg);
-  if(id=='njoin'){const c=($('#ncode').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=4)return msg('The code has 4 letters.',1);return netJoin(myName(),c,msg)}}}
+  if(id=='nhost')return netHost(myName());
+  if(id=='njoin'){const c=($('#ncode').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=4)return nmsg('The code has 4 letters.',1);return netJoin(myName(),c)}}}
 function netBase(name,host){vcEnd();if(NET)try{NET.close()}catch(e){}NET={name,host,opp:'Friend',round:0,ready:{},live:false,started:false,tx:()=>{},close:()=>{}};return NET}
-async function netHost(name,msg){const code=Array.from({length:4},()=>pick([...CODEABC])).join('');const n=netBase(name,true);
- const showCode=()=>{panel.innerHTML=`<h2>Your game code</h2><p>On the other device, open Rey Raíz, tap <b>How to play</b> → <b>🤝 Play a friend</b>, and type:</p><p class="bigcode">${code}</p><p class="netmsg" id="nmsg" aria-live="polite">Waiting for the other player…</p><button class="ghost" id="ncancel">Cancel</button>`;panel.onclick=e=>{if(e.target.id=='ncancel'){netQuit()}}};
- if(NETBC){await loadPeer().catch(()=>{});const bc=new BroadcastChannel('rr-'+code);n.close=()=>bc.close();showCode();bc.onmessage=ev=>{const m=ev.data;if(m.t=='join'&&!n.live){bc.postMessage({t:'hi',name});n.live=true}if(n.live)netRx(m)};n.tx=o=>bc.postMessage(o);return}
- msg('Connecting…');try{await loadPeer()}catch(e){return msg("Couldn't load the connection helper. Is this device online?",1)}
- const peer=new Peer('reyraiz-'+code);n.close=()=>peer.destroy();
- peer.on('open',showCode);
- peer.on('error',err=>{if(NET!==n)return;if(err.type=='unavailable-id'){peer.destroy();return netHost(name,msg)}if(!n.live)msg('Connection problem: '+err.type,1)});
- peer.on('connection',conn=>{if(n.live){conn.close();return}conn.on('error',()=>{if(NET===n&&n.live)netLost('The connection dropped.')});conn.on('open',()=>{netWire(n,o=>conn.send(o),f=>conn.on('data',f),f=>conn.on('close',f));conn.send({t:'hi',name})})})}
-async function netJoin(name,code,msg){const n=netBase(name,false);msg('Looking for game '+code+'…');
- if(NETBC){await loadPeer().catch(()=>{});const bc=new BroadcastChannel('rr-'+code);n.close=()=>bc.close();n.tx=o=>bc.postMessage(o);bc.onmessage=ev=>netRx(ev.data);bc.postMessage({t:'join'});bc.postMessage({t:'hi',name});return}
- try{await loadPeer()}catch(e){return msg("Couldn't load the connection helper. Is this device online?",1)}
- const peer=new Peer();n.close=()=>peer.destroy();
- const to=setTimeout(()=>{if(NET===n&&!n.live){msg(`Couldn't find game ${code}. Check the letters and that the other device is showing the code.`,1);peer.destroy();NET=null}},15000);
- peer.on('error',err=>{if(NET!==n||n.live)return;clearTimeout(to);msg(err.type=='peer-unavailable'?`No game with code ${code}. Check the letters.`:'Connection problem: '+err.type,1);peer.destroy();NET=null});
- peer.on('open',()=>{const conn=peer.connect('reyraiz-'+code,{reliable:true});conn.on('error',()=>{if(NET===n&&n.live)netLost('The connection dropped.')});conn.on('open',()=>{clearTimeout(to);netWire(n,o=>conn.send(o),f=>conn.on('data',f),f=>conn.on('close',f));conn.send({t:'hi',name})})})}
+/* ===== RELAY: the detour for when a network blocks the direct link =====
+   Messages go through two free public message relays at once, so one can be down. Anyone could read those,
+   so every message is encrypted (AES-GCM) with a random key that the joining device makes for this game.
+   The key travels with the direct-link set-up, never through the relays. Messages are numbered, repeated until
+   they are confirmed, and delivered once and in order, so a short dropout does not end the game. */
+const RELAYS=window.__relays||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const loadMqtt=()=>window.mqtt?Promise.resolve():addScript('https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.min.js','sha384-lZUG9jmSBWAyKNozVczkWRUdfxVgKyhOKY1Do0G71s6q+DxHIsq+JAHZNGb9nFoO');
+const okPass=p=>!!p&&/^[0-9a-f]{32}$/.test(p.k)&&/^[0-9a-f]{32}$/.test(p.t);
+async function openRelay(pass,host,got,lost){
+  await loadMqtt();
+  const te=new TextEncoder(),td=new TextDecoder(),key=await crypto.subtle.importKey('raw',Uint8Array.from(pass.k.match(/../g),h=>parseInt(h,16)),'AES-GCM',false,['encrypt','decrypt']);
+  const me=host?'h':'j',them=host?'j':'h',topic='reyraiz-game/'+pass.t+'/';
+  let out=[],seq=0,want=1,last=Date.now(),tick=Date.now(),beat=0,closed=false;const hold=new Map();
+  const cs=RELAYS.map(u=>{const c=window.mqtt.connect(u,{clientId:'rrz-'+hex(8),clean:true,keepalive:20,reconnectPeriod:2000,connectTimeout:8000});
+    c.on('connect',()=>c.subscribe(topic+them,()=>again()));c.on('error',()=>{});c.on('message',(t,p)=>take(p));return c});
+  async function raw(o){try{const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(me)},key,te.encode(JSON.stringify(o))));
+    let b='';for(const x of iv)b+=String.fromCharCode(x);for(const x of ct)b+=String.fromCharCode(x);const pkt=btoa(b);
+    for(const c of cs)if(c.connected)c.publish(topic+me,pkt)}catch(e){}}
+  async function take(p){let o;try{const b=Uint8Array.from(atob(td.decode(p)),c=>c.charCodeAt(0));
+      o=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:te.encode(them)},key,b.slice(12))))}catch(e){return}
+    if(closed)return;last=Date.now();
+    if(o.a)out=out.filter(x=>x.n>o.a);
+    if(o.n){if(o.n>=want&&o.n<want+500)hold.set(o.n,o.b);
+      while(!closed&&hold.has(want)){const b=hold.get(want);hold.delete(want);want++;got(b)}
+      raw({a:want-1})}}
+  const again=()=>out.forEach(raw);
+  const timer=setInterval(()=>{const now=Date.now();if(now-tick>10000)last=now-12000;tick=now;      // a long gap means this device was asleep
+    again();if(++beat%4===0)raw({p:1});if(now-last>45000){close();lost()}},1500);
+  function close(){if(closed)return;closed=true;clearInterval(timer);setTimeout(()=>cs.forEach(c=>c.end(true)),600)}
+  return{send(b){const x={n:++seq,b};out.push(x);raw(x)},close,wake(){last=Date.now()-12000;cs.forEach(c=>{if(!c.connected)c.reconnect()});again()}}}
+const relayLost=n=>()=>{if(NET===n&&n.live)netLost(lostMsg(n))};
+const lostMsg=n=>`Lost the connection to ${n.opp||'the other device'}. Check that both are online and awake.`;
+const nmsg=(t,bad)=>{const e=$('#nmsg');if(e){e.textContent=t;e.className='netmsg'+(bad?' bad':'')}};
+const joinBusy=b=>['#nhost','#njoin'].forEach(s=>{const e=$(s);if(e)e.disabled=b});
+const hiMsg=n=>({t:'hi',name:n.name});
+const NOHELP="Couldn't load the connection helper. Is this device online?";
+
+async function netHost(name){const code=Array.from({length:4},()=>pick([...CODEABC])).join('');const n=netBase(name,true);
+ const showCode=()=>{if(NET!==n||n.live)return;panel.innerHTML=`<h2>Your game code</h2><p>On the other device, open Rey Raíz, tap <b>How to play</b> → <b>🤝 Play a friend</b>, and type:</p><p class="bigcode">${code}</p><p class="netmsg" id="nmsg" aria-live="polite">Waiting for the other player…</p><button class="ghost" id="ncancel">Cancel</button>`;panel.onclick=e=>{if(e.target.id=='ncancel'){netQuit()}}};
+ if(NETBC){await loadPeer().catch(()=>{});const bc=new BroadcastChannel('rr-'+code);n.close=()=>bc.close();showCode();bc.onmessage=ev=>{const m=ev.data;if(m.t=='join'&&!n.live){bc.postMessage(hiMsg(n));n.live=true}if(n.live)netRx(m)};n.tx=o=>bc.postMessage(o);return}
+ nmsg('Connecting…');joinBusy(true);try{await loadPeer()}catch(e){joinBusy(false);return nmsg(NOHELP,1)}
+ if(NET!==n)return;
+ let peer,tries=0,timer=0;
+ /* A phone drops its link to the matchmaking server when you switch apps. Get it back with the same code while the code is showing. */
+ const again=()=>{if(NET!==n||n.live)return;clearTimeout(timer);nmsg('Reconnecting…');
+  timer=setTimeout(()=>{if(NET!==n||n.live)return;tries++;if(peer.destroyed)open();else if(peer.disconnected)try{peer.reconnect()}catch(e){peer.destroy();open()}},Math.min(5000,500+tries*1000))};
+ n.wake=()=>{if(n.live||n.conn||!n.shown)return;tries=0;if(!peer.destroyed&&!peer.disconnected)peer.disconnect();else again()};
+ /* Listen on the relay too, in case the direct link is blocked. The joining device decides which one to use. */
+ async function hostRelay(pass){if(n.pass===pass.k)return;n.pass=pass.k;if(n.rl){n.rl.close();n.rl=null}
+  try{const rl=await openRelay(pass,true,m=>{if(NET!==n||n.rl!==rl)return;
+    if(!n.live){const c=n.conn;n.conn=null;if(c)try{c.close()}catch(e){}n.tx=o=>rl.send(o);rl.send(hiMsg(n))}
+    netRx(m)},relayLost(n));
+   if(NET!==n||n.live||n.pass!==pass.k)rl.close();else n.rl=rl}catch(e){n.pass=''}}
+ function open(){const p=peer=new Peer('reyraiz-'+code);
+  p.on('open',()=>{if(NET!==n||peer!==p)return;clearTimeout(timer);tries=0;if(!n.shown){n.shown=true;wakeOn();showCode()}else if(!n.live)nmsg('Waiting for the other player…')});
+  p.on('disconnected',()=>{if(peer===p&&n.shown)again()});
+  p.on('error',err=>{if(NET!==n||n.live||peer!==p)return;
+   if(err.type=='unavailable-id'&&!n.shown){p.destroy();return netHost(name)}
+   if(n.shown){if(err.type!='webrtc')again();return}
+   nmsg('Connection problem: '+err.type+'. Tap the button to try again.',1);p.destroy();NET=null;joinBusy(false)});
+  p.on('connection',conn=>{if(n.live){conn.close();return}
+   if(okPass(conn.metadata))hostRelay(conn.metadata);
+   const old=n.conn;n.conn=conn;if(old)try{old.close()}catch(e){}          // a newer try replaces one that got stuck
+   nmsg('Found the other player. Connecting…');
+   conn.on('error',()=>{if(NET===n&&n.live&&n.conn===conn)netLost(lostMsg(n))});
+   conn.on('open',()=>{if(n.conn!==conn||n.live){conn.close();return}if(n.rl){n.rl.close();n.rl=null}n.pass='';netWire(n,o=>conn.send(o),f=>conn.on('data',f),f=>conn.on('close',f));conn.send(hiMsg(n))});
+   setTimeout(()=>{if(NET===n&&!n.live&&n.conn===conn){n.conn=null;conn.close();nmsg('Waiting for the other player…')}},15000)})}
+ n.close=()=>{clearTimeout(timer);peer.destroy();if(n.rl)n.rl.close()};open()}
+
+async function netJoin(name,code){const n=netBase(name,false);nmsg('Looking for game '+code+'…');
+ if(NETBC){await loadPeer().catch(()=>{});const bc=new BroadcastChannel('rr-'+code);n.close=()=>bc.close();n.tx=o=>bc.postMessage(o);bc.onmessage=ev=>netRx(ev.data);bc.postMessage({t:'join'});bc.postMessage(hiMsg(n));return}
+ joinBusy(true);try{await loadPeer()}catch(e){joinBusy(false);return nmsg(NOHELP,1)}
+ if(NET!==n)return;
+ let relay=false;try{relay=localStorage.getItem('rr-detour')=='1'}catch(e){}
+ const remember=on=>{try{localStorage.setItem('rr-detour',on?'1':'0')}catch(e){}};
+ const T0=Date.now(),pass={k:hex(16),t:hex(16)};let peer,conn=null,timer=0,detoured=false;
+ const fail=t=>{clearTimeout(timer);if(n.rl)n.rl.close();if(NET===n){NET=null;nmsg(t,1);joinBusy(false)}peer.destroy()};
+ const later=ms=>{clearTimeout(timer);timer=setTimeout(attempt,ms)};
+ /* The other device answered, but the direct link did not open: take the detour */
+ async function detour(){if(NET!==n||n.live||detoured)return;detoured=true;clearTimeout(timer);const c=conn;conn=null;if(c)try{c.close()}catch(e){}
+  nmsg('This network blocks the direct link. Taking the detour…');
+  const no="The detour didn't work either. Check that both devices are online, refresh the page on both, and try again.";
+  timer=setTimeout(()=>{if(NET===n&&!n.live)fail(no)},40000);
+  try{const rl=await openRelay(pass,false,m=>{if(NET!==n)return;clearTimeout(timer);if(!n.live)remember(true);netRx(m)},relayLost(n));
+   if(NET!==n)return rl.close();n.rl=rl;n.tx=o=>rl.send(o);rl.send(hiMsg(n))}catch(e){if(NET===n)fail(no)}}
+ function attempt(){if(NET!==n||n.live||detoured)return;
+  if(Date.now()-T0>45000)return fail(`Couldn't find game ${code}. Check the letters, and keep the code showing on the other device.`);
+  if(peer.destroyed)return openPeer();
+  if(peer.disconnected){try{peer.reconnect()}catch(e){peer.destroy();openPeer()}return later(5000)}
+  if(!peer.open)return later(1000);
+  if(conn)try{conn.close()}catch(e){}
+  const c=conn=peer.connect('reyraiz-'+code,{reliable:true,metadata:pass});
+  const seen=setInterval(()=>{if(conn!==c||n.live||NET!==n)return clearInterval(seen);const pc=c.peerConnection;if(pc&&pc.remoteDescription){clearInterval(seen);nmsg('Found it. Connecting…');setTimeout(()=>{if(conn===c&&!n.live)detour()},relay?1500:5000)}},300);
+  c.on('error',()=>{if(NET===n&&n.live&&conn===c)netLost(lostMsg(n))});
+  c.on('open',()=>{if(conn!==c||NET!==n)return;clearTimeout(timer);remember(false);netWire(n,o=>c.send(o),f=>c.on('data',f),f=>c.on('close',f));c.send(hiMsg(n))});
+  later(16000)}
+ function openPeer(){const p=peer=new Peer();
+  p.on('open',()=>{if(peer===p)attempt()});
+  p.on('disconnected',()=>{if(peer===p&&NET===n&&!n.live&&!detoured)later(1000)});
+  p.on('error',err=>{if(NET!==n||n.live||detoured||peer!==p)return;
+   if(err.type=='peer-unavailable')nmsg(`Can't see game ${code} yet. Check the letters, and keep the code showing on the other device. Still trying…`);
+   later(2000)});
+  later(8000)}
+ n.close=()=>{clearTimeout(timer);peer.destroy();if(n.rl)n.rl.close()};n.wake=()=>{if(!n.live&&!detoured)later(300)};openPeer()}
 
 if(/[?&]rrtest\b/.test(location.search))window.__rr={sprite,boast,SP,REZ,EVO,LESSONS,quiz,openLesson,closeLesson,live,isOn,RZON,teamPick,newGame,mk,openReport,lessonFor,parseSaid,words,ordW,triFig,rayFig};
 $('#logSay').innerHTML=SPK;$('#auto').setAttribute('aria-pressed',auto);$('#starN').textContent=total;
